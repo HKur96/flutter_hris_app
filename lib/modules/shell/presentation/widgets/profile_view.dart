@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/components/components.dart';
+import 'package:flutter_hris_app/core/config/global.dart';
+import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
+import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/config/app_constants.dart';
-import '../../../../core/config/enum.dart';
 import '../../../auth/presentation/provider/auth_provider.dart';
 
 /// Tampilan Tab Profil Responsif & Role-Aware (Owner, Admin, Employee)
@@ -94,176 +95,6 @@ class _AdminProfileViewState extends State<ProfileView> {
           style: GoogleFonts.inter(fontSize: 12.5),
         ),
         backgroundColor: success ? _cPrimaryContainer : const Color(0xFFBA1A1A),
-      ),
-    );
-  }
-
-  /// Dialog Konfirmasi Logout Destruktif mirip _showSoftDeleteDialog
-  void _showLogoutConfirmationDialog(BuildContext context) {
-    final user = context.read<AuthProvider>().user;
-    showDialog(
-      context: context,
-      builder: (dialogCtx) => AlertDialog(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: _cSurfaceContainer),
-        ),
-        titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-        contentPadding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        title: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFEE2E2),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: const Icon(
-                Icons.logout_rounded,
-                color: Color(0xFFDC2626),
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Keluar dari Akun?',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: _cOnSurface,
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            RichText(
-              text: TextSpan(
-                text: 'Sesi akun ',
-                style: GoogleFonts.inter(
-                  fontSize: 12.5,
-                  color: _cOnSurfaceVariant,
-                  height: 1.45,
-                ),
-                children: [
-                  TextSpan(
-                    text: user?.email ?? 'Anda',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: _cOnSurface,
-                    ),
-                  ),
-                  const TextSpan(
-                    text: ' akan ditutup pada perangkat ini. Anda harus masuk kembali untuk mengelola sistem.',
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Catatan Keamanan & Integritas Data
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: _cSurfaceContainerLow,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: _cSurfaceContainer),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.security_rounded,
-                    size: 16,
-                    color: _cPrimaryContainer,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Seluruh data toko, profil karyawan, jadwal shift, dan laporan payroll tetap tersimpan aman di database cloud.',
-                      style: GoogleFonts.inter(
-                        fontSize: 11,
-                        color: _cOnSurfaceVariant,
-                        height: 1.35,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          Row(
-            children: [
-              Expanded(
-                flex: 5,
-                child: SizedBox(
-                  height: 40,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: _cOnSurface,
-                      side: const BorderSide(color: _cSurfaceContainer),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    onPressed: () => Navigator.of(dialogCtx).pop(),
-                    child: Text(
-                      'Batal',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 7,
-                child: SizedBox(
-                  height: 40,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFDC2626),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    onPressed: () async {
-                      final navigator = Navigator.of(context);
-                      Navigator.of(dialogCtx).pop();
-                      await context.read<AuthProvider>().logout();
-                      navigator.pushNamedAndRemoveUntil(
-                        AppConstants.kRouteLogin,
-                        (route) => false,
-                      );
-                    },
-                    child: Text(
-                      'Ya, Keluar',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }
@@ -662,7 +493,7 @@ class _AdminProfileViewState extends State<ProfileView> {
                                     ),
                                   )
                                 : Text(
-                                    'Simpan Kata Sandi',
+                                    'Simpan',
                                     style: GoogleFonts.inter(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
@@ -687,32 +518,56 @@ class _AdminProfileViewState extends State<ProfileView> {
     final authProvider = context.watch<AuthProvider>();
     final user = authProvider.user;
 
-    final role = user?.role ?? Role.employee;
-    final isOwner = role == Role.owner;
-    final isAdmin = role == Role.admin;
-    final isEmployee = role == Role.employee;
+    return ResponsiveBuilder(
+      mobile: _buildMobileView(user),
+      tablet: _buildWideView(user),
+      desktop: _buildWideView(user),
+    );
+  }
 
-    // Hitung inisial avatar (1-2 karakter)
-    String initial = 'A';
-    if (user != null && user.name.isNotEmpty) {
-      final parts = user.name.trim().split(RegExp(r'\s+'));
-      if (parts.length >= 2) {
-        initial = '${parts[0][0]}${parts[1][0]}'.toUpperCase();
-      } else {
-        initial = parts[0][0].toUpperCase();
-      }
-    } else if (user != null &&
-        user.storeName.isNotEmpty &&
-        user.storeName != '-') {
-      initial = user.storeName[0].toUpperCase();
-    }
+  Widget _buildSectionHeader(
+    String title, {
+    String? actionText,
+    Function()? onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: GoogleFonts.inter(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.8,
+                color: _cOnSurfaceVariant,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          if (actionText != null && onTap != null) ...[
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: onTap,
+              child: Text(
+                actionText,
+                style: GoogleFonts.inter(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
-    final displayName = user?.name.isNotEmpty == true
-        ? user!.name
-        : (user?.storeName.isNotEmpty == true && user?.storeName != '-'
-              ? user!.storeName
-              : 'Pengguna KaryaHR');
-
+  Widget _buildMobileView(User? user) {
     return Container(
       color: _cSurface,
       child: SingleChildScrollView(
@@ -721,184 +576,313 @@ class _AdminProfileViewState extends State<ProfileView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // 1. Identity Card (Sesuai Stitch)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: _cCardBg,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _cSurfaceContainer),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x080B1C30),
-                    blurRadius: 8,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: isOwner || isAdmin
-                          ? _cPrimaryFixed
-                          : (user?.nik != null && user!.nik!.isNotEmpty ||
-                                    user?.employeeId.isNotEmpty == true &&
-                                        user?.employeeId != '-'
-                                ? _cSecondaryContainer
-                                : _cSurfaceContainer),
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      initial,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.2,
-                        color: isOwner || isAdmin
-                            ? _cOnPrimaryFixed
-                            : (user?.nik != null && user!.nik!.isNotEmpty ||
-                                      user?.employeeId.isNotEmpty == true &&
-                                          user?.employeeId != '-'
-                                  ? _cOnSecondaryFixed
-                                  : _cOnSurface),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                displayName,
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
-                                  color: _cOnSurface,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          user?.email ?? '-',
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            color: _cOnSurfaceVariant,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: isOwner || isAdmin
-                                    ? _cPrimaryContainer
-                                    : _cSurfaceContainer,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                isOwner
-                                    ? 'OWNER'
-                                    : (isAdmin ? 'ADMIN' : 'KARYAWAN'),
-                                style: GoogleFonts.inter(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.8,
-                                  color: isOwner || isAdmin
-                                      ? Colors.white
-                                      : _cSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            _buildIdentityCard(user),
             const SizedBox(height: 16),
 
             // 2. Section: Informasi Akun (All Roles)
             _buildSectionHeader('INFORMASI AKUN'),
-            Container(
-              decoration: BoxDecoration(
-                color: _cCardBg,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _cSurfaceContainer),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x080B1C30),
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  // Row 1: Email Terdaftar
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Email Terdaftar',
-                              style: GoogleFonts.inter(
-                                fontSize: 11,
-                                color: _cOnSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              user?.email ?? '-',
-                              style: GoogleFonts.inter(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w500,
-                                color: _cOnSurface,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: _cSurfaceContainer,
-                  ),
+            _buildAccountInformation(user),
+            const SizedBox(height: 16),
 
-                  // Row 2: Hak Akses
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
+            // 3. Section Khusus EMPLOYEE: Informasi Kepegawaian (Viewport 2 & 3)
+            ..._buildCompanyInformation(user),
+            const SizedBox(height: 24),
+
+            // 6. Tombol Logout Destruktif (All Roles)
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _cErrorContainer,
+                  foregroundColor: _cOnErrorContainer,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () => showLogoutConfirmationDialog(context),
+                child: Text(
+                  'Keluar dari Aplikasi',
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: _cOnErrorContainer,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWideView(User? user) {
+    return Container(
+      color: _cSurface,
+      alignment: Alignment.topLeft,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 1. Identity Card (Sesuai Stitch)
+            _buildIdentityCard(user),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                // 2. Section: Informasi Akun (All Roles)
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildSectionHeader('INFORMASI AKUN'),
+                      _buildAccountInformation(user),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                // 3. Section Khusus EMPLOYEE: Informasi Kepegawaian (Viewport 2 & 3)
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [..._buildCompanyInformation(user)],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIdentityCard(User? user) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _cCardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _cSurfaceContainer),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x080B1C30),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: user?.isOwner == true || user?.isAdmin == true
+                  ? _cPrimaryFixed
+                  : (user?.nik != null && user!.nik!.isNotEmpty ||
+                            user?.employeeId.isNotEmpty == true &&
+                                user?.employeeId != '-'
+                        ? _cSecondaryContainer
+                        : _cSurfaceContainer),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              user?.initial ?? '-',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.2,
+                color: user?.isOwner == true || user?.isAdmin == true
+                    ? _cOnPrimaryFixed
+                    : (user?.nik != null && user!.nik!.isNotEmpty ||
+                              user?.employeeId.isNotEmpty == true &&
+                                  user?.employeeId != '-'
+                          ? _cOnSecondaryFixed
+                          : _cOnSurface),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        user?.name ?? '-',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: _cOnSurface,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  user?.email ?? '-',
+                  style: GoogleFonts.inter(
+                    fontSize: 12,
+                    color: _cOnSurfaceVariant,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: user?.isOwner == true || user?.isAdmin == true
+                            ? _cPrimaryContainer
+                            : _cSurfaceContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        user?.isOwner == true
+                            ? 'OWNER'
+                            : (user?.isAdmin == true ? 'ADMIN' : 'KARYAWAN'),
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.8,
+                          color: user?.isOwner == true || user?.isAdmin == true
+                              ? Colors.white
+                              : _cSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAccountInformation(User? user) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _cCardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _cSurfaceContainer),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x080B1C30),
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // Row 1: Email Terdaftar
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Email Terdaftar',
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          color: _cOnSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        user?.email ?? '-',
+                        style: GoogleFonts.inter(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: _cOnSurface,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1, thickness: 1, color: _cSurfaceContainer),
+
+          // Row 2: Hak Akses
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Hak Akses',
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          color: _cOnSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        user?.isOwner == true
+                            ? 'Owner / Pemilik Usaha'
+                            : (user?.isAdmin == true
+                                  ? 'Administrator Sistem'
+                                  : 'Staf Karyawan'),
+                        style: GoogleFonts.inter(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: _cOnSurface,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const Divider(height: 1, thickness: 1, color: _cSurfaceContainer),
+
+          // Row 3: kata sandi
+          GestureDetector(
+            onTap: () => _showChangePasswordBottomSheet(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -906,7 +890,7 @@ class _AdminProfileViewState extends State<ProfileView> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Hak Akses',
+                              'Kata Sandi',
                               style: GoogleFonts.inter(
                                 fontSize: 11,
                                 color: _cOnSurfaceVariant,
@@ -914,204 +898,79 @@ class _AdminProfileViewState extends State<ProfileView> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              isOwner
-                                  ? 'Owner / Pemilik Usaha'
-                                  : (isAdmin
-                                        ? 'Administrator Sistem'
-                                        : 'Staf Karyawan'),
+                              'Ubah kata sandi',
                               style: GoogleFonts.inter(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
                                 color: _cOnSurface,
                               ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
+
+                        const Icon(Icons.arrow_forward_ios_rounded, size: 14),
                       ],
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+          ),
+        ],
+      ),
+    );
+  }
 
-            // 3. Section Khusus EMPLOYEE: Informasi Kepegawaian (Viewport 2 & 3)
-            if (isEmployee) ...[
-              if (user?.nik != null && user!.nik!.isNotEmpty ||
-                  user?.employeeId.isNotEmpty == true &&
-                      user?.employeeId != '-') ...[
-                // Viewport 2: Full Data Available
-                _buildSectionHeader('INFORMASI KEPEGAWAIAN'),
-                Container(
-                  decoration: BoxDecoration(
-                    color: _cCardBg,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: _cSurfaceContainer),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x080B1C30),
-                        blurRadius: 6,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                      // NIK
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Nomor Induk Karyawan (NIK)',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 11,
-                                      color: _cOnSurfaceVariant,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    user?.nik ?? '-',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                      color: _cOnSurface,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: _cSurfaceContainer,
-                      ),
-
-                      // Jabatan / Posisi
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Jabatan / Posisi',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 11,
-                                      color: _cOnSurfaceVariant,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    user?.position ?? 'Staff Karyawan',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
-                                      color: _cOnSurface,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: _cSurfaceContainer,
-                      ),
-
-                      // Departemen
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Departemen',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 11,
-                                      color: _cOnSurfaceVariant,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    user?.department ?? 'Operasional',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
-                                      color: _cOnSurface,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+  List<Widget> _buildCompanyInformation(User? user) {
+    return [
+      if (user?.isEmployee == true) ...[
+        if (user?.nik != null && user!.nik!.isNotEmpty ||
+            user?.employeeId.isNotEmpty == true && user?.employeeId != '-') ...[
+          // Viewport 2: Full Data Available
+          _buildSectionHeader('INFORMASI KEPEGAWAIAN'),
+          Container(
+            decoration: BoxDecoration(
+              color: _cCardBg,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _cSurfaceContainer),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x080B1C30),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
                 ),
-                const SizedBox(height: 16),
-              ] else ...[
-                // Viewport 3: Graceful Degradation (Belum tertaut NIK)
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: _cSurfaceContainerLow,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _cOutlineVariant),
+              ],
+            ),
+            child: Column(
+              children: [
+                // NIK
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
                   ),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.info_outline_rounded,
-                        color: Color(0xFF005B8C),
-                        size: 20,
-                      ),
-                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Akun Belum Tertaut NIK',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: _cOnSurface,
+                              'Nomor Induk Karyawan (NIK)',
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                color: _cOnSurfaceVariant,
                               ),
                             ),
-                            const SizedBox(height: 4),
+                            const SizedBox(height: 2),
                             Text(
-                              'Data detail kepegawaian (NIK & Jabatan) belum terhubung dengan akun login ini. Hubungi pemilik usaha atau HR untuk melengkapi profil staf.',
+                              user?.nik ?? '-',
                               style: GoogleFonts.inter(
-                                fontSize: 11.5,
-                                color: _cOnSurfaceVariant,
-                                height: 1.4,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: _cOnSurface,
                               ),
                             ),
                           ],
@@ -1120,49 +979,238 @@ class _AdminProfileViewState extends State<ProfileView> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-              ],
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: _cSurfaceContainer,
+                ),
 
-              // TEMPAT BEKERJA (Strict Read-Only Enforcement untuk Employee)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                // Jabatan / Posisi
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Jabatan / Posisi',
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                color: _cOnSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              user?.position ?? 'Staff Karyawan',
+                              style: GoogleFonts.inter(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: _cOnSurface,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: _cSurfaceContainer,
+                ),
+
+                // Departemen
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Departemen',
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                color: _cOnSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              user?.department ?? 'Operasional',
+                              style: GoogleFonts.inter(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: _cOnSurface,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ] else ...[
+          // Viewport 3: Graceful Degradation (Belum tertaut NIK)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: _cSurfaceContainerLow,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _cOutlineVariant),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.info_outline_rounded,
+                  color: Color(0xFF005B8C),
+                  size: 20,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Akun Belum Tertaut NIK',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: _cOnSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Data detail kepegawaian (NIK & Jabatan) belum terhubung dengan akun login ini. Hubungi pemilik usaha atau HR untuk melengkapi profil staf.',
+                        style: GoogleFonts.inter(
+                          fontSize: 11.5,
+                          color: _cOnSurfaceVariant,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+
+        // TEMPAT BEKERJA (Strict Read-Only Enforcement untuk Employee)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(child: _buildSectionHeader('TEMPAT BEKERJA')),
+            Padding(
+              padding: const EdgeInsets.only(right: 4, bottom: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  _buildSectionHeader('TEMPAT BEKERJA'),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4, bottom: 6),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.lock_rounded,
-                          size: 13,
-                          color: _cOutline,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          'Hanya Baca',
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            color: _cOutline,
-                          ),
-                        ),
-                      ],
-                    ),
+                  const Icon(Icons.lock_rounded, size: 13, color: _cOutline),
+                  const SizedBox(width: 3),
+                  Text(
+                    'Hanya Baca',
+                    style: GoogleFonts.inter(fontSize: 11, color: _cOutline),
                   ),
                 ],
               ),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: _cCardBg,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: _cSurfaceContainer),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x080B1C30),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: _cCardBg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _cSurfaceContainer),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x080B1C30),
+                blurRadius: 6,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Nama Perusahaan',
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        color: _cOnSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      user?.storeName.isNotEmpty == true &&
+                              user?.storeName != '-'
+                          ? user!.storeName
+                          : 'KaryaHR Store',
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: _cOnSurface,
+                      ),
                     ),
                   ],
+                ),
+              ),
+              const Icon(
+                Icons.lock_outline_rounded,
+                size: 16,
+                color: _cOutline,
+              ),
+            ],
+          ),
+        ),
+      ],
+
+      // 4. Section Khusus OWNER & ADMIN: Informasi Perusahaan (Viewport 1 & 4)
+      if (user?.isOwner == true || user?.isAdmin == true) ...[
+        _buildSectionHeader(
+          'INFORMASI PERUSAHAAN',
+          actionText: 'Ubah',
+          onTap: () => _showUpdateStoreBottomSheet(context),
+        ),
+        Container(
+          decoration: BoxDecoration(
+            color: _cCardBg,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _cSurfaceContainer),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x080B1C30),
+                blurRadius: 6,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1183,107 +1231,7 @@ class _AdminProfileViewState extends State<ProfileView> {
                             user?.storeName.isNotEmpty == true &&
                                     user?.storeName != '-'
                                 ? user!.storeName
-                                : 'KaryaHR Store',
-                            style: GoogleFonts.inter(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: _cOnSurface,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(
-                      Icons.lock_outline_rounded,
-                      size: 16,
-                      color: _cOutline,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-
-            // 4. Section Khusus OWNER & ADMIN: Informasi Perusahaan (Viewport 1 & 4)
-            if (isOwner || isAdmin) ...[
-              _buildSectionHeader(
-                'INFORMASI PERUSAHAAN',
-                actionText: 'Ubah',
-                onTap: () => _showUpdateStoreBottomSheet(context),
-              ),
-              Container(
-                decoration: BoxDecoration(
-                  color: _cCardBg,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: _cSurfaceContainer),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x080B1C30),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Nama Perusahaan',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 11,
-                                    color: _cOnSurfaceVariant,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  user?.storeName.isNotEmpty == true &&
-                                          user?.storeName != '-'
-                                      ? user!.storeName
-                                      : 'Nama Toko Belum Diatur',
-                                  style: GoogleFonts.inter(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: _cOnSurface,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Divider(height: 1, thickness: 1, color: _cSurfaceContainer),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            'Sistem Shift',
-                            style: GoogleFonts.inter(
-                              fontSize: 11,
-                              color: _cOnSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            user?.isShift == true ? 'Aktif' : 'Tidak Aktif',
+                                : 'Nama Toko Belum Diatur',
                             style: GoogleFonts.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -1298,127 +1246,86 @@ class _AdminProfileViewState extends State<ProfileView> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              Divider(height: 1, thickness: 1, color: _cSurfaceContainer),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Sistem Shift',
+                      style: GoogleFonts.inter(
+                        fontSize: 11,
+                        color: _cOnSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      user?.isShift == true ? 'Aktif' : 'Tidak Aktif',
+                      style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: _cOnSurface,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
             ],
-
-            // 5. Section: Keamanan & Autentikasi (All Roles)
-            _buildSectionHeader(
-              isEmployee ? 'KEAMANAN AKUN' : 'KEAMANAN & AUTENTIKASI',
-            ),
-            Container(
-              decoration: BoxDecoration(
-                color: _cCardBg,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _cSurfaceContainer),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x080B1C30),
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => _showChangePasswordBottomSheet(context),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Ubah Kata Sandi',
-                            style: GoogleFonts.inter(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: _cOnSurface,
-                            ),
-                          ),
-                        ),
-                        const Icon(
-                          Icons.chevron_right_rounded,
-                          color: _cOutline,
-                          size: 20,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // 6. Tombol Logout Destruktif (All Roles)
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _cErrorContainer,
-                  foregroundColor: _cOnErrorContainer,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                onPressed: () => _showLogoutConfirmationDialog(context),
-                icon: const Icon(Icons.logout_rounded, size: 18),
-                label: Text(
-                  'Keluar dari Aplikasi',
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: _cOnErrorContainer,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
+          ),
         ),
-      ),
-    );
+      ],
+    ];
   }
 
-  Widget _buildSectionHeader(
-    String title, {
-    String? actionText,
-    Function()? onTap,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            title,
-            style: GoogleFonts.inter(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.8,
-              color: _cOnSurfaceVariant,
+  Widget _buildAccountSecurity(User? user) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _cCardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _cSurfaceContainer),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x080B1C30),
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => _showChangePasswordBottomSheet(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Ubah Kata Sandi',
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: _cOnSurface,
+                    ),
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: _cOutline,
+                  size: 20,
+                ),
+              ],
             ),
           ),
-          if (actionText != null && onTap != null) ...[
-            GestureDetector(
-              onTap: onTap,
-              child: Text(
-                actionText,
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

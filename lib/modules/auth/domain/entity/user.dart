@@ -34,6 +34,10 @@ class User extends Equatable {
     this.department,
   });
 
+  bool get isOwner => role == Role.owner;
+  bool get isAdmin => role == Role.admin;
+  bool get isEmployee => role == Role.employee;
+
   String get initial {
     final parts = name
         .trim()

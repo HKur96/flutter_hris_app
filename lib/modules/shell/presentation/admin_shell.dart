@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/config/app_constants.dart';
+import 'package:flutter_hris_app/core/config/global.dart';
 import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
 import 'package:flutter_hris_app/modules/shift/presentation/screens/bulk_assignment_screen.dart';
@@ -91,65 +92,112 @@ class _AdminShellState extends State<AdminShell> {
       appBar: _buildAppBar(),
       body: Row(
         children: [
-          Selector<AuthProvider, User?>(
-            selector: (_, p) => p.user,
-            builder: (context, user, _) {
-              final navItems = user?.navItems ?? [];
-              return ValueListenableBuilder<int>(
-                valueListenable: _currentIndex,
-                builder: (context, currentIndex, child) {
-                  final safeIndex = (currentIndex >= navItems.length)
-                      ? (navItems.isNotEmpty ? navItems.length - 1 : 0)
-                      : (currentIndex < 0 ? 0 : currentIndex);
+          Container(
+            width: 190,
+            color: AppColors.surface,
+            child: Column(
+              children: [
+                Expanded(
+                  child: Selector<AuthProvider, User?>(
+                    selector: (_, p) => p.user,
+                    builder: (context, user, _) {
+                      final navItems = user?.navItems ?? [];
+                      return ValueListenableBuilder<int>(
+                        valueListenable: _currentIndex,
+                        builder: (context, currentIndex, child) {
+                          final safeIndex = (currentIndex >= navItems.length)
+                              ? (navItems.isNotEmpty ? navItems.length - 1 : 0)
+                              : (currentIndex < 0 ? 0 : currentIndex);
 
-                  return NavigationRail(
-                    selectedIndex: safeIndex,
-                    onDestinationSelected: _onTabSelected,
-                    extended: true,
-                    minExtendedWidth: 190,
-                    minWidth: 16,
-                    useIndicator: false,
-                    backgroundColor: AppColors.surface,
-                    leading: const SizedBox(height: 8),
-                    destinations: List.generate(navItems.length, (index) {
-                      final item = navItems[index];
-                      final isSelected = index == safeIndex;
+                          return NavigationRail(
+                            selectedIndex: safeIndex,
+                            onDestinationSelected: _onTabSelected,
+                            extended: true,
+                            minExtendedWidth: 190,
+                            minWidth: 16,
+                            useIndicator: false,
+                            backgroundColor: AppColors.surface,
+                            leading: const SizedBox(height: 8),
+                            destinations: List.generate(navItems.length, (index) {
+                              final item = navItems[index];
+                              final isSelected = index == safeIndex;
 
-                      return NavigationRailDestination(
-                        icon: const SizedBox.shrink(),
-                        selectedIcon: const SizedBox.shrink(),
-                        label: Container(
-                          width: 154,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 11,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.brand50
-                                : Colors.transparent,
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.medium),
-                          ),
-                          child: Text(
-                            item.label,
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 13,
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? AppColors.primary
-                                  : AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
+                              return NavigationRailDestination(
+                                icon: const SizedBox.shrink(),
+                                selectedIcon: const SizedBox.shrink(),
+                                label: Container(
+                                  width: 154,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 11,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.brand50
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.medium,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    item.label,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 13,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: isSelected
+                                          ? AppColors.primary
+                                          : AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
+                          );
+                        },
                       );
-                    }),
-                  );
-                },
-              );
-            },
+                    },
+                  ),
+                ),
+                // Tombol Logout di paling bawah sidebar
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFFDAD6),
+                        foregroundColor: const Color(0xFF93000A),
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () => showLogoutConfirmationDialog(context),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Logout',
+                              style: GoogleFonts.inter(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF93000A),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           const VerticalDivider(
             width: 1,
