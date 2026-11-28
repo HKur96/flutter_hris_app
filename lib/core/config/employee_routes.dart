@@ -1,8 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_hris_app/modules/attendance/presentation/employee/screens/attendance_history_screen.dart';
-import 'package:flutter_hris_app/modules/attendance/presentation/employee/screens/clock_in_screen.dart';
-import 'package:flutter_hris_app/modules/attendance/presentation/employee/screens/clock_out_screen.dart';
-import 'package:flutter_hris_app/modules/attendance/presentation/employee/screens/today_attendance_screen.dart';
 
 class EmployeeRoutes {
   static const String home = '/employee/home';
@@ -28,10 +24,5 @@ class EmployeeRoutes {
   static const String notificationPreferences =
       '/employee/notification-preferences';
 
-  static Map<String, WidgetBuilder> get routes => {
-    attendanceMain: (context) => const TodayAttendanceScreen(),
-    attendanceDetail: (context) => const AttendanceHistoryScreen(),
-    clockinFlow: (context) => const ClockInScreen(),
-    clockoutFlow: (context) => const ClockOutScreen(),
-  };
+  static Map<String, WidgetBuilder> get routes => {};
 }

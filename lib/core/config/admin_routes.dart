@@ -1,7 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../modules/attendance/presentation/admin/screens/correction_approval_screen.dart';
-import '../../modules/attendance/presentation/admin/screens/daily_attendance_monitoring_screen.dart';
-import '../../modules/employee_management/presentation/screens/employee_list_screen.dart';
 
 class AdminRoutes {
   static const String login = '/admin/login';
@@ -19,11 +16,5 @@ class AdminRoutes {
   static const String absenceReport = '/admin/absence-report';
   static const String adminSettings = '/admin/admin-settings';
 
-  static Map<String, WidgetBuilder> get routes => {
-    employeeManagement: (context) => const EmployeeListScreen(showAppBar: true),
-    attendanceReport: (context) =>
-        const DailyAttendanceMonitoringScreen(showAppBar: true),
-    attendanceCorrectionApproval: (context) =>
-        const CorrectionApprovalScreen(),
-  };
+  static Map<String, WidgetBuilder> get routes => {};
 }

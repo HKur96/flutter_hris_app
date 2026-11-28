@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/core/auth/user.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
-import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/app_colors.dart';

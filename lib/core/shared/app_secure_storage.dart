@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_hris_app/modules/auth/data/model/user_model.dart';
-import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
+import 'package:flutter_hris_app/core/auth/user.dart';
+import 'package:flutter_hris_app/core/auth/user_model.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class AppSecureStorage {

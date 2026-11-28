@@ -1,18 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_hris_app/core/config/app_constants.dart';
+import 'package:flutter_hris_app/core/auth/auth_provider.dart';
+import 'package:flutter_hris_app/core/auth/user.dart';
 import 'package:flutter_hris_app/core/config/global.dart';
-import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
-import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
-import 'package:flutter_hris_app/modules/shift/presentation/screens/bulk_assignment_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/components/components.dart';
-import '../../../../core/shared/responsive_builder.dart';
-import '../../attendance/presentation/admin/screens/daily_attendance_monitoring_screen.dart';
-import '../../dashboard/presentation/screens/dashboard_screen.dart';
-import '../../employee_management/presentation/screens/employee_list_screen.dart';
-import '../../shift/presentation/screens/shift_assignment_list_screen.dart';
+import 'package:flutter_hris_app/core/components/components.dart';
+import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'widgets/profile_view.dart';
 
 /// Shell Navigasi Utama untuk Peran Admin & Owner
@@ -263,7 +257,9 @@ class _AdminShellState extends State<AdminShell> {
   }
 
   void _openAddEmployee() {
-    Navigator.of(context).pushNamed(AppConstants.kRouteAddEditEmployee);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Form Tambah Karyawan siap dikembangkan')),
+    );
   }
 
   Widget _buildAppbarActions(User? user) {
@@ -322,8 +318,8 @@ class _AdminShellState extends State<AdminShell> {
               ),
             ),
             onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const BulkAssignmentScreen()),
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Penugasan Shift siap dikembangkan')),
               );
             },
           );
@@ -331,6 +327,34 @@ class _AdminShellState extends State<AdminShell> {
 
         return const SizedBox.shrink();
       },
+    );
+  }
+
+  Widget _buildPlaceholderTab(String title) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.construction_rounded, size: 48, color: AppColors.textSecondary),
+          const SizedBox(height: 12),
+          Text(
+            'Modul $title',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Modul siap dibangun kembali dari awal.',
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -363,11 +387,11 @@ class _AdminShellState extends State<AdminShell> {
 
             switch (currentLabel) {
               case 'Beranda':
-                return const DashboardScreen(showAppBar: false);
+                return _buildPlaceholderTab('Beranda');
               case 'Karyawan':
-                return const EmployeeListScreen();
+                return _buildPlaceholderTab('Karyawan');
               case 'Shift':
-                return const ShiftAssignmentListScreen();
+                return _buildPlaceholderTab('Shift');
               case 'Approval':
                 return _buildApprovalTab();
               case 'Payroll':
@@ -375,7 +399,7 @@ class _AdminShellState extends State<AdminShell> {
               case 'Profil':
                 return const ProfileView();
               default:
-                return const DashboardScreen(showAppBar: false);
+                return _buildPlaceholderTab('Beranda');
             }
           },
         );
@@ -409,13 +433,7 @@ class _AdminShellState extends State<AdminShell> {
                     text: 'Buka Data Presensi Tim',
                     icon: const Icon(Icons.rule_folder_rounded, size: 16),
                     onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const DailyAttendanceMonitoringScreen(
-                            showAppBar: true,
-                          ),
-                        ),
-                      );
+                     
                     },
                   ),
                 ),

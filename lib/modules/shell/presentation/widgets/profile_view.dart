@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/core/auth/auth_provider.dart';
+import 'package:flutter_hris_app/core/auth/user.dart';
 import 'package:flutter_hris_app/core/components/components.dart';
 import 'package:flutter_hris_app/core/config/global.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
-import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-
-import '../../../auth/presentation/provider/auth_provider.dart';
 
 /// Tampilan Tab Profil Responsif & Role-Aware (Owner, Admin, Employee)
 /// Sesuai 100% dengan spesifikasi desain visual Stitch:
@@ -1281,52 +1280,5 @@ class _AdminProfileViewState extends State<ProfileView> {
         ),
       ],
     ];
-  }
-
-  Widget _buildAccountSecurity(User? user) {
-    return Container(
-      decoration: BoxDecoration(
-        color: _cCardBg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _cSurfaceContainer),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x080B1C30),
-            blurRadius: 6,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => _showChangePasswordBottomSheet(context),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Ubah Kata Sandi',
-                    style: GoogleFonts.inter(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: _cOnSurface,
-                    ),
-                  ),
-                ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: _cOutline,
-                  size: 20,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }

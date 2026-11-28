@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/core/auth/auth_provider.dart';
+import 'package:flutter_hris_app/core/auth/user.dart';
 import 'package:flutter_hris_app/core/config/app_constants.dart';
-import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
-import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/components/components.dart';
-import '../../../../core/shared/app_secure_storage.dart';
-import '../../../../core/shared/responsive_builder.dart';
-import '../../dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:flutter_hris_app/core/components/components.dart';
+import 'package:flutter_hris_app/core/shared/app_secure_storage.dart';
+import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'widgets/profile_view.dart';
 
 /// Shell Navigasi Utama untuk Peran Karyawan (Employee)
@@ -261,10 +260,38 @@ class _EmployeeShellState extends State<EmployeeShell> {
     );
   }
 
+  Widget _buildPlaceholderTab(String title) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.construction_rounded, size: 48, color: AppColors.textSecondary),
+          const SizedBox(height: 12),
+          Text(
+            'Modul $title',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Modul siap dibangun kembali dari awal.',
+            style: GoogleFonts.inter(
+              fontSize: 13,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildCurrentTab(int currentIndex) {
     switch (currentIndex) {
       case 0:
-        return const DashboardScreen();
+        return _buildPlaceholderTab('Beranda');
       case 1:
         return _buildLeaveTab();
       case 2:
@@ -272,7 +299,7 @@ class _EmployeeShellState extends State<EmployeeShell> {
       case 3:
         return _buildProfileTab();
       default:
-        return const DashboardScreen();
+        return _buildPlaceholderTab('Beranda');
     }
   }
 

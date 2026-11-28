@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:flutter_hris_app/core/auth/auth_provider.dart';
+import 'package:flutter_hris_app/core/auth/user.dart';
 import 'package:flutter_hris_app/core/components/app_navigation_bar.dart';
 import 'package:flutter_hris_app/core/config/app_constants.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
-import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
-import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
-import 'package:flutter_hris_app/modules/dashboard/presentation/screens/dashboard_screen.dart';
-import 'package:flutter_hris_app/modules/employee_management/presentation/screens/employee_list_screen.dart';
 import 'package:flutter_hris_app/modules/shell/presentation/admin_shell.dart';
 import 'package:flutter_hris_app/modules/shell/presentation/widgets/profile_view.dart';
 import '../../helpers/test_helpers.dart';
@@ -527,12 +525,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tab 0: Beranda
-      expect(find.byType(DashboardScreen), findsOneWidget);
+      expect(find.text('Modul Beranda'), findsOneWidget);
 
       // Tap Tab 1: Karyawan
       await tester.tap(find.text('Karyawan'));
       await tester.pumpAndSettle();
-      expect(find.byType(EmployeeListScreen), findsOneWidget);
+      expect(find.text('Modul Karyawan'), findsOneWidget);
 
       // Tap Tab 2: Approval (karena Shift tidak ada, tab kedua setelah Karyawan adalah Approval!)
       await tester.tap(find.text('Approval'));
