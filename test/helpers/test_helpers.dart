@@ -6,9 +6,10 @@ import 'package:fpdart/fpdart.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import 'package:flutter_hris_app/core/auth/auth_provider.dart';
-import 'package:flutter_hris_app/core/auth/auth_repository.dart';
-import 'package:flutter_hris_app/core/auth/user.dart';
+import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_hris_app/modules/auth/domain/repository/auth_repository.dart';
+import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
+import 'package:flutter_hris_app/modules/auth/domain/entity/setup_status.dart';
 import 'package:flutter_hris_app/core/config/base_exception.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
 import 'package:flutter_hris_app/core/config/global.dart';
@@ -66,8 +67,48 @@ class FakeAuthRepository implements AuthRepository {
   final Map<String, User> users = {};
   bool shouldFail = false;
   String failMessage = 'Terjadi kesalahan autentikasi';
+  bool initStoreSetupResult = true;
+  bool throwOnInitStoreSetup = false;
+  Duration? artificialDelay;
+  int initStoreSetupCallCount = 0;
+  Map<String, dynamic>? lastInitStoreSetupPayload;
+  bool onboardingCompletedFlag = true;
 
   FakeAuthRepository();
+
+  @override
+  Future<Either<BaseException, SetupStatus>> checkSetupStatus() async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    return Right(SetupStatus(
+      needsSetup: false,
+      hasOwner: true,
+      totalUsers: 1,
+      activeOwners: 1,
+      isOnboardingCompleted: onboardingCompletedFlag,
+      message: 'Setup complete',
+    ));
+  }
+
+  @override
+  Future<Either<BaseException, User>> setupInitialOwner(
+    String email,
+    String password,
+  ) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    final owner = User(
+      id: 'owner-1',
+      name: 'Owner',
+      employeeId: 'emp-owner',
+      email: email,
+      role: Role.owner,
+      isActive: true,
+      storeName: 'Sixbox Store',
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+    users[email] = owner;
+    return Right(owner);
+  }
 
   @override
   Future<Either<BaseException, User>> loginUser(
@@ -140,6 +181,45 @@ class FakeAuthRepository implements AuthRepository {
       createdAt: DateTime.now(),
       updatedAt: DateTime.now(),
     ));
+  }
+
+  @override
+  Future<Either<BaseException, bool>> initStoreSetup({
+    required String storeName,
+    required bool isShift,
+    required String industry,
+    required String defaultStartTime,
+    required String defaultEndTime,
+    required int breakTimeMinutes,
+  }) async {
+    initStoreSetupCallCount++;
+    lastInitStoreSetupPayload = {
+      'storeName': storeName,
+      'isShift': isShift,
+      'industry': industry,
+      'defaultStartTime': defaultStartTime,
+      'defaultEndTime': defaultEndTime,
+      'breakTimeMinutes': breakTimeMinutes,
+    };
+
+    if (artificialDelay != null) {
+      await Future<void>.delayed(artificialDelay!);
+    }
+    if (throwOnInitStoreSetup) {
+      throw Exception('Unexpected repository error');
+    }
+    if (shouldFail) return Left(NetworkException(failMessage));
+    if (users.isNotEmpty) {
+      final firstKey = users.keys.first;
+      users[firstKey] = users[firstKey]!.copyWith(
+        storeName: storeName,
+        isShift: isShift,
+      );
+    }
+    if (initStoreSetupResult) {
+      onboardingCompletedFlag = true;
+    }
+    return Right(initStoreSetupResult);
   }
 }
 

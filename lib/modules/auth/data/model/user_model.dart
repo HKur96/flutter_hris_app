@@ -1,5 +1,5 @@
 import 'package:flutter_hris_app/core/config/enum.dart';
-import 'user.dart';
+import '../../domain/entity/user.dart';
 
 class UserModel extends User {
   const UserModel({

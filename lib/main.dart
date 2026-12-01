@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_hris_app/core/auth/auth_provider.dart';
-import 'package:flutter_hris_app/core/auth/splash_screen.dart';
+import 'package:flutter_hris_app/modules/auth/data/repository/auth_repository_impl.dart';
+import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_hris_app/modules/auth/presentation/screen/splash_screen.dart';
 import 'package:flutter_hris_app/core/config/app_constants.dart';
 import 'package:flutter_hris_app/core/config/global.dart';
 import 'package:flutter_hris_app/modules/onboarding/presentation/screen/onboarding_screen.dart';
+import 'package:flutter_hris_app/modules/onboarding/presentation/screen/owner_setup_screen.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:requests_inspector/requests_inspector.dart';
@@ -32,7 +34,9 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(
+          create: (_) => AuthProvider(repository: AuthRepositoryImpl()),
+        ),
       ],
       child: MaterialApp(
         title: 'Sixbox HRIS',
@@ -49,6 +53,7 @@ class MyApp extends StatelessWidget {
         initialRoute: AppConstants.kRouteRoot,
         routes: {
           AppConstants.kRouteRoot: (context) => const SplashScreen(),
+          AppConstants.kRouteOwnerSetup:(context) => const OwnerSetupScreen(),
           AppConstants.kRouteOnboarding: (context) => const OnboardingScreen(),
           AppConstants.kRouteSplash: (context) => const SplashScreen(),
           AppConstants.kRouteAdminShell: (context) => const AdminShell(),

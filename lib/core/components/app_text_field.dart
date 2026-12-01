@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:google_fonts/google_fonts.dart';
-
-import '../theme/app_colors.dart';
-import '../theme/app_radius.dart';
-import '../theme/app_spacing.dart';
 
 /// Modular Input Text Field sesuai Tahap 1 Design Foundation.
 /// Dilengkapi label terpisah, asterisk wajib, pesan helper / error kontekstual, dan dukungan monospace.
@@ -119,11 +116,7 @@ class _AppTextFieldState extends State<AppTextField> {
           Text.rich(
             TextSpan(
               text: widget.label,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
+              style: AppTypography.labelLg,
               children: [
                 if (widget.isRequired)
                   TextSpan(
@@ -181,7 +174,7 @@ class _AppTextFieldState extends State<AppTextField> {
             contentPadding:
                 widget.contentPadding ??
                 EdgeInsets.symmetric(
-                  horizontal: AppSpacing.space12,
+                  horizontal: AppSpacing.gutterSm,
                   vertical: widget.verticalPadding,
                 ),
             prefixIcon: widget.prefixIcon != null
@@ -247,7 +240,7 @@ class _AppTextFieldState extends State<AppTextField> {
                 size: 14,
                 color: AppColors.statusDanger,
               ),
-              const SizedBox(width: AppSpacing.space4),
+              const SizedBox(width: AppSpacing.gutterSm),
               Expanded(
                 child: Text(
                   widget.errorText!,

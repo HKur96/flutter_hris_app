@@ -59,4 +59,16 @@ class AppColors {
   static const Color statusInfo = Color(0xFF0369A1);
   static const Color statusInfoBg = Color(0xFFF0F9FF);
   static const Color statusInfoBorder = Color(0xFFBAE6FD);
+
+  // Surface & Variant Colors
+  static const Color onSurfaceVariant = Color(0xFF475569);
+  static const Color surfaceContainerLow = canvas;
+  static const Color primaryHover = brand800;
+
+  // Accent & Semantic Aliases
+  static const Color accent = brand600;
+  static const Color accentContainer = brand100;
+  static const Color onAccentContainer = brand900;
+  static const Color success = statusSuccess;
+  static const Color successContainer = statusSuccessBg;
 }

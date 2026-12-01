@@ -215,9 +215,15 @@ Cloudflare Workers REST API berjalan di atas infrastruktur Cloudflare Global Edg
     "position": "Backend Developer",
     "join_date": "2026-01-15",
     "employment_status": "ACTIVE",
+    "compensation_type": "fixed",
     "base_salary": 12500000
   }
   ```
+- **Deskripsi Field Kompensasi (`compensation_type`):**
+  - `'fixed'`: Gaji tetap bulanan (berdasarkan `base_salary`, lembur, tunjangan, potongan).
+  - `'performance'`: Upah borongan murni berdasarkan kuantitas hasil kerja (`piece_rate_pay`), `base_salary` = 0.
+  - `'hybrid'`: Kombinasi gaji pokok tetap + upah produksi borongan (`base_salary` + `piece_rate_pay`).
+  - _Default:_ `'fixed'` jika tidak dikirim.
 - **Contoh curl:**
   ```bash
   curl -L -X POST "https://hris-backend-worker.<account>.workers.dev/api/v1/api/v1/employees" \
@@ -341,11 +347,10 @@ Cloudflare Workers REST API berjalan di atas infrastruktur Cloudflare Global Edg
     "success": true,
     "status": 200,
     "data": {
-      "needsSetup": true,
-      "hasOwner": false,
-      "totalUsers": 0,
-      "activeOwners": 0,
-      "message": "No user accounts exist in the system. Initial owner setup required via POST /api/v1/auth/setup-owner"
+      "needs_setup": true,
+      "has_owner": false,
+      "total_users": 0,
+      "is_onboarding_completed": false
     }
   }
   ```
@@ -355,11 +360,10 @@ Cloudflare Workers REST API berjalan di atas infrastruktur Cloudflare Global Edg
     "success": true,
     "status": 200,
     "data": {
-      "needsSetup": false,
-      "hasOwner": true,
-      "totalUsers": 1,
-      "activeOwners": 1,
-      "message": "User accounts already configured. Please proceed to login via POST /api/v1/auth/login"
+      "needs_setup": false,
+      "has_owner": true,
+      "total_users": 1,
+      "is_onboarding_completed": false
     }
   }
   ```
@@ -376,10 +380,16 @@ Cloudflare Workers REST API berjalan di atas infrastruktur Cloudflare Global Edg
   {
     "email": "owner@company.com",
     "password": "SuperSecretPassword123!",
-    "store_name": "Toko Berkah Abadi"
+    "store_name": "Toko Berkah Abadi",
+    "industry_name": "Konveksi & Garment",
+    "is_shift": false,
+    "is_onboarding_completed": false,
+    "default_start_time": "08:30",
+    "default_end_time": "17:30",
+    "break_time_minutes": 60
   }
   ```
-  _(Catatan: `store_name` bersifat opsional saat setup awal; jika tidak dikirimkan, default `"HRIS Store"` akan digunakan)._
+  _(Catatan: `store_name`, `industry_name`, `is_shift`, `is_onboarding_completed`, `default_start_time`, `default_end_time`, dan `break_time_minutes` bersifat opsional saat setup awal. Jika tidak dikirimkan, nilai default masing-masing adalah `"HRIS Store"`, `null`, `true`, `false`, `"09:00"`, `"17:00"`, dan `60` menit durasi istirahat)._
 - **Contoh Response (201):**
   ```json
   {
@@ -394,8 +404,50 @@ Cloudflare Workers REST API berjalan di atas infrastruktur Cloudflare Global Edg
         "role": "OWNER",
         "employee_id": null,
         "store_name": "Toko Berkah Abadi",
+        "industry_name": "Konveksi & Garment",
+        "is_shift": false,
+        "is_onboarding_completed": false,
         "is_active": true
       }
+    }
+  }
+  ```
+
+---
+
+### 4.2.b. Reset Setup Status & Data Uji (`POST /api/v1/auth/reset-setup` atau `POST /api/v1/admin/reset-setup`)
+
+- **Method:** `POST`
+- **Path:** `/api/v1/auth/reset-setup` (atau alias `/api/v1/admin/reset-setup`)
+- **Role:** Administrator / Owner (Memvalidasi `setup_key` atau Token `OWNER`)
+- **Fungsi:** Mereset status inisialisasi sistem (`setup-status`) kembali ke kondisi awal (`needsSetup: true`), sehingga alur `setup-owner` dan `onboarding-wizard` dapat diuji kembali dari awal.
+- **Request Payload:**
+  ```json
+  {
+    "setup_key": "<SETUP_KEY_OPSIONAL>",
+    "reset_all_data": true
+  }
+  ```
+  _(Catatan: `reset_all_data` bernilai `true` secara default, yang akan membersihkan seluruh tabel data uji secara berurutan dan mengembalikan `store_settings.is_onboarding_completed = 0`)_.
+- **Contoh curl:**
+  ```bash
+  curl -L -X POST "https://hris-backend-worker.<account>.workers.dev/api/v1/auth/reset-setup" \
+    -H "Content-Type: application/json" \
+    -d '{"reset_all_data": true}'
+  ```
+- **Contoh Response (200 OK):**
+  ```json
+  {
+    "success": true,
+    "status": 200,
+    "data": {
+      "reset": true,
+      "needsSetup": true,
+      "resetAllData": true,
+      "timestamp": "2026-11-28T16:52:16.222Z"
+    },
+    "meta": {
+      "message": "Setup status successfully reset. You can now call /setup-owner to re-initialize."
     }
   }
   ```
@@ -436,7 +488,7 @@ Cloudflare Workers REST API berjalan di atas infrastruktur Cloudflare Global Edg
 
 ### 4.4. Pengaturan Toko & Toggle Shift (`GET` & `PUT /api/v1/store-settings`)
 
-Mendapatkan dan memperbarui konfigurasi toko, toggle fitur shift (`is_shift`), jam kerja default reguler (misal 9 to 5), dan toleransi keterlambatan.
+Mendapatkan dan memperbarui konfigurasi toko, toggle fitur shift (`is_shift`), status onboarding (`is_onboarding_completed`), jam kerja default reguler (misal 09:00 - 17:00), dan durasi istirahat default (`break_time_minutes`).
 
 #### A. Ambil Pengaturan Toko (`GET /api/v1/store-settings` atau `GET /api/v1/auth/store`)
 
@@ -451,10 +503,12 @@ Mendapatkan dan memperbarui konfigurasi toko, toggle fitur shift (`is_shift`), j
     "data": {
       "id": "default",
       "store_name": "PT Retail Nusantara Utama",
+      "industry_name": "Retail & Minimarket",
       "is_shift": true,
+      "is_onboarding_completed": false,
       "default_start_time": "09:00",
       "default_end_time": "17:00",
-      "late_tolerance_minutes": 15,
+      "break_time_minutes": 60,
       "created_at": "2026-11-27T06:07:59.303Z",
       "updated_at": "2026-11-27T06:07:59.303Z"
     },
@@ -475,10 +529,12 @@ Mendapatkan dan memperbarui konfigurasi toko, toggle fitur shift (`is_shift`), j
   {
     "auth_token": "<JWT_TOKEN>",
     "store_name": "PT Retail Nusantara Utama",
+    "industry_name": "Retail & Minimarket",
     "is_shift": false,
+    "is_onboarding_completed": true,
     "default_start_time": "09:00",
     "default_end_time": "17:00",
-    "late_tolerance_minutes": 15
+    "break_time_minutes": 60
   }
   ```
 - **Contoh Response (200):**
@@ -489,10 +545,12 @@ Mendapatkan dan memperbarui konfigurasi toko, toggle fitur shift (`is_shift`), j
     "data": {
       "id": "default",
       "store_name": "PT Retail Nusantara Utama",
+      "industry_name": "Retail & Minimarket",
       "is_shift": false,
+      "is_onboarding_completed": true,
       "default_start_time": "09:00",
       "default_end_time": "17:00",
-      "late_tolerance_minutes": 15,
+      "break_time_minutes": 60,
       "created_at": "2026-11-27T06:07:59.303Z",
       "updated_at": "2026-11-27T06:08:00.132Z"
     },
@@ -540,6 +598,7 @@ Mendapatkan dan memperbarui konfigurasi toko, toggle fitur shift (`is_shift`), j
         "employee_id": "e4b5f8c2-3e44-4f81-a589-918237461234",
         "store_name": "Toko Berkah Abadi",
         "is_shift": true,
+        "is_onboarding_completed": true,
         "is_active": true,
         "employee": {
           "id": "e4b5f8c2-3e44-4f81-a589-918237461234",
@@ -571,6 +630,7 @@ Mendapatkan dan memperbarui konfigurasi toko, toggle fitur shift (`is_shift`), j
         "employee_id": null,
         "store_name": "Toko Berkah Abadi",
         "is_shift": true,
+        "is_onboarding_completed": true,
         "is_active": true
       }
     }
@@ -633,13 +693,24 @@ Mendapatkan dan memperbarui konfigurasi toko, toggle fitur shift (`is_shift`), j
     "success": true,
     "status": 200,
     "data": {
-      "id": "11111111-2222-4333-8444-555555555555",
-      "email": "owner@company.com",
-      "name": null,
-      "role": "OWNER",
-      "employee_id": null,
-      "store_name": "Toko Berkah Abadi",
-      "is_active": true
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "token_type": "Bearer",
+      "user": {
+        "id": "11111111-2222-4333-8444-555555555555",
+        "email": "owner@company.com",
+        "name": null,
+        "role": "OWNER",
+        "employee_id": null,
+        "store_name": "Toko Berkah Abadi",
+        "is_shift": true,
+        "is_onboarding_completed": true,
+        "is_active": true
+      }
+    },
+    "meta": {
+      "message": "User profile retrieved successfully",
+      "timestamp": "2026-11-27T08:00:00.000Z"
     }
   }
   ```
@@ -3696,3 +3767,258 @@ Modul 15 merupakan modul tabel ke-15 sekaligus modul penutup dari arsitektur 15 
   - `401 Unauthorized`: Token otentikasi tidak disediakan atau tidak valid.
   - `403 Forbidden`: Pengguna memiliki role `EMPLOYEE`.
   - `404 Not Found`: ID audit log tidak ditemukan di tabel `audit_logs`.
+
+---
+
+## 18. Modul Kompensasi Upah Borongan (`piece_rate_items` & `piece_rate_entries`)
+
+Modul Kompensasi Upah Borongan (_Piece Rate Compensation / Upah Satuan Hasil Kerja_) dirancang untuk model bisnis manufaktur, konveksi, penjahit, pengrajin, dan operasional produksi di mana pekerja dikompensasi berdasarkan kuantitas dan jenis barang jadi yang dikerjakan.
+
+### Fitur Utama:
+
+1. **3 Jenis Model Penggajian (`compensation_type`):**
+   - `'fixed'`: Gaji pokok tetap (menggunakan `base_salary`, lembur, tunjangan, potongan).
+   - `'performance'`: Upah borongan murni (`base_salary` = 0, penghasilan utama berasal dari akumulasi borongan `piece_rate_pay`).
+   - `'hybrid'`: Gaji pokok tetap + upah borongan hasil kerja (`base_salary` + `piece_rate_pay`).
+2. **Master Tipe Barang / Satuan Pekerjaan (`piece_rate_items`):**
+   - Menyimpan kode unik barang, nama tipe barang, deskripsi, tarif per barang utuh (`rate`), satuan (`unit`, default `'pcs'`), gambar (`image`), dan status aktif (`is_active`).
+   - Dilindungi _foreign key integrity guard_ (tidak dapat dihapus jika telah memiliki riwayat pencatatan kerja, disarankan dinonaktifkan via `is_active = false`).
+3. **Pencatatan Hasil Kerja Borongan (`piece_rate_entries`):**
+   - Dicatat langsung oleh `OWNER` atau `ADMIN`.
+   - Mendukung pencatatan satuan (`POST /api/v1/piece-rate-entries`) dan massal (`POST /api/v1/piece-rate-entries/bulk`).
+   - Menyimpan histori tarif (_snapshot rate_) dan secara otomatis menghitung `total_amount = round(quantity * rate, 2)`.
+   - Mendukung batasan keamanan _self-boundary_ (role `EMPLOYEE` hanya dapat melihat daftar dan rincian pekerjaan miliknya sendiri).
+4. **Integrasi Penggajian Otomatis (`payslips`):**
+   - Saat generate slip gaji (`POST /api/v1/payslips/generate`), sistem mengumpulkan seluruh hasil borongan periode tersebut ke dalam kolom `piece_rate_pay` dan menghitung `gross_salary` serta `net_salary` sesuai `compensation_type`.
+
+---
+
+### 18.1. Create Piece Rate Item (`POST /api/v1/piece-rate-items`)
+
+- **Method:** `POST`
+- **Path:** `/api/v1/piece-rate-items`
+- **Role:** `OWNER`, `ADMIN`
+- **Request Payload:**
+  ```json
+  {
+    "code": "TAS-RANSEL-01",
+    "name": "Tas Ransel Kulit",
+    "description": "Tas ransel custom kulit sapi asli",
+    "rate": 45000,
+    "unit": "pcs",
+    "image": "https://example.com/tas-ransel.jpg",
+    "is_active": true
+  }
+  ```
+- **Contoh curl:**
+  ```bash
+  curl -L -X POST "https://hris-backend-worker.hkurhris.workers.dev/api/v1/piece-rate-items" \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer <JWT_TOKEN>" \
+    -d '{
+      "code": "TAS-RANSEL-01",
+      "name": "Tas Ransel Kulit",
+      "description": "Tas ransel custom kulit sapi asli",
+      "rate": 45000,
+      "unit": "pcs",
+      "image": "https://example.com/tas-ransel.jpg"
+    }'
+  ```
+- **Contoh Response (201 Created):**
+  ```json
+  {
+    "success": true,
+    "status": 201,
+    "data": {
+      "id": "7db9eb6d-1bf1-4cb6-a795-7f04e091228c",
+      "code": "TAS-RANSEL-01",
+      "name": "Tas Ransel Kulit",
+      "description": "Tas ransel custom kulit sapi asli",
+      "rate": 45000,
+      "unit": "pcs",
+      "image": "https://example.com/tas-ransel.jpg",
+      "is_active": true,
+      "created_at": "2026-11-28T12:51:31.945Z",
+      "updated_at": "2026-11-28T12:51:31.945Z"
+    },
+    "meta": {
+      "message": "Piece rate item created successfully"
+    }
+  }
+  ```
+
+---
+
+### 18.2. List Piece Rate Items (`GET /api/v1/piece-rate-items`)
+
+- **Method:** `GET`
+- **Path:** `/api/v1/piece-rate-items`
+- **Role:** Semua pengguna terautentikasi
+- **Query Parameters:** `search`, `is_active` (`true`/`false`), `limit`, `offset`
+- **Contoh curl:**
+  ```bash
+  curl -L "https://hris-backend-worker.hkurhris.workers.dev/api/v1/piece-rate-items?is_active=true" \
+    -H "Authorization: Bearer <JWT_TOKEN>"
+  ```
+
+---
+
+### 18.3. Get Piece Rate Item Detail (`GET /api/v1/piece-rate-items/:id`)
+
+- **Method:** `GET`
+- **Path:** `/api/v1/piece-rate-items/:id`
+- **Role:** Semua pengguna terautentikasi
+
+---
+
+### 18.4. Update Piece Rate Item (`PUT /api/v1/piece-rate-items/:id`)
+
+- **Method:** `PUT` (atau POST dengan `_method: "PUT"`)
+- **Path:** `/api/v1/piece-rate-items/:id`
+- **Role:** `OWNER`, `ADMIN`
+- **Request Payload:** `{ "name", "rate", "description", "unit", "image", "is_active" }`
+
+---
+
+### 18.5. Delete Piece Rate Item (`DELETE /api/v1/piece-rate-items/:id`)
+
+- **Method:** `DELETE`
+- **Path:** `/api/v1/piece-rate-items/:id`
+- **Role:** `OWNER`, `ADMIN`
+- **Constraint:** Menolak penghapusan dengan status `409 Conflict` (kode `'ITEM_IN_USE'`) jika barang sudah pernah memiliki entri pencatatan hasil kerja.
+
+---
+
+### 18.6. Create Piece Rate Entry (`POST /api/v1/piece-rate-entries`)
+
+- **Method:** `POST`
+- **Path:** `/api/v1/piece-rate-entries`
+- **Role:** `OWNER`, `ADMIN`
+- **Request Payload:**
+  ```json
+  {
+    "employee_id": "8681238c-c8f1-49d3-95cf-7928798370a5",
+    "item_id": "7db9eb6d-1bf1-4cb6-a795-7f04e091228c",
+    "work_date": "2026-11-20",
+    "quantity": 10,
+    "rate": 45000,
+    "notes": "Jahitan rapi model vintage"
+  }
+  ```
+  _(Catatan: field `rate` bersifat opsional. Jika tidak diisi, sistem otomatis mengambil `rate` default dari master barang)._
+- **Contoh Response (201 Created):**
+  ```json
+  {
+    "success": true,
+    "status": 201,
+    "data": {
+      "id": "49b125a4-2d63-4a3e-b9f2-58115c16dcf2",
+      "employee_id": "8681238c-c8f1-49d3-95cf-7928798370a5",
+      "item_id": "7db9eb6d-1bf1-4cb6-a795-7f04e091228c",
+      "work_date": "2026-11-20",
+      "quantity": 10,
+      "rate": 45000,
+      "total_amount": 450000,
+      "notes": "Jahitan rapi model vintage",
+      "employee_name": "Ahmad Penjahit",
+      "employee_nik": "EMP-BOR-001",
+      "employee_compensation_type": "performance",
+      "item_name": "Tas Ransel Kulit",
+      "item_code": "TAS-RANSEL-01",
+      "item_unit": "pcs",
+      "item_image": "https://example.com/tas-ransel.jpg",
+      "created_by_email": "hkur@sixbox.com"
+    }
+  }
+  ```
+
+---
+
+### 18.7. Bulk Create Piece Rate Entries (`POST /api/v1/piece-rate-entries/bulk`)
+
+- **Method:** `POST`
+- **Path:** `/api/v1/piece-rate-entries/bulk`
+- **Role:** `OWNER`, `ADMIN`
+- **Request Payload:**
+  ```json
+  {
+    "entries": [
+      {
+        "employee_id": "8681238c-c8f1-49d3-95cf-7928798370a5",
+        "item_id": "b5e8cb9e-4f3e-42a9-abe8-bda8442d615a",
+        "work_date": "2026-11-21",
+        "quantity": 20,
+        "notes": "Batch tote bag kanvas"
+      },
+      {
+        "employee_id": "cfc0c06e-b280-4f8e-91b2-c4a6a633c878",
+        "item_id": "7db9eb6d-1bf1-4cb6-a795-7f04e091228c",
+        "work_date": "2026-11-21",
+        "quantity": 15,
+        "notes": "Batch tas ransel kulit premium"
+      }
+    ]
+  }
+  ```
+- **Contoh Response (201 Created):**
+  ```json
+  {
+    "success": true,
+    "status": 201,
+    "data": {
+      "count": 2,
+      "ids": [
+        "dd239c76-271a-4fd3-83d7-aa1b237fe787",
+        "a4d26cd8-d696-42e3-8efb-b72f143d8c74"
+      ]
+    },
+    "meta": {
+      "message": "2 piece rate entries created successfully"
+    }
+  }
+  ```
+
+---
+
+### 18.8. List Piece Rate Entries (`GET /api/v1/piece-rate-entries`)
+
+- **Method:** `GET`
+- **Path:** `/api/v1/piece-rate-entries`
+- **Role:** Semua pengguna terautentikasi (Role `EMPLOYEE` otomatis dibatasi hanya melihat data miliknya sendiri).
+- **Query Parameters:** `employee_id`, `item_id`, `start_date`, `end_date`, `search`, `limit`, `offset`
+- **Fitur Ringkasan Agregasi:** Bagian `meta` mengembalikan akumulasi `total_quantity` dan `total_amount` untuk seluruh data yang cocok dengan kriteria pencarian:
+  ```json
+  "meta": {
+    "total": 3,
+    "total_quantity": 45,
+    "total_amount": 1625000,
+    "limit": 50,
+    "offset": 0
+  }
+  ```
+
+---
+
+### 18.9. Get Piece Rate Entry Detail (`GET /api/v1/piece-rate-entries/:id`)
+
+- **Method:** `GET`
+- **Path:** `/api/v1/piece-rate-entries/:id`
+- **Role:** Terautentikasi (dengan validasi _self-boundary_ untuk role `EMPLOYEE`).
+
+---
+
+### 18.10. Update Piece Rate Entry (`PUT /api/v1/piece-rate-entries/:id`)
+
+- **Method:** `PUT` (atau POST dengan `_method: "PUT"`)
+- **Path:** `/api/v1/piece-rate-entries/:id`
+- **Role:** `OWNER`, `ADMIN`
+- **Request Payload:** `{ "item_id", "work_date", "quantity", "rate", "notes" }`
+- **Otomatisasi:** Sistem otomatis mengkalkulasi ulang `total_amount = round(quantity * rate, 2)`.
+
+---
+
+### 18.11. Delete Piece Rate Entry (`DELETE /api/v1/piece-rate-entries/:id`)
+
+- **Method:** `DELETE`
+- **Path:** `/api/v1/piece-rate-entries/:id`
+- **Role:** `OWNER`, `ADMIN`

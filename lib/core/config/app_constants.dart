@@ -19,9 +19,9 @@ class AppConstants {
   // Auth
   static const String kRouteRoot = '/';
   static const String kRouteSplash = '/splash';
+  static const String kRouteOwnerSetup = '/owner/setup';
   static const String kRouteOnboarding = '/onboarding';
   static const String kRouteLogin = '/login';
-  static const String kRouteInitOwnerSetup = '/initial-owner-setup';
   static const String kRouteDashboard = '/dashboard';
   static const String kRouteEmployeeShell = '/employee/shell';
   static const String kRouteAdminShell = '/admin/shell';

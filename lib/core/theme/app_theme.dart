@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import 'app_colors.dart';
 import 'app_radius.dart';
-import 'app_spacing.dart';
 
 export 'app_colors.dart';
 export 'app_typography.dart';
@@ -37,10 +37,7 @@ class AppTheme {
           fontWeight: FontWeight.w700,
           color: AppColors.textPrimary,
         ),
-        iconTheme: const IconThemeData(
-          color: AppColors.textPrimary,
-          size: 20,
-        ),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary, size: 20),
       ),
       cardTheme: const CardThemeData(
         color: AppColors.surface,
@@ -85,11 +82,8 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
-        contentPadding: AppSpacing.inputPadding,
-        hintStyle: GoogleFonts.inter(
-          fontSize: 14,
-          color: AppColors.textMuted,
-        ),
+        contentPadding: const EdgeInsets.all(16),
+        hintStyle: GoogleFonts.inter(fontSize: 14, color: AppColors.textMuted),
         enabledBorder: const OutlineInputBorder(
           borderRadius: AppRadius.roundedMedium,
           borderSide: BorderSide(color: AppColors.border, width: 1),

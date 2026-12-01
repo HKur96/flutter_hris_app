@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_hris_app/core/auth/user.dart';
-import 'package:flutter_hris_app/core/auth/user_model.dart';
+import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
+import 'package:flutter_hris_app/modules/auth/data/model/user_model.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class AppSecureStorage {
@@ -22,6 +22,16 @@ class AppSecureStorage {
   static const String _refreshToken = 'app-refresh-token';
   static const String _user = 'app-user';
   static const String _deploymentId = 'app-deployment-id';
+  static const String _onboardingCompleted = 'app-onboarding-completed';
+
+  Future<void> writeOnboardingCompleted(bool isCompleted) async {
+    await _storage.write(key: _onboardingCompleted, value: isCompleted.toString());
+  }
+
+  Future<bool> readOnboardingCompleted() async {
+    final val = await _storage.read(key: _onboardingCompleted);
+    return val == 'true';
+  }
 
   Future<void> writeDeploymentId(String deploymentId) async {
     await _storage.write(key: _deploymentId, value: deploymentId);

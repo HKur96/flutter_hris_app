@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_hris_app/core/auth/splash_screen.dart';
+import 'package:flutter_hris_app/modules/auth/presentation/screen/splash_screen.dart';
 import 'package:flutter_hris_app/modules/shell/presentation/admin_shell.dart';
 import 'helpers/test_helpers.dart';
 

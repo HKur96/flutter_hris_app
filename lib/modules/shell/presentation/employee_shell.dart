@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_hris_app/core/auth/auth_provider.dart';
-import 'package:flutter_hris_app/core/auth/user.dart';
+import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:flutter_hris_app/core/config/app_constants.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';

@@ -8,6 +8,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 
 extension ScreenUtil on BuildContext {
+  double get dw => MediaQuery.of(this).size.width;
+
+   // Responsive Helper
+  bool get isMobile => dw < 600;
+
   Future<T?> showLoadingDialog<T>({
     required Completer<T>? dismissCompleter,
     Duration transitionDuration = const Duration(milliseconds: 250),
