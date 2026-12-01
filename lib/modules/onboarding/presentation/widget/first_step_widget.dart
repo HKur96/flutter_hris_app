@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_hris_app/core/components/app_primary_button.dart';
 import 'package:flutter_hris_app/core/components/app_text_field.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
 import 'package:flutter_hris_app/core/config/extension.dart';
@@ -141,23 +140,6 @@ class _FirstOnboardingScreenState extends State<FirstStepWidget> {
               ],
             );
           },
-        ),
-        const SizedBox(height: AppSpacing.gutterXl),
-
-        // Footer Step 1
-        Container(
-          padding: const EdgeInsets.only(top: AppSpacing.gutterMd),
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: AppColors.outlineVariant)),
-          ),
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: AppPrimaryButton(
-              label: 'Lanjutkan ke Jam Kerja',
-              isFullWidth: context.isMobile,
-              onPressed: widget.onNextStep,
-            ),
-          ),
         ),
       ],
     );

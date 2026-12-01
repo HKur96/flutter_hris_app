@@ -4,7 +4,6 @@ import 'package:flutter_hris_app/core/config/extension.dart';
 import 'package:flutter_hris_app/core/theme/app_colors.dart';
 import 'package:flutter_hris_app/core/theme/app_spacing.dart';
 import 'package:flutter_hris_app/core/theme/app_typography.dart';
-import 'package:flutter_hris_app/modules/onboarding/presentation/widget/wizard_step_footer.dart';
 
 class FourthStepWidget extends StatelessWidget {
   final TextEditingController storeNameController;
@@ -82,8 +81,8 @@ class FourthStepWidget extends StatelessWidget {
               final customName = customController?.text.trim() ?? '';
               final industryDisplay = industry != null
                   ? (industry == IndustryType.lainnya
-                      ? (customName.isNotEmpty ? customName : 'Lainnya')
-                      : industry.title)
+                        ? (customName.isNotEmpty ? customName : 'Lainnya')
+                        : industry.title)
                   : null;
 
               final items = [
@@ -93,14 +92,8 @@ class FourthStepWidget extends StatelessWidget {
                     label: 'Sektor Industri',
                     value: industryDisplay,
                   ),
-                _SummaryItem(
-                  label: 'Pola Jam Kerja',
-                  value: workPattern,
-                ),
-                _SummaryItem(
-                  label: 'Skema Kompensasi',
-                  value: compSummary,
-                ),
+                _SummaryItem(label: 'Pola Jam Kerja', value: workPattern),
+                _SummaryItem(label: 'Skema Kompensasi', value: compSummary),
               ];
 
               if (context.isMobile) {
@@ -141,8 +134,9 @@ class FourthStepWidget extends StatelessWidget {
                   padding: const EdgeInsets.all(AppSpacing.gutterMd),
                   decoration: BoxDecoration(
                     color: AppColors.error,
-                    borderRadius:
-                        BorderRadius.circular(AppSpacing.radiusDefault),
+                    borderRadius: BorderRadius.circular(
+                      AppSpacing.radiusDefault,
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -166,21 +160,6 @@ class FourthStepWidget extends StatelessWidget {
               );
             },
           ),
-
-        // Footer Step 4
-        ValueListenableBuilder<bool>(
-          valueListenable: isCompletingNotifier ?? ValueNotifier(false),
-          builder: (context, isCompleting, _) {
-            return WizardStepFooter(
-              secondaryLabel: 'Kembali',
-              onSecondaryPressed: isCompleting ? () {} : onPreviousStep,
-              primaryLabel:
-                  isCompleting ? 'Menyimpan Pengaturan...' : 'Lanjut ke Dashboard',
-              isLoading: isCompleting,
-              onPrimaryPressed: onComplete,
-            );
-          },
-        ),
       ],
     );
   }

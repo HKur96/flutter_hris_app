@@ -9,6 +9,7 @@ import 'package:loading_animation_widget/loading_animation_widget.dart';
 
 extension ScreenUtil on BuildContext {
   double get dw => MediaQuery.of(this).size.width;
+  double get dh => MediaQuery.of(this).size.height;
 
    // Responsive Helper
   bool get isMobile => dw < 600;

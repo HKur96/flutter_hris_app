@@ -55,7 +55,7 @@ enum IndustryType {
     'Minimarket, toko fashion, optik, apotek',
   ),
   fnb('Cafe, Bakery & F&B', 'Coffee shop, restoran, kedai makanan'),
-  lainnya('Lainnya', 'Tuliskan bidang usaha atau industri spesifik Anda');
+  lainnya('Lainnya', 'Tuliskan bidang usaha Anda');
 
   final String title;
   final String subtitle;

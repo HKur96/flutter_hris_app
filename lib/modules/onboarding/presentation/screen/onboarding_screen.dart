@@ -1,5 +1,7 @@
 // ignore_for_file: unused_element_parameter
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/config/app_constants.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
@@ -11,6 +13,7 @@ import 'package:flutter_hris_app/modules/onboarding/presentation/widget/first_st
 import 'package:flutter_hris_app/modules/onboarding/presentation/widget/fourth_step_widget.dart';
 import 'package:flutter_hris_app/modules/onboarding/presentation/widget/second_step_widget.dart';
 import 'package:flutter_hris_app/modules/onboarding/presentation/widget/third_step_widget.dart';
+import 'package:flutter_hris_app/modules/onboarding/presentation/widget/wizard_step_footer.dart';
 import 'package:provider/provider.dart';
 
 typedef OnboardingScreen = OnboardingWizardPageView;
@@ -154,7 +157,8 @@ class _OnboardingWizardPageViewState extends State<OnboardingWizardPageView> {
       if (!mounted) return;
 
       if (!success) {
-        _completeErrorNotifier.value = authProvider.errorMessage ??
+        _completeErrorNotifier.value =
+            authProvider.errorMessage ??
             'Gagal menyimpan pengaturan usaha. Silakan coba lagi.';
         return;
       }
@@ -244,51 +248,45 @@ class _OnboardingWizardPageViewState extends State<OnboardingWizardPageView> {
   }
 
   Widget _buildContent() {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    // Auto-Sizing PageView untuk 4 Langkah
+    return _ExpandablePageView(
+      controller: _pageController,
+      physics: const NeverScrollableScrollPhysics(),
+      extraHeight: 0,
+      // minHeight: 600,
+      onPageChanged: (index) {
+        _pageIndexNotifier.value = index;
+      },
       children: [
-        // Auto-Sizing PageView untuk 4 Langkah
-        _ExpandablePageView(
-          controller: _pageController,
-          physics: const NeverScrollableScrollPhysics(),
-          extraHeight: 0,
-          // minHeight: 600,
-          onPageChanged: (index) {
-            _pageIndexNotifier.value = index;
-          },
-          children: [
-            FirstStepWidget(
-              storeNameController: _storeNameController,
-              customController: _customController,
-              industryNotifier: _industryNotifier,
-              onNextStep: _handleStep1Next,
-            ),
-            SecondStepWidget(
-              isShiftNotifier: _isShiftNotifier,
-              startTimeNotifier: _startTimeNotifier,
-              endTimeNotifier: _endTimeNotifier,
-              breakTimeDuration: _breakTimeDuration,
-              onPreviousStep: () => _animateToPage(0),
-              onNextStep: () => _animateToPage(2),
-            ),
-            ThirdStepWidget(
-              compTypeNotifier: _compTypeNotifier,
-              onPreviousStep: () => _animateToPage(1),
-              onNextStep: () => _animateToPage(3),
-            ),
-            FourthStepWidget(
-              compTypeNotifier: _compTypeNotifier,
-              isShiftNotifier: _isShiftNotifier,
-              storeNameController: _storeNameController,
-              industryNotifier: _industryNotifier,
-              customController: _customController,
-              onPreviousStep: () => _animateToPage(2),
-              onComplete: _handleCompleteOnboarding,
-              isCompletingNotifier: _isCompletingNotifier,
-              errorNotifier: _completeErrorNotifier,
-            ),
-          ],
+        FirstStepWidget(
+          storeNameController: _storeNameController,
+          customController: _customController,
+          industryNotifier: _industryNotifier,
+          onNextStep: _handleStep1Next,
+        ),
+        SecondStepWidget(
+          isShiftNotifier: _isShiftNotifier,
+          startTimeNotifier: _startTimeNotifier,
+          endTimeNotifier: _endTimeNotifier,
+          breakTimeDuration: _breakTimeDuration,
+          onPreviousStep: () => _animateToPage(0),
+          onNextStep: () => _animateToPage(2),
+        ),
+        ThirdStepWidget(
+          compTypeNotifier: _compTypeNotifier,
+          onPreviousStep: () => _animateToPage(1),
+          onNextStep: () => _animateToPage(3),
+        ),
+        FourthStepWidget(
+          compTypeNotifier: _compTypeNotifier,
+          isShiftNotifier: _isShiftNotifier,
+          storeNameController: _storeNameController,
+          industryNotifier: _industryNotifier,
+          customController: _customController,
+          onPreviousStep: () => _animateToPage(2),
+          onComplete: _handleCompleteOnboarding,
+          isCompletingNotifier: _isCompletingNotifier,
+          errorNotifier: _completeErrorNotifier,
         ),
       ],
     );
@@ -300,7 +298,9 @@ class _OnboardingWizardPageViewState extends State<OnboardingWizardPageView> {
       child: Column(
         children: [
           ..._buildHeader(),
-          Expanded(child: SingleChildScrollView(child: _buildContent())),
+          Expanded(child: _buildContent()),
+          const SizedBox(height: AppSpacing.gutterMd),
+          _buildFooter(),
         ],
       ),
     );
@@ -308,34 +308,33 @@ class _OnboardingWizardPageViewState extends State<OnboardingWizardPageView> {
 
   Widget _buildWideView() {
     return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.gutterLg,
-          vertical: AppSpacing.pageMargin,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Container(
-            padding: EdgeInsets.all(
-              context.isMobile ? AppSpacing.gutterXl : AppSpacing.cardPad,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-              border: Border.all(color: AppColors.outlineVariant),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.03),
-                  offset: const Offset(0, 4),
-                  blurRadius: 12,
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [..._buildHeader(), _buildContent()],
-            ),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 720, maxHeight: context.dh * 0.8),
+        child: Container(
+          padding: EdgeInsets.all(
+            context.isMobile ? AppSpacing.gutterXl : AppSpacing.cardPad,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+            border: Border.all(color: AppColors.outlineVariant),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primary.withValues(alpha: 0.03),
+                offset: const Offset(0, 4),
+                blurRadius: 12,
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ..._buildHeader(),
+              Expanded(child: _buildContent()),
+              const SizedBox(height: AppSpacing.gutterMd),
+              _buildFooter(),
+            ],
           ),
         ),
       ),
@@ -353,9 +352,54 @@ class _OnboardingWizardPageViewState extends State<OnboardingWizardPageView> {
       const SizedBox(height: AppSpacing.section),
     ];
   }
+
+  Widget _buildFooter() {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        _pageIndexNotifier,
+        _compTypeNotifier,
+        _isCompletingNotifier,
+      ]),
+      builder: (context, _) {
+        final pageIndex = _pageIndexNotifier.value;
+        final isCompleting = _isCompletingNotifier.value;
+
+        return switch (pageIndex) {
+          0 => WizardStepFooter(
+            primaryLabel: 'Lanjutkan ke Jam Kerja',
+            onPrimaryPressed: _handleStep1Next,
+          ),
+          1 => WizardStepFooter(
+            secondaryLabel: 'Kembali',
+            onSecondaryPressed: () => _animateToPage(0),
+            primaryLabel: 'Lanjutkan ke Sistem Upah',
+            onPrimaryPressed: () => _animateToPage(2),
+          ),
+          2 => WizardStepFooter(
+            secondaryLabel: 'Kembali',
+            onSecondaryPressed: () => _animateToPage(1),
+            primaryLabel: _compTypeNotifier.value == CompensationType.fixed
+                ? 'Selesaikan & Masuk ke Dashboard'
+                : 'Lanjut: Tambah Barang Pertama',
+            onPrimaryPressed: () => _animateToPage(3),
+          ),
+          _ => WizardStepFooter(
+            secondaryLabel: 'Kembali',
+            onSecondaryPressed: isCompleting ? () {} : () => _animateToPage(2),
+            primaryLabel: isCompleting
+                ? 'Menyimpan Pengaturan...'
+                : 'Lanjut ke Dashboard',
+            isLoading: isCompleting,
+            onPrimaryPressed: _handleCompleteOnboarding,
+          ),
+        };
+      },
+    );
+  }
 }
 
 /// Helper Widget untuk membungkus PageView agar tinggi otomatis mengikuti child aktif
+/// dengan batas maksimal 80% tinggi layar dan konten dapat di-scroll agar tidak overflow.
 class _ExpandablePageView extends StatefulWidget {
   final List<Widget> children;
   final PageController controller;
@@ -363,6 +407,7 @@ class _ExpandablePageView extends StatefulWidget {
   final ValueChanged<int>? onPageChanged;
   final double extraHeight;
   final double minHeight;
+  final double? maxHeight;
 
   const _ExpandablePageView({
     required this.children,
@@ -371,6 +416,7 @@ class _ExpandablePageView extends StatefulWidget {
     this.onPageChanged,
     this.extraHeight = 32.0,
     this.minHeight = 500.0,
+    this.maxHeight,
   });
 
   @override
@@ -407,45 +453,66 @@ class _ExpandablePageViewState extends State<_ExpandablePageView> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<List<double>>(
-      valueListenable: _heightsNotifier,
-      builder: (context, heights, _) {
-        return ValueListenableBuilder<int>(
-          valueListenable: _currentPageNotifier,
-          builder: (context, currentPage, _) {
-            final measuredHeight = heights[currentPage];
-            final currentHeight = measuredHeight > 0
-                ? (measuredHeight + widget.extraHeight).clamp(
-                    widget.minHeight,
-                    double.infinity,
-                  )
-                : widget.minHeight;
+    final screenCap =
+        widget.maxHeight ?? (MediaQuery.sizeOf(context).height * 0.8);
 
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOutCubic,
-              height: currentHeight,
-              child: PageView.builder(
-                controller: widget.controller,
-                physics: widget.physics,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxAllowedHeight = constraints.hasBoundedHeight
+            ? math.min(screenCap, constraints.maxHeight)
+            : screenCap;
+        final effectiveMinHeight = widget.minHeight.clamp(
+          0.0,
+          maxAllowedHeight,
+        );
 
-                itemCount: widget.children.length,
-                onPageChanged: (index) {
-                  _currentPageNotifier.value = index;
-                  widget.onPageChanged?.call(index);
-                },
-                itemBuilder: (context, index) {
-                  return OverflowBox(
-                    minHeight: 0,
-                    maxHeight: double.infinity,
-                    alignment: Alignment.topCenter,
-                    child: _SizeReportingWidget(
-                      onSizeChange: (size) => _updateHeight(index, size.height),
-                      child: widget.children[index],
+        return ValueListenableBuilder<List<double>>(
+          valueListenable: _heightsNotifier,
+          builder: (context, heights, _) {
+            return ValueListenableBuilder<int>(
+              valueListenable: _currentPageNotifier,
+              builder: (context, currentPage, _) {
+                final measuredHeight = heights[currentPage];
+                final currentHeight = measuredHeight > 0
+                    ? (measuredHeight + widget.extraHeight).clamp(
+                        effectiveMinHeight,
+                        maxAllowedHeight,
+                      )
+                    : effectiveMinHeight;
+
+                return ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: maxAllowedHeight),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    height: currentHeight,
+                    child: PageView.builder(
+                      controller: widget.controller,
+                      physics: widget.physics,
+                      itemCount: widget.children.length,
+                      onPageChanged: (index) {
+                        _currentPageNotifier.value = index;
+                        widget.onPageChanged?.call(index);
+                      },
+                      itemBuilder: (context, index) {
+                        return CustomScrollView(
+                          primary: false,
+                          slivers: [
+                            SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: _SizeReportingWidget(
+                                onSizeChange: (size) =>
+                                    _updateHeight(index, size.height),
+                                child: widget.children[index],
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             );
           },
         );

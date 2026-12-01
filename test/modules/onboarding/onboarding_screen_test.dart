@@ -7,6 +7,8 @@ import 'package:flutter_hris_app/core/config/enum.dart';
 import 'package:flutter_hris_app/core/shared/app_secure_storage.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
 import 'package:flutter_hris_app/modules/onboarding/presentation/screen/onboarding_screen.dart';
+import 'package:flutter_hris_app/modules/onboarding/presentation/widget/second_step_widget.dart';
+import 'package:flutter_hris_app/modules/onboarding/presentation/widget/wizard_step_footer.dart';
 import '../../helpers/test_helpers.dart';
 
 void main() {
@@ -27,11 +29,26 @@ void main() {
 
   Future<void> tapButton(WidgetTester tester, String label) async {
     final finder = find.text(label);
-    await Scrollable.ensureVisible(
-      tester.element(finder),
-      alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-    );
-    await tester.pumpAndSettle();
+    final verticalScrollables = <ScrollableState>[];
+    tester.element(finder).visitAncestorElements((ancestor) {
+      if (ancestor is StatefulElement && ancestor.state is ScrollableState) {
+        final scrollable = ancestor.state as ScrollableState;
+        if (scrollable.position.axis == Axis.vertical) {
+          verticalScrollables.add(scrollable);
+        }
+      }
+      return true;
+    });
+    for (final scrollable in verticalScrollables) {
+      final targetRenderObject = tester.element(finder).renderObject;
+      if (targetRenderObject != null) {
+        await scrollable.position.ensureVisible(
+          targetRenderObject,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        );
+        await tester.pumpAndSettle();
+      }
+    }
     await tester.tap(finder);
     await tester.pumpAndSettle();
   }
@@ -351,6 +368,144 @@ void main() {
 
         await tester.pumpAndSettle();
         expect(onCompleteCalled, isTrue);
+      },
+    );
+
+    testWidgets(
+      'Tinggi PageView dibatasi maksimal 80% tinggi layar dan konten dapat di-scroll tanpa overflow',
+      (tester) async {
+        const mobileScreenSize = Size(390, 700);
+        tester.view.physicalSize = mobileScreenSize;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final fakeRepo = FakeAuthRepository();
+        final authProvider = AuthProvider(repository: fakeRepo);
+
+        await tester.pumpWidget(
+          createTestApp(
+            authProvider: authProvider,
+            screenSize: mobileScreenSize,
+            child: const OnboardingScreen(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+
+        final pageViewSize = tester.getSize(find.byType(PageView));
+        expect(
+          pageViewSize.height,
+          lessThanOrEqualTo(mobileScreenSize.height * 0.8),
+        );
+
+        // Pastikan konten di dalam PageView dapat di-scroll vertikal & tetap bisa di-scroll ke tombol lanjut
+        expect(
+          find.descendant(
+            of: find.byType(PageView),
+            matching: find.byType(CustomScrollView),
+          ),
+          findsWidgets,
+        );
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Contoh: CV Enam Kotak Mandiri'),
+          'Toko Layar Pendek',
+        );
+        await tester.drag(
+          find.descendant(
+            of: find.byType(PageView),
+            matching: find.byType(CustomScrollView),
+          ),
+          const Offset(0, -350),
+        );
+        await tester.pumpAndSettle();
+        await tapButton(tester, 'Lanjutkan ke Jam Kerja');
+
+        expect(
+          find.text('Langkah 2 dari 4: Jam Kerja & Fitur Shift'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'Wide view pada layar tinggi 750px tidak mengalami RenderFlex overflow dan tetap bisa di-scroll',
+      (tester) async {
+        const wideShortScreen = Size(1280, 750);
+        tester.view.physicalSize = wideShortScreen;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final fakeRepo = FakeAuthRepository();
+        final authProvider = AuthProvider(repository: fakeRepo);
+
+        await tester.pumpWidget(
+          createTestApp(
+            authProvider: authProvider,
+            screenSize: wideShortScreen,
+            child: const OnboardingScreen(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Contoh: CV Enam Kotak Mandiri'),
+          'Toko Web Pendek',
+        );
+        await tester.drag(
+          find.descendant(
+            of: find.byType(PageView),
+            matching: find.byType(CustomScrollView),
+          ),
+          const Offset(0, -250),
+        );
+        await tester.pumpAndSettle();
+        await tapButton(tester, 'Lanjutkan ke Jam Kerja');
+
+        expect(
+          find.text('Langkah 2 dari 4: Jam Kerja & Fitur Shift'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'WizardStepFooter selalu berada di bawah PageView pada setiap langkah',
+      (tester) async {
+        await setDesktopViewport(tester);
+        final fakeRepo = FakeAuthRepository();
+        final authProvider = AuthProvider(repository: fakeRepo);
+
+        await tester.pumpWidget(
+          createTestApp(
+            authProvider: authProvider,
+            screenSize: const Size(1280, 960),
+            child: const OnboardingScreen(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Step 1: Footer tidak menampilkan tombol Kembali
+        expect(find.text('Kembali'), findsNothing);
+        expect(find.text('Lanjutkan ke Jam Kerja'), findsOneWidget);
+
+        await tester.enterText(
+          find.widgetWithText(TextFormField, 'Contoh: CV Enam Kotak Mandiri'),
+          'Toko Footer Bawah',
+        );
+        await tapButton(tester, 'Lanjutkan ke Jam Kerja');
+
+        expect(find.byType(SecondStepWidget), findsOneWidget);
+        expect(find.text('Kembali'), findsOneWidget);
+
+        final pageViewRect = tester.getRect(find.byType(PageView));
+        final footerRect = tester.getRect(find.byType(WizardStepFooter));
+        expect(footerRect.top, greaterThanOrEqualTo(pageViewRect.bottom));
       },
     );
   });
