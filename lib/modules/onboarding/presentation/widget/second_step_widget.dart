@@ -31,95 +31,100 @@ class SecondStepWidget extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Bagaimana Karyawan Anda Bekerja?',
-          style: AppTypography.displayLg,
-        ),
-        const SizedBox(height: AppSpacing.gutterXs),
-        Text(
-          'Tentukan pola kehadiran kerja staf Anda.',
-          style: AppTypography.bodyMd.copyWith(
-            color: AppColors.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.gutterXl),
+        Column(
+          children: [
+            Text(
+              'Bagaimana Karyawan Anda Bekerja?',
+              style: AppTypography.displayLg,
+            ),
+            const SizedBox(height: AppSpacing.gutterXs),
+            Text(
+              'Tentukan pola kehadiran kerja staf Anda.',
+              style: AppTypography.bodyMd.copyWith(
+                color: AppColors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.gutterXl),
 
-        ValueListenableBuilder<bool>(
-          valueListenable: isShiftNotifier,
-          builder: (context, isShift, _) {
-            final regularCard = ShiftRegularCard(
-              isSelected: !isShift,
-              isShiftNotifier: isShiftNotifier,
-              breakTimeDuration: breakTimeDuration,
-              startTimeNotifier: startTimeNotifier,
-              endTimeNotifier: endTimeNotifier,
-            );
-            final shiftCard = SelectableOptionCard(
-              title: 'Sistem Shift Bergantian',
-              subtitle: 'Staf bekerja dalam pembagian shift bergantian (pagi, siang, malam) yang dijadwalkan mingguan.',
-              isSelected: isShift,
-              onTap: () => isShiftNotifier.value = true,
-            );
+            ValueListenableBuilder<bool>(
+              valueListenable: isShiftNotifier,
+              builder: (context, isShift, _) {
+                final regularCard = ShiftRegularCard(
+                  isSelected: !isShift,
+                  isShiftNotifier: isShiftNotifier,
+                  breakTimeDuration: breakTimeDuration,
+                  startTimeNotifier: startTimeNotifier,
+                  endTimeNotifier: endTimeNotifier,
+                );
+                final shiftCard = SelectableOptionCard(
+                  title: 'Sistem Shift Bergantian',
+                  subtitle: 'Staf bekerja dalam pembagian shift bergantian (pagi, siang, malam) yang dijadwalkan mingguan.',
+                  isSelected: isShift,
+                  onTap: () => isShiftNotifier.value = true,
+                );
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (context.isMobile) ...[
-                  regularCard,
-                  const SizedBox(height: AppSpacing.gutterMd),
-                  shiftCard,
-                ] else
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: regularCard),
-                        const SizedBox(width: AppSpacing.gutterMd),
-                        Expanded(child: shiftCard),
-                      ],
-                    ),
-                  ),
-
-                // Banner Informatif saat is_shift: true
-                if (isShift) ...[
-                  const SizedBox(height: AppSpacing.gutterXl),
-                  Container(
-                    padding: const EdgeInsets.all(AppSpacing.gutterLg),
-                    decoration: BoxDecoration(
-                      color: AppColors.accentContainer,
-                      borderRadius: BorderRadius.circular(
-                        AppSpacing.radiusDefault,
-                      ),
-                      border: Border.all(
-                        color: AppColors.accent.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(
-                          Icons.info_outline,
-                          color: AppColors.accent,
-                          size: 20,
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (context.isMobile) ...[
+                      regularCard,
+                      const SizedBox(height: AppSpacing.gutterMd),
+                      shiftCard,
+                    ] else
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(child: regularCard),
+                            const SizedBox(width: AppSpacing.gutterMd),
+                            Expanded(child: shiftCard),
+                          ],
                         ),
-                        const SizedBox(width: AppSpacing.gutterMd),
-                        Expanded(
-                          child: Text(
-                            'Jadwal shift spesifik (Pagi/Siang/Malam) dapat diatur di menu Master Shift setelah ini.',
-                            style: AppTypography.bodyMd.copyWith(
-                              color: AppColors.onAccentContainer,
-                            ),
+                      ),
+
+                    // Banner Informatif saat is_shift: true
+                    if (isShift) ...[
+                      const SizedBox(height: AppSpacing.gutterXl),
+                      Container(
+                        padding: const EdgeInsets.all(AppSpacing.gutterLg),
+                        decoration: BoxDecoration(
+                          color: AppColors.accentContainer,
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusDefault,
+                          ),
+                          border: Border.all(
+                            color: AppColors.accent.withValues(alpha: 0.2),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            );
-          },
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.info_outline,
+                              color: AppColors.accent,
+                              size: 20,
+                            ),
+                            const SizedBox(width: AppSpacing.gutterMd),
+                            Expanded(
+                              child: Text(
+                                'Jadwal shift spesifik (Pagi/Siang/Malam) dapat diatur di menu Master Shift setelah ini.',
+                                style: AppTypography.bodyMd.copyWith(
+                                  color: AppColors.onAccentContainer,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: AppSpacing.gutterXl),
+          ],
         ),
-        const SizedBox(height: AppSpacing.gutterXl),
+        // const Spacer(),
 
         // Footer Step 2
         WizardStepFooter(

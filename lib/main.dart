@@ -56,6 +56,7 @@ class MyApp extends StatelessWidget {
           AppConstants.kRouteOwnerSetup:(context) => const OwnerSetupScreen(),
           AppConstants.kRouteOnboarding: (context) => const OnboardingScreen(),
           AppConstants.kRouteSplash: (context) => const SplashScreen(),
+          AppConstants.kRouteLogin: (context) => Placeholder(),
           AppConstants.kRouteAdminShell: (context) => const AdminShell(),
           AppConstants.kRouteEmployeeShell: (context) => const EmployeeShell(),
           ...AdminRoutes.routes,

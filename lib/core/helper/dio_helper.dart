@@ -326,7 +326,8 @@ class _AuthInterceptor extends QueuedInterceptor {
           }
 
           // Perbarui header Authorization pada request asli yang gagal
-          err.requestOptions.headers['Authorization'] = 'Bearer $newAccessToken';
+          err.requestOptions.headers['Authorization'] =
+              'Bearer $newAccessToken';
 
           // Perbarui parameter token legacy jika request menyertakannya
           if (err.requestOptions.queryParameters.containsKey('auth_token')) {
@@ -385,9 +386,8 @@ class _AuthInterceptor extends QueuedInterceptor {
         }
         final code = data['code']?.toString();
         if (code == 'ACCOUNT_DEACTIVATED') return true;
-        final message = (data['message'] ?? error?['message'])
-            ?.toString()
-            .toLowerCase() ??
+        final message =
+            (data['message'] ?? error?['message'])?.toString().toLowerCase() ??
             '';
         if (message.contains('deactivated') ||
             message.contains('dinonaktifkan')) {
@@ -417,10 +417,10 @@ class _AuthInterceptor extends QueuedInterceptor {
         );
       }
 
-      gNavigatorKey.currentState?.pushNamedAndRemoveUntil(
-        AppConstants.kRouteLogin,
-        (route) => false,
-      );
+      Navigator.of(gNavigatorKey.currentContext!)
+          .pushNamedAndRemoveUntil(AppConstants.kRouteLogin, (_) => false);
+    } catch (e) {
+      print('jinkk $e');
     } finally {
       Future.delayed(const Duration(seconds: 2), () {
         _isLoggingOut = false;

@@ -208,6 +208,7 @@ class _AdminShellState extends State<AdminShell> {
     return AppBar(
       backgroundColor: Colors.white,
       elevation: 0,
+      automaticallyImplyLeading: false,
       title: Selector<AuthProvider, User?>(
         selector: (_, p) => p.user,
         builder: (context, user, _) {
