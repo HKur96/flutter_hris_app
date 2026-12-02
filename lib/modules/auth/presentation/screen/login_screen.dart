@@ -6,6 +6,7 @@ import 'package:flutter_hris_app/core/config/extension.dart';
 import 'package:flutter_hris_app/core/helper/validator.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -172,7 +173,7 @@ class _LoginScreenState extends State<LoginScreen> {
             isLoading: isLoading,
             onPressed: _handleSubmitLogin,
           );
-        }
+        },
       ),
     ];
   }
@@ -207,7 +208,9 @@ class _AlertBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: AppTypography.bodyMd.copyWith(
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                fontWeight: FontWeight.w400,
                 color: AppColors.statusDanger,
               ),
             ),

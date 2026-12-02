@@ -1,286 +1,416 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
-import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
-import 'package:flutter_hris_app/core/config/app_constants.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
-
-import 'package:flutter_hris_app/core/components/components.dart';
-import 'package:flutter_hris_app/core/shared/app_secure_storage.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
-import 'widgets/profile_view.dart';
+import 'package:flutter_hris_app/core/theme/app_theme.dart';
 
-/// Shell Navigasi Utama untuk Peran Karyawan (Employee)
-/// Mendukung layout responsif (BottomNavigationBar pada Mobile, NavigationRail pada Tablet/Desktop).
-class EmployeeShell extends StatefulWidget {
-  const EmployeeShell({super.key});
+/// State presensi karyawan:
+/// - [notCheckedIn] (State A): Belum Check-In
+/// - [working] (State B): Sedang Bekerja (sudah Check-In)
+/// - [completed] (State C): Presensi Selesai (sudah Check-Out)
+enum EmployeeAttendanceState { notCheckedIn, working, completed }
 
-  @override
-  State<EmployeeShell> createState() => _EmployeeShellState();
+enum ActivityStatusTone { pending, approved, rejected }
+
+class EmployeeActivityItem {
+  final String title;
+  final String subtitle;
+  final String statusLabel;
+  final ActivityStatusTone tone;
+
+  const EmployeeActivityItem({
+    required this.title,
+    required this.subtitle,
+    required this.statusLabel,
+    required this.tone,
+  });
 }
 
-class _EmployeeShellState extends State<EmployeeShell> {
-  final ValueNotifier<int> _currentIndex = ValueNotifier(0);
+class EmployeeShell extends StatefulWidget {
+  final VoidCallback? onLogout;
+
+  const EmployeeShell({super.key, this.onLogout});
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AuthProvider>().refreshProfile();
-    });
-  }
+  State<EmployeeShell> createState() => _EmployeeSheelState();
+}
+
+class _EmployeeSheelState extends State<EmployeeShell> {
+  final _activeNavNotifier = ValueNotifier<String>('beranda');
+  final _attendanceStateNotifier = ValueNotifier<EmployeeAttendanceState>(
+    EmployeeAttendanceState.notCheckedIn,
+  );
+
+  static const _navItems = [
+    ('beranda', Icons.home_outlined, Icons.home, 'Beranda'),
+    ('presensi', Icons.schedule_outlined, Icons.schedule, 'Presensi'),
+    ('cuti', Icons.event_note_outlined, Icons.event_note, 'Cuti & Izin'),
+    ('slip-gaji', Icons.receipt_long_outlined, Icons.receipt_long, 'Slip Gaji'),
+    ('profil', Icons.person_outline, Icons.person, 'Profil'),
+  ];
+
+  static const List<EmployeeActivityItem> _recentActivities = [
+    EmployeeActivityItem(
+      title: 'Pengajuan Cuti Tahunan',
+      subtitle: '03–04 Des 2026 · 2 hari',
+      statusLabel: 'PENDING',
+      tone: ActivityStatusTone.pending,
+    ),
+    EmployeeActivityItem(
+      title: 'Borongan: Kemeja Lengan Panjang',
+      subtitle: '01 Des 2026 · 24 pcs (Rp 120.000)',
+      statusLabel: 'APPROVED',
+      tone: ActivityStatusTone.approved,
+    ),
+    EmployeeActivityItem(
+      title: 'Pengajuan Lembur',
+      subtitle: '28 Nov 2026 · 3 jam',
+      statusLabel: 'REJECTED',
+      tone: ActivityStatusTone.rejected,
+    ),
+  ];
 
   @override
   void dispose() {
-    _currentIndex.dispose();
+    _activeNavNotifier.dispose();
+    _attendanceStateNotifier.dispose();
     super.dispose();
-  }
-
-  Future<void> _handleLogout() async {
-    final confirmed = await AppDialog.showConfirmation(
-      context: context,
-      title: 'Keluar dari Akun?',
-      message: 'Sesi login akan dihapus dari penyimpanan perangkat ini.',
-      confirmText: 'Keluar',
-      isDestructive: true,
-    );
-
-    if (confirmed == true && mounted) {
-      await AppSecureStorage().clearAll();
-      if (!mounted) return;
-      Navigator.of(context)
-          .pushNamedAndRemoveUntil(AppConstants.kRouteLogin, (route) => false);
-    }
-  }
-
-  void _onTabSelected(int index) {
-    if (_currentIndex.value != index) {
-      _currentIndex.value = index;
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: ResponsiveBuilder(
-        mobile: _buildMobileLayout(),
-        tablet: _buildWideLayout(isDesktop: false),
-        desktop: _buildWideLayout(isDesktop: true),
+    return ResponsiveBuilder(
+      mobile: _buildShellLayout(
+        showSidebar: false,
+        showTopMetadata: false,
+      ),
+      tablet: _buildShellLayout(
+        showSidebar: false,
+        showTopMetadata: true,
+      ),
+      desktop: _buildShellLayout(
+        showSidebar: true,
+        showTopMetadata: true,
       ),
     );
   }
 
-  Widget _buildMobileLayout() {
-    return ValueListenableBuilder<int>(
-      valueListenable: _currentIndex,
-      builder: (context, currentIndex, child) {
-        return Scaffold(
-          backgroundColor: AppColors.canvas,
-          // appBar: _buildAppBar(),
-          body: _buildCurrentTab(currentIndex),
-          bottomNavigationBar: Selector<AuthProvider, User?>(
-            selector: (_, p) => p.user,
-            builder: (context, user, _) {
-              return AppBottomNavBar(
-                currentIndex: currentIndex,
-                onTap: _onTabSelected,
-                currentUser: user,
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildWideLayout({required bool isDesktop}) {
-    return Selector<AuthProvider, User?>(
-      selector: (_, p) => p.user,
-      builder: (context, user, _) {
-        final navItems = user?.navItems ?? const [
-          AppNavItem(
-            label: 'Beranda',
-            activeIcon: Icons.dashboard_rounded,
-            inactiveIcon: Icons.dashboard_outlined,
-          ),
-          AppNavItem(
-            label: 'Cuti & Izin',
-            activeIcon: Icons.event_available_rounded,
-            inactiveIcon: Icons.event_available_outlined,
-          ),
-          AppNavItem(
-            label: 'Slip Gaji',
-            activeIcon: Icons.receipt_long_rounded,
-            inactiveIcon: Icons.receipt_long_outlined,
-          ),
-          AppNavItem(
-            label: 'Profil',
-            activeIcon: Icons.person_rounded,
-            inactiveIcon: Icons.person_outline_rounded,
-          ),
-        ];
-
-        return ValueListenableBuilder<int>(
-          valueListenable: _currentIndex,
-          builder: (context, currentIndex, _) {
-            final safeIndex = (currentIndex >= navItems.length)
-                ? (navItems.isNotEmpty ? navItems.length - 1 : 0)
-                : (currentIndex < 0 ? 0 : currentIndex);
-
-            return Scaffold(
-              backgroundColor: AppColors.canvas,
-              appBar: _buildAppBar(user),
-              body: Row(
-                children: [
-                  NavigationRail(
-                    selectedIndex: safeIndex,
-                    onDestinationSelected: _onTabSelected,
-                    extended: true,
-                    minExtendedWidth: 190,
-                    minWidth: 16,
-                    useIndicator: false,
-                    backgroundColor: AppColors.surface,
-                    leading: const SizedBox(height: 8),
-                    destinations: List.generate(navItems.length, (index) {
-                      final item = navItems[index];
-                      final isSelected = index == safeIndex;
-
-                      return NavigationRailDestination(
-                        icon: const SizedBox.shrink(),
-                        selectedIcon: const SizedBox.shrink(),
-                        label: Container(
-                          width: 154,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 11,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.brand50
-                                : Colors.transparent,
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.medium),
-                          ),
-                          child: Text(
-                            item.label,
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 13,
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? AppColors.primary
-                                  : AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                  ),
-                  const VerticalDivider(
-                    width: 1,
-                    thickness: 1,
-                    color: AppColors.border,
-                  ),
-                  Expanded(child: _buildCurrentTab(safeIndex)),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
-  PreferredSizeWidget _buildAppBar(User? user) {
-    return AppBar(
-      backgroundColor: Colors.white,
-      elevation: 0,
-      title: Row(
+  Widget _buildShellLayout({
+    required bool showSidebar,
+    required bool showTopMetadata,
+  }) {
+    return Scaffold(
+      backgroundColor: AppColors.surfaceContainerLow,
+      bottomNavigationBar: showSidebar ? null : _buildBottomNavBar(),
+      body: Column(
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(AppRadius.small),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              'KHR',
-              style: GoogleFonts.plusJakartaSans(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-                fontSize: 11,
-              ),
+          // Top App Bar (56px height)
+          _buildTopAppBar(
+            showSidebar: showSidebar,
+            showTopMetadata: showTopMetadata,
+          ),
+
+          // Body Shell: Left Sidebar + Main Workspace
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showSidebar)
+                  Container(
+                    width: 220,
+                    decoration: const BoxDecoration(
+                      color: AppColors.surface,
+                      border: Border(
+                        right: BorderSide(color: AppColors.outlineVariant),
+                      ),
+                    ),
+                    child: _buildSidebarContent(),
+                  ),
+
+                // Main Content
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(AppSpacing.gutterXl),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1040),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // 1. Employee Identity Header
+                            _buildEmployeeIdentityCard(),
+                            const SizedBox(height: AppSpacing.gutterXl),
+
+                            // 2. Hero Attendance Card ("Presensi Hari Ini")
+                            _buildHeroAttendanceCard(),
+                            const SizedBox(height: AppSpacing.gutterXl),
+
+                            // 3. Personal Summary Cards (3-col row)
+                            _buildPersonalSummaryGrid(),
+                            const SizedBox(height: AppSpacing.gutterXl),
+
+                            // 4. Quick Actions Row
+                            _buildQuickActions(),
+                            const SizedBox(height: AppSpacing.gutterXl),
+
+                            // 5. Recent Personal Activity
+                            _buildRecentActivityCard(),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopAppBar({
+    required bool showSidebar,
+    required bool showTopMetadata,
+  }) {
+    return Container(
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutterXl),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.outlineVariant)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Row(
+              children: [
+                CustomPaint(
+                  size: const Size(20, 20),
+                  painter: _SixboxLogoPainter(accentColor: AppColors.primary),
+                ),
+                const SizedBox(width: AppSpacing.gutterSm),
+                Flexible(
+                  child: Text(
+                    'Sixbox Tailor Studio',
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.titleMd,
+                  ),
+                ),
+                if (showTopMetadata) ...[
+                  const SizedBox(width: AppSpacing.gutterMd),
+                  Text(
+                    '|',
+                    style: AppTypography.bodyMd.copyWith(
+                      color: AppColors.outlineVariant,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.gutterMd),
+                  Text('Konveksi & Garment', style: AppTypography.labelSm),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.gutterSm),
+          Row(
             children: [
-              Text(
-                'KaryaHR Mobile',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+              if (showTopMetadata) ...[
+                Text('Budi Santoso', style: AppTypography.bodyMd),
+                const SizedBox(width: AppSpacing.gutterMd),
+              ],
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.gutterSm,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceSubtle,
+                  borderRadius: BorderRadius.circular(AppRadius.small),
+                  border: Border.all(color: AppColors.outlineVariant),
+                ),
+                child: Text(
+                  'KARYAWAN',
+                  style: AppTypography.labelSm.copyWith(
+                    color: AppColors.onSurface,
+                  ),
                 ),
               ),
-              Text(
-                user?.email ?? '',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
+              if (!showSidebar) ...[
+                const SizedBox(width: AppSpacing.gutterSm),
+                IconButton(
+                  icon: const Icon(
+                    Icons.logout,
+                    size: 20,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                  tooltip: 'Keluar',
+                  onPressed: widget.onLogout,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ],
       ),
-      actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: IconButton(
-            tooltip: 'Keluar Akun',
-            icon: const Icon(
-              Icons.logout_rounded,
-              size: 20,
-              color: AppColors.statusDanger,
-            ),
-            onPressed: _handleLogout,
-          ),
-        ),
-      ],
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1),
-        child: Container(color: AppColors.border, height: 1),
-      ),
     );
   }
 
-  Widget _buildPlaceholderTab(String title) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.construction_rounded, size: 48, color: AppColors.textSecondary),
-          const SizedBox(height: 12),
-          Text(
-            'Modul $title',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
+  Widget _buildBottomNavBar() {
+    return ValueListenableBuilder<String>(
+      valueListenable: _activeNavNotifier,
+      builder: (context, activeNav, _) {
+        final foundIndex = _navItems.indexWhere((item) => item.$1 == activeNav);
+        final currentIndex = foundIndex >= 0 ? foundIndex : 0;
+
+        return Container(
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: AppColors.outlineVariant)),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Modul siap dibangun kembali dari awal.',
-            style: GoogleFonts.inter(
-              fontSize: 13,
-              color: AppColors.textSecondary,
+          child: BottomNavigationBar(
+            currentIndex: currentIndex,
+            type: BottomNavigationBarType.fixed,
+            backgroundColor: AppColors.surface,
+            selectedItemColor: AppColors.primary,
+            unselectedItemColor: AppColors.onSurfaceVariant,
+            selectedLabelStyle: AppTypography.labelSm,
+            unselectedLabelStyle: AppTypography.labelSm,
+            elevation: 0,
+            onTap: (index) {
+              _activeNavNotifier.value = _navItems[index].$1;
+            },
+            items: _navItems
+                .map(
+                  (item) => BottomNavigationBarItem(
+                    icon: Icon(item.$2),
+                    activeIcon: Icon(item.$3),
+                    label: item.$4,
+                  ),
+                )
+                .toList(),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSidebarContent() {
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.gutterMd),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          ValueListenableBuilder<String>(
+            valueListenable: _activeNavNotifier,
+            builder: (context, activeNav, _) {
+              return Column(
+                children: _navItems.map((item) {
+                  final (key, icon, _, label) = item;
+                  final isActive = activeNav == key;
+                  return Padding(
+                    padding: const EdgeInsets.only(
+                      bottom: AppSpacing.gutterXs,
+                    ),
+                    child: InkWell(
+                      onTap: () => _activeNavNotifier.value = key,
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.radiusDefault,
+                      ),
+                      child: Container(
+                        height: 40,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.gutterMd,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isActive
+                              ? AppColors.primaryLight
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusDefault,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              icon,
+                              size: 18,
+                              color: isActive
+                                  ? AppColors.primary
+                                  : AppColors.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: AppSpacing.gutterSm),
+                            Expanded(
+                              child: Text(
+                                label,
+                                overflow: TextOverflow.ellipsis,
+                                style: isActive
+                                    ? AppTypography.labelLg.copyWith(
+                                        color: AppColors.primary,
+                                      )
+                                    : AppTypography.bodyMd.copyWith(
+                                        color: AppColors.onSurfaceVariant,
+                                      ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+          ),
+
+          // Bottom Sidebar: Jam Reguler & Keluar
+          Container(
+            padding: const EdgeInsets.only(top: AppSpacing.gutterMd),
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: AppColors.outlineVariant),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.gutterMd,
+                  ),
+                  child: Text('Jam Reguler', style: AppTypography.labelSm),
+                ),
+                const SizedBox(height: AppSpacing.gutterSm),
+                InkWell(
+                  onTap: widget.onLogout,
+                  borderRadius: BorderRadius.circular(
+                    AppSpacing.radiusDefault,
+                  ),
+                  child: Container(
+                    height: 40,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.gutterMd,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.logout,
+                          size: 18,
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: AppSpacing.gutterSm),
+                        Text(
+                          'Keluar',
+                          style: AppTypography.bodyMd.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -288,252 +418,533 @@ class _EmployeeShellState extends State<EmployeeShell> {
     );
   }
 
-  Widget _buildCurrentTab(int currentIndex) {
-    switch (currentIndex) {
-      case 0:
-        return _buildPlaceholderTab('Beranda');
-      case 1:
-        return _buildLeaveTab();
-      case 2:
-        return _buildPayslipTab();
-      case 3:
-        return _buildProfileTab();
-      default:
-        return _buildPlaceholderTab('Beranda');
-    }
-  }
-
-  Widget _buildLeaveTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.space16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  /// 1. Employee Identity Header
+  Widget _buildEmployeeIdentityCard() {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.gutterLg),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpacing.gutterMd,
+        runSpacing: AppSpacing.gutterMd,
         children: [
-          AppCard(
-            title: 'Saldo & Kuota Cuti',
-            trailing: const AppBadge.active(label: 'Tahun 2026'),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildStatItem(
-                  '12 Hari',
-                  'Hak Cuti Tahunan',
-                  AppColors.primary,
-                ),
-                Container(height: 36, width: 1, color: AppColors.border),
-                _buildStatItem(
-                  '3 Hari',
-                  'Sudah Diambil',
-                  AppColors.statusWarning,
-                ),
-                Container(height: 36, width: 1, color: AppColors.border),
-                _buildStatItem('9 Hari', 'Sisa Saldo', AppColors.statusSuccess),
-              ],
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Budi Santoso', style: AppTypography.titleMd),
+              const SizedBox(height: AppSpacing.gutterXs),
+              Wrap(
+                spacing: AppSpacing.gutterSm,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    'Penjahit · Produksi',
+                    style: AppTypography.bodyMd.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    '·',
+                    style: AppTypography.bodyMd.copyWith(
+                      color: AppColors.outlineVariant,
+                    ),
+                  ),
+                  Text('3201123456780001', style: AppTypography.monoSm),
+                ],
+              ),
+            ],
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.gutterMd,
+              vertical: 4,
+            ),
+            decoration: BoxDecoration(
+              color: AppColors.statusInfoBg,
+              borderRadius: BorderRadius.circular(AppRadius.small),
+              border: Border.all(color: AppColors.statusInfoBorder),
+            ),
+            child: Text(
+              'Hybrid: Tetap + Borongan',
+              style: AppTypography.labelSm.copyWith(color: AppColors.statusInfo),
             ),
           ),
-          const SizedBox(height: AppSpacing.space16),
-          AppButton.primary(
-            text: 'Ajukan Permohonan Cuti Baru',
-            icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Form pengajuan cuti siap diintegrasikan'),
+        ],
+      ),
+    );
+  }
+
+  /// 2. Hero Attendance Card ("Presensi Hari Ini") with Interactive State A / B / C
+  Widget _buildHeroAttendanceCard() {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.gutterXl),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Presensi Hari Ini', style: AppTypography.labelSm),
+                    const SizedBox(height: AppSpacing.gutterXs),
+                    Text('Rabu, 02 Des 2026', style: AppTypography.titleMd),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.gutterSm),
+              Flexible(
+                child: Text(
+                  '08:28 WIB',
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.headlineLg,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.gutterLg),
+          Text(
+            'Jam Kerja Toko: 08:30 – 17:30 · Istirahat 45 mnt',
+            style: AppTypography.bodyMd.copyWith(
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.gutterLg),
+
+          // State A / B / C
+          ValueListenableBuilder<EmployeeAttendanceState>(
+            valueListenable: _attendanceStateNotifier,
+            builder: (context, state, _) {
+              switch (state) {
+                case EmployeeAttendanceState.notCheckedIn:
+                  return Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.gutterMd,
+                    runSpacing: AppSpacing.gutterSm,
+                    children: [
+                      SizedBox(
+                        height: 48,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            _attendanceStateNotifier.value =
+                                EmployeeAttendanceState.working;
+                          },
+                          style: ButtonStyle(
+                            backgroundColor: WidgetStateProperty.resolveWith((
+                              states,
+                            ) {
+                              if (states.contains(WidgetState.hovered)) {
+                                return AppColors.primaryHover;
+                              }
+                              return AppColors.primary;
+                            }),
+                            foregroundColor: WidgetStateProperty.all(
+                              AppColors.onPrimary,
+                            ),
+                            elevation: WidgetStateProperty.all(0),
+                            padding: WidgetStateProperty.all(
+                              const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.gutterXl,
+                              ),
+                            ),
+                            shape: WidgetStateProperty.all(
+                              RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  AppSpacing.radiusDefault,
+                                ),
+                              ),
+                            ),
+                          ),
+                          child: Text(
+                            'Check-In Sekarang',
+                            style: AppTypography.labelLg.copyWith(
+                              color: AppColors.onPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        'Lokasi GPS akan dicatat otomatis',
+                        style: AppTypography.labelSm,
+                      ),
+                    ],
+                  );
+
+                case EmployeeAttendanceState.working:
+                  return Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.gutterMd,
+                    runSpacing: AppSpacing.gutterMd,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.gutterMd,
+                          vertical: AppSpacing.gutterSm,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.statusSuccessBg,
+                          borderRadius: BorderRadius.circular(
+                            AppRadius.small,
+                          ),
+                          border: Border.all(color: AppColors.statusSuccessBorder),
+                        ),
+                        child: Text(
+                          'Sedang Bekerja · Masuk pukul 08:28',
+                          style: AppTypography.labelLg.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        height: 48,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            _attendanceStateNotifier.value =
+                                EmployeeAttendanceState.completed;
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.onSurface,
+                            foregroundColor: AppColors.surface,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.gutterXl,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.radiusDefault,
+                              ),
+                            ),
+                          ),
+                          child: Text(
+                            'Check-Out Sekarang',
+                            style: AppTypography.labelLg.copyWith(
+                              color: AppColors.surface,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+
+                case EmployeeAttendanceState.completed:
+                  return Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.gutterMd,
+                    runSpacing: AppSpacing.gutterSm,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.gutterMd,
+                          vertical: AppSpacing.gutterSm,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceSubtle,
+                          borderRadius: BorderRadius.circular(
+                            AppRadius.small,
+                          ),
+                          border: Border.all(
+                            color: AppColors.outlineVariant,
+                          ),
+                        ),
+                        child: Text(
+                          'Presensi Selesai · Masuk 08:28 · Keluar 17:32',
+                          style: AppTypography.labelLg,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          _attendanceStateNotifier.value =
+                              EmployeeAttendanceState.notCheckedIn;
+                        },
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 32),
+                          foregroundColor: AppColors.primary,
+                        ),
+                        child: Text(
+                          'Reset Demo',
+                          style: AppTypography.labelSm.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 3. Personal Summary Cards (3-col row)
+  Widget _buildPersonalSummaryGrid() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final crossAxisCount = width >= 640 ? 3 : 1;
+        const spacing = AppSpacing.gutterLg;
+        final cardWidth =
+            (width - (spacing * (crossAxisCount - 1))) / crossAxisCount;
+
+        const cards = [
+          _SummaryMetricCard(
+            label: 'Sisa Cuti Tahunan',
+            value: '10 Hari',
+            sublabel: 'Terpakai 2 dari 12 hari',
+          ),
+          _SummaryMetricCard(
+            label: 'Hasil Borongan Bulan Ini',
+            value: 'Rp 1.290.000',
+            sublabel: '86 pcs selesai · + Gaji Pokok',
+          ),
+          _SummaryMetricCard(
+            label: 'Kasbon Aktif',
+            value: 'Rp 500.000',
+            sublabel: 'Sisa 1x cicilan bulan ini',
+          ),
+        ];
+
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: cards
+              .map((card) => SizedBox(width: cardWidth, child: card))
+              .toList(),
+        );
+      },
+    );
+  }
+
+  /// 4. Quick Actions Row
+  Widget _buildQuickActions() {
+    const actions = [
+      'Ajukan Cuti',
+      'Ajukan Lembur',
+      'Ajukan Kasbon',
+      'Lihat Slip Gaji',
+    ];
+
+    return Wrap(
+      spacing: AppSpacing.gutterSm,
+      runSpacing: AppSpacing.gutterSm,
+      children: actions.map((label) {
+        return SizedBox(
+          height: 40,
+          child: OutlinedButton(
+            onPressed: () {},
+            style: OutlinedButton.styleFrom(
+              backgroundColor: AppColors.surface,
+              foregroundColor: AppColors.onSurface,
+              side: const BorderSide(color: AppColors.outlineVariant),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gutterLg,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+              ),
+            ),
+            child: Text(label, style: AppTypography.labelLg),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  /// 5. Recent Personal Activity
+  Widget _buildRecentActivityCard() {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.gutterLg,
+              vertical: AppSpacing.gutterMd,
+            ),
+            decoration: const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: AppColors.outlineVariant),
+              ),
+            ),
+            child: Text('Aktivitas Terakhir', style: AppTypography.titleMd),
+          ),
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: _recentActivities.length,
+            separatorBuilder: (_, _) => const Divider(
+              height: 1,
+              thickness: 1,
+              color: AppColors.outlineVariant,
+            ),
+            itemBuilder: (context, index) {
+              final item = _recentActivities[index];
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.gutterLg,
+                  vertical: AppSpacing.gutterMd,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(item.title, style: AppTypography.labelLg),
+                          const SizedBox(height: AppSpacing.gutterXs),
+                          Text(item.subtitle, style: AppTypography.labelSm),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.gutterMd),
+                    _ActivityStatusBadge(
+                      label: item.statusLabel,
+                      tone: item.tone,
+                    ),
+                  ],
                 ),
               );
             },
           ),
-          const SizedBox(height: AppSpacing.space20),
-          Text(
-            'Riwayat Pengajuan Terakhir',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.space12),
-          AppCard(
-            child: Column(
-              children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.beach_access_rounded,
-                    color: AppColors.primary,
-                  ),
-                  title: Text(
-                    'Cuti Tahunan (2 Hari)',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  subtitle: Text(
-                    '10 Nov 2026 - 11 Nov 2026',
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  trailing: const AppBadge.approved(),
-                ),
-                const Divider(height: 1, color: AppColors.border),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.medical_services_outlined,
-                    color: AppColors.statusWarning,
-                  ),
-                  title: Text(
-                    'Izin Sakit (1 Hari)',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  subtitle: Text(
-                    '24 Okt 2026 • Disertai surat dokter',
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  trailing: const AppBadge.approved(),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildPayslipTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.space16),
+class _SummaryMetricCard extends StatelessWidget {
+  final String label;
+  final String value;
+  final String sublabel;
+
+  const _SummaryMetricCard({
+    required this.label,
+    required this.value,
+    required this.sublabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.gutterLg),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppCard(
-            title: 'Slip Gaji Digital',
-            trailing: const AppBadge.finalized(label: 'Periode Terkunci'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Periode Oktober 2026',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Slip gaji resmi diterbitkan oleh Bagian Keuangan.',
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.space16),
-                AppButton.secondary(
-                  text: 'Lihat Rincian & Unduh PDF',
-                  icon: const Icon(Icons.download_rounded, size: 18),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Rincian slip gaji siap diintegrasikan'),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.space16),
-          Text(
-            'Arsip Slip Gaji',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.space12),
-          AppCard(
-            child: Column(
-              children: [
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    'Slip Gaji September 2026',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  subtitle: Text(
-                    'Dibayarkan 28 Sep 2026',
-                    style: GoogleFonts.inter(fontSize: 12),
-                  ),
-                  trailing: const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const Divider(height: 1, color: AppColors.border),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    'Slip Gaji Agustus 2026',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  subtitle: Text(
-                    'Dibayarkan 28 Agu 2026',
-                    style: GoogleFonts.inter(fontSize: 12),
-                  ),
-                  trailing: const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          Text(label, style: AppTypography.labelSm),
+          const SizedBox(height: AppSpacing.gutterSm),
+          Text(value, style: AppTypography.displayLg),
+          const SizedBox(height: AppSpacing.gutterSm),
+          Text(sublabel, style: AppTypography.labelSm),
         ],
       ),
     );
   }
+}
 
-  Widget _buildProfileTab() {
-    return const ProfileView();
-  }
+class _ActivityStatusBadge extends StatelessWidget {
+  final String label;
+  final ActivityStatusTone tone;
 
-  Widget _buildStatItem(String value, String label, Color color) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
-            color: color,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: GoogleFonts.inter(
-            fontSize: 11,
-            color: AppColors.textSecondary,
-          ),
-        ),
-      ],
+  const _ActivityStatusBadge({required this.label, required this.tone});
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, border, fg) = switch (tone) {
+      ActivityStatusTone.pending => (
+        AppColors.statusWarningBg,
+        AppColors.statusWarningBorder,
+        AppColors.statusWarning,
+      ),
+      ActivityStatusTone.approved => (
+        AppColors.statusSuccessBg,
+        AppColors.statusSuccessBorder,
+        AppColors.primary,
+      ),
+      ActivityStatusTone.rejected => (
+        AppColors.statusDangerBg,
+        AppColors.statusDangerBorder,
+        AppColors.error,
+      ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.gutterSm,
+        vertical: 2,
+      ),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(AppRadius.small),
+        border: Border.all(color: border),
+      ),
+      child: Text(label, style: AppTypography.labelSm.copyWith(color: fg)),
     );
   }
+}
+
+class _SixboxLogoPainter extends CustomPainter {
+  final Color accentColor;
+
+  const _SixboxLogoPainter({required this.accentColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final primaryPaint = Paint()..color = AppColors.onSurface;
+    final accentPaint = Paint()..color = accentColor;
+
+    final scale = size.width / 24.0;
+    final boxSize = 5.5 * scale;
+    final radius = 1.2 * scale;
+
+    final rects = [
+      (2.0 * scale, 2.0 * scale, primaryPaint),
+      (9.25 * scale, 2.0 * scale, primaryPaint),
+      (16.5 * scale, 2.0 * scale, primaryPaint),
+      (2.0 * scale, 9.25 * scale, primaryPaint),
+      (9.25 * scale, 9.25 * scale, accentPaint),
+      (16.5 * scale, 9.25 * scale, primaryPaint),
+    ];
+
+    for (final (x, y, paint) in rects) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x, y, boxSize, boxSize),
+          Radius.circular(radius),
+        ),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SixboxLogoPainter oldDelegate) =>
+      oldDelegate.accentColor != accentColor;
 }

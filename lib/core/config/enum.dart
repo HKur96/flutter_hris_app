@@ -61,3 +61,13 @@ enum IndustryType {
   final String subtitle;
   const IndustryType(this.title, this.subtitle);
 }
+
+enum MainNav {
+  beranda,
+  karyawan,
+  presensi,
+  borongan,
+  approval,
+  payroll,
+  pengaturan,
+}
