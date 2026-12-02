@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_hris_app/core/config/app_constants.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
 import 'package:flutter_hris_app/core/shared/app_secure_storage.dart';
+import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
 import 'package:flutter_hris_app/modules/onboarding/presentation/screen/onboarding_screen.dart';
 import 'package:flutter_hris_app/modules/onboarding/presentation/widget/second_step_widget.dart';
@@ -515,7 +516,7 @@ class _SilentFailAuthProvider extends AuthProvider {
   _SilentFailAuthProvider({required super.repository});
 
   @override
-  Future<bool> initStoreSetup({
+  Future<User?> initStoreSetup({
     required String storeName,
     required String defaultStartTime,
     required String defaultEndTime,
@@ -523,6 +524,6 @@ class _SilentFailAuthProvider extends AuthProvider {
     required bool isShift,
     required String industry,
   }) async {
-    return false;
+    return null;
   }
 }

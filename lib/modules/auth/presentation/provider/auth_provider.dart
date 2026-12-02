@@ -103,7 +103,7 @@ class AuthProvider extends BaseProvider<AuthRepository> {
     } catch (_) {}
   }
 
-  Future<bool> initStoreSetup({
+  Future<User?> initStoreSetup({
     required String storeName,
     required String defaultStartTime,
     required String defaultEndTime,
@@ -116,8 +116,6 @@ class AuthProvider extends BaseProvider<AuthRepository> {
       _errorMessage = null;
       notifyListeners();
 
-      bool isSuccess = false;
-
       final res = await repository.initStoreSetup(
         isShift: isShift,
         industry: industry,
@@ -126,32 +124,31 @@ class AuthProvider extends BaseProvider<AuthRepository> {
         defaultEndTime: defaultEndTime,
         breakTimeMinutes: breakTimeMinutes,
       );
+      User? setupUser;
       res.fold(
         (l) {
           _errorMessage = l.errorMessage;
-          isSuccess = false;
         },
         (r) {
-          isSuccess = r;
-          if (!r) {
-            _errorMessage = 'Gagal menyimpan pengaturan toko';
-          }
+          setupUser = r;
         },
       );
 
-      if (isSuccess && _user != null) {
-        _user = _user!.copyWith(
-          storeName: storeName,
-          isShift: isShift,
-          updatedAt: DateTime.now(),
-        );
-        await _persistUser(_user!);
+      if (setupUser == null) {
+        return null;
       }
 
-      return isSuccess;
+      _user = setupUser!.copyWith(
+        storeName: storeName,
+        isShift: isShift,
+        updatedAt: DateTime.now(),
+      );
+      await _persistUser(_user!);
+
+      return _user;
     } catch (e) {
       _errorMessage = e.toString();
-      return false;
+      return null;
     } finally {
       _isLoadingLogin = false;
       notifyListeners();

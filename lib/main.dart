@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hris_app/modules/auth/data/repository/auth_repository_impl.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_hris_app/modules/auth/presentation/screen/login_screen.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/screen/splash_screen.dart';
 import 'package:flutter_hris_app/core/config/app_constants.dart';
 import 'package:flutter_hris_app/core/config/global.dart';
@@ -56,7 +57,7 @@ class MyApp extends StatelessWidget {
           AppConstants.kRouteOwnerSetup:(context) => const OwnerSetupScreen(),
           AppConstants.kRouteOnboarding: (context) => const OnboardingScreen(),
           AppConstants.kRouteSplash: (context) => const SplashScreen(),
-          AppConstants.kRouteLogin: (context) => Placeholder(),
+          AppConstants.kRouteLogin: (context) => const LoginScreen(),
           AppConstants.kRouteAdminShell: (context) => const AdminShell(),
           AppConstants.kRouteEmployeeShell: (context) => const EmployeeShell(),
           ...AdminRoutes.routes,

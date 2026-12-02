@@ -420,7 +420,7 @@ class _AuthInterceptor extends QueuedInterceptor {
       Navigator.of(gNavigatorKey.currentContext!)
           .pushNamedAndRemoveUntil(AppConstants.kRouteLogin, (_) => false);
     } catch (e) {
-      print('jinkk $e');
+      debugPrint('Force logout error: $e');
     } finally {
       Future.delayed(const Duration(seconds: 2), () {
         _isLoggingOut = false;

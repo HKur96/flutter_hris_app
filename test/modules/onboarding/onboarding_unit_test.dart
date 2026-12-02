@@ -92,7 +92,7 @@ void main() {
   });
 
   group('AuthProvider.initStoreSetup Unit Tests', () {
-    test('berhasil mengirim payload ke repository dan mengembalikan true',
+    test('berhasil mengirim payload ke repository dan mengembalikan User',
         () async {
       final fakeRepo = FakeAuthRepository();
       final authProvider = AuthProvider(repository: fakeRepo);
@@ -102,7 +102,7 @@ void main() {
         loadingStates.add(authProvider.isLoading);
       });
 
-      final success = await authProvider.initStoreSetup(
+      final user = await authProvider.initStoreSetup(
         storeName: 'CV Enam Kotak',
         defaultStartTime: '08:30',
         defaultEndTime: '17:30',
@@ -111,7 +111,9 @@ void main() {
         industry: 'Percetakan',
       );
 
-      expect(success, isTrue);
+      expect(user, isNotNull);
+      expect(user?.storeName, 'CV Enam Kotak');
+      expect(user?.isShift, isTrue);
       expect(authProvider.errorMessage, isNull);
       expect(authProvider.isLoading, isFalse);
       expect(loadingStates, containsAllInOrder([true, false]));
@@ -133,7 +135,7 @@ void main() {
         ..failMessage = 'Koneksi ke server gagal';
       final authProvider = AuthProvider(repository: fakeRepo);
 
-      final success = await authProvider.initStoreSetup(
+      final user = await authProvider.initStoreSetup(
         storeName: 'CV Enam Kotak',
         defaultStartTime: '09:00',
         defaultEndTime: '17:00',
@@ -142,17 +144,17 @@ void main() {
         industry: IndustryType.retail.title,
       );
 
-      expect(success, isFalse);
+      expect(user, isNull);
       expect(authProvider.errorMessage, 'Koneksi ke server gagal');
       expect(authProvider.isLoading, isFalse);
     });
 
-    test('mengembalikan false dan mereset isLoading saat terjadi exception',
+    test('mengembalikan null dan mereset isLoading saat terjadi exception',
         () async {
       final fakeRepo = FakeAuthRepository()..throwOnInitStoreSetup = true;
       final authProvider = AuthProvider(repository: fakeRepo);
 
-      final success = await authProvider.initStoreSetup(
+      final user = await authProvider.initStoreSetup(
         storeName: 'CV Enam Kotak',
         defaultStartTime: '09:00',
         defaultEndTime: '17:00',
@@ -161,28 +163,46 @@ void main() {
         industry: IndustryType.fnb.title,
       );
 
-      expect(success, isFalse);
+      expect(user, isNull);
       expect(authProvider.errorMessage, contains('Unexpected repository error'));
       expect(authProvider.isLoading, isFalse);
     });
 
     test(
-        'mengembalikan false dan mengisi errorMessage saat repository mengembalikan Right(false)',
+        'mengembalikan null dan tidak menimpa user saat repository gagal meski user sebelumnya sudah login',
         () async {
-      final fakeRepo = FakeAuthRepository()..initStoreSetupResult = false;
+      final fakeRepo = FakeAuthRepository()
+        ..shouldFail = true
+        ..failMessage = 'Validasi gagal';
       final authProvider = AuthProvider(repository: fakeRepo);
+      authProvider.setUser(
+        User(
+          id: 'owner-1',
+          name: 'Owner',
+          employeeId: 'emp-owner',
+          email: 'owner@sixbox.id',
+          role: Role.owner,
+          isActive: true,
+          storeName: 'Toko Lama',
+          isShift: false,
+          createdAt: DateTime(2026, 1, 1),
+          updatedAt: DateTime(2026, 1, 1),
+        ),
+      );
 
-      final success = await authProvider.initStoreSetup(
-        storeName: 'CV Enam Kotak',
+      final result = await authProvider.initStoreSetup(
+        storeName: 'Toko Baru Gagal',
         defaultStartTime: '09:00',
         defaultEndTime: '17:00',
         breakTimeMinutes: 60,
-        isShift: false,
+        isShift: true,
         industry: IndustryType.retail.title,
       );
 
-      expect(success, isFalse);
-      expect(authProvider.errorMessage, 'Gagal menyimpan pengaturan toko');
+      expect(result, isNull);
+      expect(authProvider.errorMessage, 'Validasi gagal');
+      expect(authProvider.user?.storeName, 'Toko Lama');
+      expect(authProvider.user?.isShift, isFalse);
       expect(authProvider.isLoading, isFalse);
     });
 
@@ -206,7 +226,7 @@ void main() {
         ),
       );
 
-      final success = await authProvider.initStoreSetup(
+      final result = await authProvider.initStoreSetup(
         storeName: 'Sixbox Roastery Baru',
         defaultStartTime: '08:00',
         defaultEndTime: '16:00',
@@ -215,7 +235,7 @@ void main() {
         industry: IndustryType.fnb.title,
       );
 
-      expect(success, isTrue);
+      expect(result, isNotNull);
       expect(authProvider.user?.storeName, 'Sixbox Roastery Baru');
       expect(authProvider.user?.isShift, isTrue);
 

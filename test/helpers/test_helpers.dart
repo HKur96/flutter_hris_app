@@ -67,9 +67,11 @@ class FakeAuthRepository implements AuthRepository {
   final Map<String, User> users = {};
   bool shouldFail = false;
   String failMessage = 'Terjadi kesalahan autentikasi';
-  bool initStoreSetupResult = true;
   bool throwOnInitStoreSetup = false;
   Duration? artificialDelay;
+  int loginCallCount = 0;
+  String? lastLoginEmail;
+  String? lastLoginPassword;
   int initStoreSetupCallCount = 0;
   Map<String, dynamic>? lastInitStoreSetupPayload;
   bool onboardingCompletedFlag = true;
@@ -115,6 +117,12 @@ class FakeAuthRepository implements AuthRepository {
     String email,
     String password,
   ) async {
+    loginCallCount++;
+    lastLoginEmail = email;
+    lastLoginPassword = password;
+    if (artificialDelay != null) {
+      await Future<void>.delayed(artificialDelay!);
+    }
     if (shouldFail) return Left(NetworkException(failMessage));
     final user = users[email];
     if (user != null) {
@@ -184,7 +192,7 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<Either<BaseException, bool>> initStoreSetup({
+  Future<Either<BaseException, User>> initStoreSetup({
     required String storeName,
     required bool isShift,
     required String industry,
@@ -209,17 +217,32 @@ class FakeAuthRepository implements AuthRepository {
       throw Exception('Unexpected repository error');
     }
     if (shouldFail) return Left(NetworkException(failMessage));
+
+    final User updatedUser;
     if (users.isNotEmpty) {
       final firstKey = users.keys.first;
-      users[firstKey] = users[firstKey]!.copyWith(
+      updatedUser = users[firstKey]!.copyWith(
         storeName: storeName,
         isShift: isShift,
+        updatedAt: DateTime.now(),
+      );
+      users[firstKey] = updatedUser;
+    } else {
+      updatedUser = User(
+        id: 'mock-1',
+        name: 'Owner',
+        employeeId: 'emp-owner',
+        email: 'owner@sixbox.id',
+        role: Role.owner,
+        isActive: true,
+        storeName: storeName,
+        isShift: isShift,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
       );
     }
-    if (initStoreSetupResult) {
-      onboardingCompletedFlag = true;
-    }
-    return Right(initStoreSetupResult);
+    onboardingCompletedFlag = true;
+    return Right(updatedUser);
   }
 }
 

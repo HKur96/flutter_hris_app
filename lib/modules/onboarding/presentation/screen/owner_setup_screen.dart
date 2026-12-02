@@ -254,16 +254,18 @@ class _OwnerSetupScreenState extends State<OwnerSetupScreen> {
   Widget _buildMobileView() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: AppSpacing.gutterLg),
-          const SizedBox(height: AppSpacing.gutterLg),
-          const SizedBox(height: AppSpacing.gutterLg),
-          const SizedBox(height: AppSpacing.gutterLg),
-          const SizedBox(height: AppSpacing.gutterLg),
-          ..._buildContent(),
-        ],
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: AppSpacing.gutterLg),
+            const SizedBox(height: AppSpacing.gutterLg),
+            const SizedBox(height: AppSpacing.gutterLg),
+            const SizedBox(height: AppSpacing.gutterLg),
+            const SizedBox(height: AppSpacing.gutterLg),
+            ..._buildContent(),
+          ],
+        ),
       ),
     );
   }

@@ -237,7 +237,7 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Either<BaseException, bool>> initStoreSetup({
+  Future<Either<BaseException, User>> initStoreSetup({
     required String storeName,
     required bool isShift,
     required String industry,
@@ -252,34 +252,37 @@ class AuthRepositoryImpl implements AuthRepository {
           "store_name": storeName,
           "is_shift": isShift,
           "is_onboarding_completed": true,
-          "default_start_time": defaultStartTime,
-          "default_end_time": defaultEndTime,
-          "break_time_minutes": breakTimeMinutes,
+          "default_start_time": isShift ? null : defaultStartTime,
+          "default_end_time": isShift ? null : defaultEndTime,
+          "break_time_minutes": isShift ? null : breakTimeMinutes,
           "industry_name": industry,
         },
       );
 
-      final statusCode = response.statusCode ?? 0;
-      if (statusCode != 200 && statusCode != 201) {
-        return const Right(false);
+      final dynamic rawData = response.data is String
+          ? jsonDecode(response.data as String)
+          : response.data;
+      final res = BaseResponse<Map<String, dynamic>>.fromJson(
+        rawData as Map<String, dynamic>,
+      );
+
+      if (res.status != 200 && res.error != null && res.data == null) {
+        return Left(NetworkException(res.error!.message));
       }
 
-      if (response.data != null) {
-        final dynamic rawData = response.data is String
-            ? jsonDecode(response.data as String)
-            : response.data;
-        if (rawData is Map<String, dynamic>) {
-          final res = BaseResponse<Map<String, dynamic>>.fromJson(rawData);
-          if (res.status != 0 &&
-              res.status != 200 &&
-              res.status != 201 &&
-              res.error != null) {
-            return Left(NetworkException(res.error!.message));
-          }
-        }
-      }
+      final user = UserModel.fromJson(res.data!['user']);
 
-      return const Right(true);
+      final token = res.data!['token'] ?? res.data!['access_token'];
+      final refreshToken = res.data!['refresh_token'];
+      if (token != null) {
+        await AppSecureStorage().writeToken(token.toString());
+      }
+      if (refreshToken != null) {
+        await AppSecureStorage().writeRefreshToken(refreshToken.toString());
+      }
+      await AppSecureStorage().writeUser(user);
+
+      return Right(user);
     } on DioException catch (e) {
       return Left(NetworkException(DioExceptionHandler.errorFromDio(e)));
     } catch (e, s) {

@@ -26,7 +26,7 @@ abstract class AuthRepository {
     String password,
   );
 
-  Future<Either<BaseException, bool>> initStoreSetup({
+  Future<Either<BaseException, User>> initStoreSetup({
     required String storeName,
     required bool isShift,
     required String industry,

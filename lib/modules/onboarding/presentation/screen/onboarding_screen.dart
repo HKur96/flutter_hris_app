@@ -141,7 +141,7 @@ class _OnboardingWizardPageViewState extends State<OnboardingWizardPageView> {
       );
 
       // 1. Simpan inisialisasi profil usaha & pola kerja via API (POST /api/v1/auth/store)
-      final success = await authProvider.initStoreSetup(
+      final setupUser = await authProvider.initStoreSetup(
         storeName: storeName,
         isShift: isShift,
         industry: industryName,
@@ -156,7 +156,7 @@ class _OnboardingWizardPageViewState extends State<OnboardingWizardPageView> {
 
       if (!mounted) return;
 
-      if (!success) {
+      if (setupUser == null) {
         _completeErrorNotifier.value =
             authProvider.errorMessage ??
             'Gagal menyimpan pengaturan usaha. Silakan coba lagi.';
@@ -378,9 +378,8 @@ class _OnboardingWizardPageViewState extends State<OnboardingWizardPageView> {
           2 => WizardStepFooter(
             secondaryLabel: 'Kembali',
             onSecondaryPressed: () => _animateToPage(1),
-            primaryLabel: _compTypeNotifier.value == CompensationType.fixed
-                ? 'Selesaikan & Masuk ke Dashboard'
-                : 'Lanjut: Tambah Barang Pertama',
+            primaryLabel:
+                'Selesaikan & Masuk ke Dashboard',
             onPrimaryPressed: () => _animateToPage(3),
           ),
           _ => WizardStepFooter(
@@ -388,7 +387,7 @@ class _OnboardingWizardPageViewState extends State<OnboardingWizardPageView> {
             onSecondaryPressed: isCompleting ? () {} : () => _animateToPage(2),
             primaryLabel: isCompleting
                 ? 'Menyimpan Pengaturan...'
-                : 'Lanjut ke Dashboard',
+                : 'Simpan',
             isLoading: isCompleting,
             onPrimaryPressed: _handleCompleteOnboarding,
           ),
