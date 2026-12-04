@@ -262,16 +262,19 @@ class AuthProvider extends BaseProvider<AuthRepository> {
     }
   }
 
-  Future<void> refreshProfile() async {
+  Future<User?> refreshProfile() async {
     try {
       final res = await repository.getMe();
       res.fold((l) => null, (r) {
         _user = r;
         notifyListeners();
       });
+
+      return _user;
     } catch (_) {
       _user = await AppSecureStorage().readUser() ?? _user;
       notifyListeners();
+      return _user;
     }
   }
 

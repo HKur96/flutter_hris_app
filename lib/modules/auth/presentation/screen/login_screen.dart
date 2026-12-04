@@ -38,7 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ? AppConstants.kRouteEmployeeShell
         : AppConstants.kRouteAdminShell;
 
-    Navigator.of(context).pushNamedAndRemoveUntil(targetRoute, (_) => false);
+    Navigator.of(context).pushReplacementNamed(targetRoute);
   }
 
   @override

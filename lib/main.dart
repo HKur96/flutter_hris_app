@@ -1,12 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hris_app/core/helper/navigator_observer_helper.dart';
 import 'package:flutter_hris_app/modules/auth/data/repository/auth_repository_impl.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/screen/login_screen.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/screen/splash_screen.dart';
 import 'package:flutter_hris_app/core/config/app_constants.dart';
 import 'package:flutter_hris_app/core/config/global.dart';
+import 'package:flutter_hris_app/modules/employee/data/repository/employee_repository_impl.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
 import 'package:flutter_hris_app/modules/onboarding/presentation/screen/onboarding_screen.dart';
 import 'package:flutter_hris_app/modules/onboarding/presentation/screen/owner_setup_screen.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -18,6 +21,8 @@ import 'core/config/employee_routes.dart';
 import 'core/theme/app_theme.dart';
 import 'modules/shell/presentation/admin_shell.dart';
 import 'modules/shell/presentation/employee_shell.dart';
+
+final routeObserver = NavigatorObserverHelper();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,6 +43,9 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => AuthProvider(repository: AuthRepositoryImpl()),
         ),
+        ChangeNotifierProvider(
+          create: (_) => EmployeeProvider(repository: EmployeeRepositoryImpl()),
+        ),
       ],
       child: MaterialApp(
         title: 'Sixbox HRIS',
@@ -51,10 +59,11 @@ class MyApp extends StatelessWidget {
           GlobalCupertinoLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
         ],
+        navigatorObservers: <NavigatorObserver>[routeObserver],
         initialRoute: AppConstants.kRouteRoot,
         routes: {
           AppConstants.kRouteRoot: (context) => const SplashScreen(),
-          AppConstants.kRouteOwnerSetup:(context) => const OwnerSetupScreen(),
+          AppConstants.kRouteOwnerSetup: (context) => const OwnerSetupScreen(),
           AppConstants.kRouteOnboarding: (context) => const OnboardingScreen(),
           AppConstants.kRouteSplash: (context) => const SplashScreen(),
           AppConstants.kRouteLogin: (context) => const LoginScreen(),

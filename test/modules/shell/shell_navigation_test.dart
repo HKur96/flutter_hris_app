@@ -73,6 +73,7 @@ void main() {
         // Berpindah ke tab Karyawan
         await tester.tap(find.text('Karyawan'));
         await tester.pumpAndSettle();
+        expect(find.text('Karyawan & Akun'), findsOneWidget);
         expect(
           tester
               .widget<BottomNavigationBar>(find.byType(BottomNavigationBar))
@@ -80,16 +81,15 @@ void main() {
           1,
         );
 
-        // Membuka sheet Menu Lainnya dan memilih Shift
+        // Membuka sheet Menu Lainnya dan memilih Payroll
         await tester.tap(find.text('Lainnya'));
         await tester.pumpAndSettle();
         expect(find.text('Menu Lainnya'), findsOneWidget);
-        expect(find.text('Shift'), findsOneWidget);
-        expect(find.text('Borongan'), findsOneWidget);
+        expect(find.text('Borongan'), findsWidgets);
         expect(find.text('Payroll'), findsOneWidget);
-        expect(find.text('Pengaturan Toko'), findsOneWidget);
+        expect(find.text('Pengaturan'), findsOneWidget);
 
-        await tester.tap(find.text('Shift'));
+        await tester.tap(find.text('Payroll'));
         await tester.pumpAndSettle();
         expect(find.text('Menu Lainnya'), findsNothing);
         expect(
@@ -120,8 +120,7 @@ void main() {
         expect(find.byType(BottomNavigationBar), findsNothing);
         expect(find.byType(Drawer), findsNothing);
         expect(find.byIcon(Icons.menu), findsNothing);
-        expect(find.text('Pengaturan Toko'), findsOneWidget);
-        expect(find.text('Shift'), findsNothing);
+        expect(find.text('Pengaturan'), findsOneWidget);
       },
     );
   });

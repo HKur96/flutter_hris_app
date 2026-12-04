@@ -1,136 +1,69 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../theme/app_colors.dart';
-import '../theme/app_radius.dart';
-import '../theme/app_spacing.dart';
+import 'package:flutter_hris_app/core/theme/app_theme.dart';
 
-class AppDropdownItem<T> {
-  final T value;
-  final String label;
-  final String? subtitle;
-
-  const AppDropdownItem({
-    required this.value,
-    required this.label,
-    this.subtitle,
-  });
-}
-
-/// Modular Dropdown Component sesuai Tahap 1 Design Foundation.
-/// Menggunakan chevron indicator, stroke border 1px, dan styling M3 yang bersih.
+/// Dropdown berlabel dengan gaya visual, textStyle, hintStyle, dan contentPadding
+/// yang selaras dengan [AppTextField].
 class AppDropdown<T> extends StatelessWidget {
-  final String? label;
+  final String label;
   final bool isRequired;
-  final String? helperText;
-  final String? hintText;
   final T? value;
-  final List<AppDropdownItem<T>> items;
+  final String? hintText;
+  final List<DropdownMenuItem<T>> items;
   final ValueChanged<T?>? onChanged;
   final bool enabled;
+  final EdgeInsetsGeometry? contentPadding;
 
   const AppDropdown({
     super.key,
-    this.label,
-    this.isRequired = false,
-    this.helperText,
-    this.hintText,
+    required this.label,
     required this.value,
     required this.items,
     required this.onChanged,
+    this.isRequired = false,
+    this.hintText,
     this.enabled = true,
+    this.contentPadding = const EdgeInsets.symmetric(
+      vertical: 10,
+      horizontal: 12,
+    ),
   });
 
   @override
   Widget build(BuildContext context) {
+    final textStyle = AppTypography.bodyMd.copyWith(color: AppColors.onSurface);
+    final hintStyle = AppTypography.bodyMd.copyWith(color: AppColors.textMuted);
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (label != null) ...[
-          Row(
+        Text.rich(
+          TextSpan(
+            text: label,
+            style: AppTypography.labelLg.copyWith(color: AppColors.onSurface),
             children: [
-              Text(
-                label!,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: enabled ? AppColors.textPrimary : AppColors.textSecondary,
-                ),
-              ),
-              if (isRequired) ...[
-                const SizedBox(width: AppSpacing.space4),
-                const Text(
-                  '*',
-                  style: TextStyle(
+              if (isRequired)
+                TextSpan(
+                  text: ' *',
+                  style: AppTypography.labelLg.copyWith(
                     color: AppColors.statusDanger,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
                   ),
                 ),
-              ],
             ],
           ),
-          const SizedBox(height: 6),
-        ],
-        DropdownButtonFormField<T>(
-          initialValue: value,
-          onChanged: enabled ? onChanged : null,
-          items: items.map((item) {
-            return DropdownMenuItem<T>(
-              value: item.value,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    item.label,
-                    style: GoogleFonts.inter(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  if (item.subtitle != null) ...[
-                    Text(
-                      item.subtitle!,
-                      style: GoogleFonts.inter(
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            );
-          }).toList(),
-          icon: const Icon(
-            Icons.keyboard_arrow_down_rounded,
-            color: AppColors.textSecondary,
-            size: 20,
-          ),
-          style: GoogleFonts.inter(
-            fontSize: 14,
-            color: AppColors.textPrimary,
-          ),
+        ),
+        const SizedBox(height: 6),
+        InputDecorator(
           decoration: InputDecoration(
             hintText: hintText,
-            hintStyle: GoogleFonts.inter(
-              fontSize: 14,
-              color: AppColors.textMuted,
-            ),
+            hintStyle: hintStyle,
             filled: true,
             fillColor: enabled ? AppColors.surface : const Color(0xFFF1F5F9),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.space12,
-              vertical: 12,
-            ),
+            isDense: true,
+            contentPadding: contentPadding ?? AppSpacing.inputPadding,
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.medium),
-              borderSide: const BorderSide(
-                color: AppColors.border,
-                width: 1,
-              ),
+              borderSide: const BorderSide(color: AppColors.border, width: 1),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.medium),
@@ -141,23 +74,27 @@ class AppDropdown<T> extends StatelessWidget {
             ),
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.medium),
-              borderSide: const BorderSide(
-                color: AppColors.border,
-                width: 1,
+              borderSide: const BorderSide(color: AppColors.border, width: 1),
+            ),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<T>(
+              value: value,
+              isExpanded: true,
+              isDense: true,
+              hint: hintText != null ? Text(hintText!, style: hintStyle) : null,
+              dropdownColor: AppColors.surface,
+              icon: const Icon(
+                Icons.keyboard_arrow_down,
+                size: 18,
+                color: AppColors.onSurfaceVariant,
               ),
+              style: textStyle,
+              items: items,
+              onChanged: enabled ? onChanged : null,
             ),
           ),
         ),
-        if (helperText != null && helperText!.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            helperText!,
-            style: GoogleFonts.inter(
-              fontSize: 11,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
       ],
     );
   }

@@ -11,7 +11,7 @@ extension ScreenUtil on BuildContext {
   double get dw => MediaQuery.of(this).size.width;
   double get dh => MediaQuery.of(this).size.height;
 
-   // Responsive Helper
+  // Responsive Helper
   bool get isMobile => dw < 600;
 
   Future<T?> showLoadingDialog<T>({
@@ -43,7 +43,9 @@ extension ScreenUtil on BuildContext {
                   children: [
                     LoadingAnimationWidget.progressiveDots(
                       color: Colors.white,
-                      size: MediaQuery.of(context).size.width * 0.2,
+                      size: (context.isMobile)
+                          ? context.dw * 0.2
+                          : context.dw * 0.1,
                     ),
                     if (text != null) ...[
                       const SizedBox(height: 10),

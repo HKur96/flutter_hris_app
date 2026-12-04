@@ -10,7 +10,13 @@ import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provide
 import 'package:flutter_hris_app/modules/auth/domain/repository/auth_repository.dart';
 import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:flutter_hris_app/modules/auth/domain/entity/setup_status.dart';
+import 'package:flutter_hris_app/modules/employee/domain/entity/employee.dart';
+import 'package:flutter_hris_app/modules/employee/domain/entity/employee_record.dart';
+import 'package:flutter_hris_app/modules/employee/domain/entity/employee_user.dart';
+import 'package:flutter_hris_app/modules/employee/domain/repository/employee_repository.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
 import 'package:flutter_hris_app/core/config/base_exception.dart';
+import 'package:flutter_hris_app/core/config/base_pagination.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
 import 'package:flutter_hris_app/core/config/global.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
@@ -246,6 +252,280 @@ class FakeAuthRepository implements AuthRepository {
   }
 }
 
+/// Fake Employee Repository untuk pengujian module employee & shell.
+class FakeEmployeeRepository implements EmployeeRepository {
+  final List<Employee> employees;
+  final List<EmployeeUser> users;
+  bool shouldFail = false;
+  String failMessage = 'Gagal memuat data karyawan';
+
+  FakeEmployeeRepository({
+    List<Employee>? initialEmployees,
+    List<EmployeeUser>? initialUsers,
+  }) : employees = List<Employee>.from(initialEmployees ?? defaultEmployees),
+       users = List<EmployeeUser>.from(initialUsers ?? defaultUsers);
+
+  static final List<EmployeeUser> defaultUsers = [
+    EmployeeUser(
+      id: 'usr-1',
+      name: 'Ahmad Wijaya',
+      employeeId: 'emp-owner',
+      email: 'ahmad.wijaya@sixboxtailor.id',
+      role: Role.owner,
+      isActive: true,
+      createdAt: DateTime(2026, 1, 1),
+      updatedAt: DateTime(2026, 1, 1),
+      nik: 'SBX-0001',
+      department: 'Manajemen',
+      position: 'Owner',
+      compensationType: CompensationType.fixed,
+    ),
+    EmployeeUser(
+      id: 'usr-2',
+      name: 'Hendra Putra',
+      employeeId: 'emp-admin',
+      email: 'hendra.putra@sixboxtailor.id',
+      role: Role.admin,
+      isActive: true,
+      createdAt: DateTime(2026, 1, 5),
+      updatedAt: DateTime(2026, 1, 5),
+      nik: 'SBX-0002',
+      department: 'HR & Admin',
+      position: 'Admin HR',
+      compensationType: CompensationType.fixed,
+    ),
+    EmployeeUser(
+      id: 'usr-3',
+      name: 'Budi Santoso',
+      employeeId: 'emp-1',
+      email: 'budi.santoso@sixboxtailor.id',
+      role: Role.employee,
+      isActive: true,
+      createdAt: DateTime(2026, 1, 10),
+      updatedAt: DateTime(2026, 1, 10),
+      nik: 'SBX-0014',
+      department: 'Produksi',
+      position: 'Penjahit Senior',
+      compensationType: CompensationType.hybrid,
+    ),
+  ];
+
+  static final List<Employee> defaultEmployees = [
+    Employee(
+      id: 'emp-1',
+      nik: 'SBX-0014',
+      name: 'Budi Santoso',
+      email: 'budi.santoso@sixboxtailor.id',
+      phone: '0812-3456-0014',
+      department: 'Produksi',
+      position: 'Penjahit Senior',
+      joinDate: DateTime(2026, 1, 10),
+      status: EmploymentStatus.active,
+      baseSalary: 2200000,
+      compensationType: CompensationType.hybrid,
+      createdAt: DateTime(2026, 1, 10),
+      updatedAt: DateTime(2026, 1, 10),
+    ),
+    Employee(
+      id: 'emp-2',
+      nik: 'SBX-0018',
+      name: 'Siti Aminah',
+      email: 'siti.aminah@sixboxtailor.id',
+      phone: '0812-3456-0018',
+      department: 'Produksi',
+      position: 'Operator Obras',
+      joinDate: DateTime(2026, 2, 1),
+      status: EmploymentStatus.active,
+      baseSalary: 0,
+      compensationType: CompensationType.performance,
+      createdAt: DateTime(2026, 2, 1),
+      updatedAt: DateTime(2026, 2, 1),
+    ),
+    Employee(
+      id: 'emp-3',
+      nik: 'SBX-0021',
+      name: 'Dewi Kartika',
+      email: 'dewi.kartika@sixboxtailor.id',
+      phone: '0812-3456-0021',
+      department: 'Kasir',
+      position: 'Kasir & Admin Toko',
+      joinDate: DateTime(2026, 3, 5),
+      status: EmploymentStatus.active,
+      baseSalary: 3500000,
+      compensationType: CompensationType.fixed,
+      createdAt: DateTime(2026, 3, 5),
+      updatedAt: DateTime(2026, 3, 5),
+    ),
+    Employee(
+      id: 'emp-4',
+      nik: 'SBX-0009',
+      name: 'Rudi Hermawan',
+      email: 'rudi.hermawan@sixboxtailor.id',
+      phone: '0812-3456-0009',
+      department: 'Gudang',
+      position: 'Staf Gudang',
+      joinDate: DateTime(2025, 11, 20),
+      status: EmploymentStatus.inactive,
+      baseSalary: 3100000,
+      compensationType: CompensationType.fixed,
+      createdAt: DateTime(2025, 11, 20),
+      updatedAt: DateTime(2025, 11, 20),
+    ),
+  ];
+
+  @override
+  Future<Either<BaseException, BasePagination<Employee>>> getEmployees({
+    required String keyword,
+    required String department,
+    required String status,
+    required int page,
+    required int limit,
+    required int offset,
+  }) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+
+    final query = keyword.trim().toLowerCase();
+    final filtered = employees.where((emp) {
+      if (query.isNotEmpty) {
+        final match = emp.name.toLowerCase().contains(query) ||
+            emp.nik.toLowerCase().contains(query) ||
+            emp.email.toLowerCase().contains(query);
+        if (!match) return false;
+      }
+      if (department.isNotEmpty && emp.department != department) {
+        return false;
+      }
+      if (status.isNotEmpty) {
+        final expectedActive = status.toUpperCase() == 'ACTIVE';
+        if (emp.isActive != expectedActive) return false;
+      }
+      return true;
+    }).toList();
+
+    final paged = filtered.skip(offset).take(limit).toList();
+    return Right(
+      BasePagination(
+        data: paged,
+        total: filtered.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
+  }
+
+  @override
+  Future<Either<BaseException, Map<String, dynamic>>> createEmployee(
+    EmployeeRecord dto,
+  ) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    final newId = 'emp-${employees.length + 1}';
+    employees.insert(
+      0,
+      Employee(
+        id: newId,
+        nik: dto.nik,
+        name: dto.name,
+        email: dto.email,
+        phone: dto.phone,
+        department: dto.department,
+        position: dto.position,
+        joinDate: DateTime.tryParse(dto.joinDate) ?? DateTime.now(),
+        status: dto.isActive ? EmploymentStatus.active : EmploymentStatus.inactive,
+        baseSalary: (dto.baseSalary ?? 0).toInt(),
+        compensationType: dto.compensationType,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ),
+    );
+    return Right({
+      'success': true,
+      'data': {'id': newId},
+    });
+  }
+
+  @override
+  Future<Either<BaseException, Map<String, dynamic>>> deleteEmployeeById() async {
+    return const Right({'success': true});
+  }
+
+  @override
+  Future<Either<BaseException, Map<String, dynamic>>> updateEmployeeById() async {
+    return const Right({'success': true});
+  }
+
+  @override
+  Future<Either<BaseException, BasePagination<EmployeeUser>>> getUsers({
+    required String keyword,
+    Role? role,
+    String? status,
+    required int page,
+    required int limit,
+    required int offset,
+  }) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+
+    final query = keyword.trim().toLowerCase();
+    final filtered = users.where((user) {
+      if (query.isNotEmpty) {
+        final match = user.email.toLowerCase().contains(query) ||
+            user.name.toLowerCase().contains(query) ||
+            user.nik.toLowerCase().contains(query);
+        if (!match) return false;
+      }
+      if (role != null && user.role != role) {
+        return false;
+      }
+      if (status != null && status.isNotEmpty) {
+        final expectedActive = status.toLowerCase() == 'active';
+        if (user.isActive != expectedActive) return false;
+      }
+      return true;
+    }).toList();
+
+    final paged = filtered.skip(offset).take(limit).toList();
+    return Right(
+      BasePagination(
+        data: paged,
+        total: filtered.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
+  }
+
+  @override
+  Future<Either<BaseException, Map<String, dynamic>>> createUser({
+    required String email,
+    required String password,
+    required Role role,
+    required String employeeId,
+  }) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    final linkedEmployee = employees
+        .where((e) => e.id == employeeId)
+        .firstOrNull;
+    users.insert(
+      0,
+      EmployeeUser(
+        id: 'usr-${users.length + 1}',
+        name: linkedEmployee?.name ?? 'User Baru',
+        employeeId: employeeId,
+        email: email,
+        role: role,
+        isActive: true,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+        nik: linkedEmployee?.nik ?? '',
+        department: linkedEmployee?.department ?? '',
+        position: linkedEmployee?.position ?? '',
+        compensationType:
+            linkedEmployee?.compensationType ?? CompensationType.fixed,
+      ),
+    );
+    return const Right({'success': true});
+  }
+}
+
 // =============================================================================
 // TEST APP WRAPPER BUILDER
 // =============================================================================
@@ -253,6 +533,7 @@ class FakeAuthRepository implements AuthRepository {
 Widget createTestApp({
   required Widget child,
   AuthProvider? authProvider,
+  EmployeeProvider? employeeProvider,
   Map<String, WidgetBuilder>? routes,
   Size screenSize = const Size(390, 844),
 }) {
@@ -263,6 +544,12 @@ Widget createTestApp({
       else
         ChangeNotifierProvider(
           create: (_) => AuthProvider(repository: FakeAuthRepository()),
+        ),
+      if (employeeProvider != null)
+        ChangeNotifierProvider<EmployeeProvider>.value(value: employeeProvider)
+      else
+        ChangeNotifierProvider(
+          create: (_) => EmployeeProvider(repository: FakeEmployeeRepository()),
         ),
     ],
     child: MaterialApp(

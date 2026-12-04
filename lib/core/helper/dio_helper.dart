@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/config/app_constants.dart';
 import 'package:flutter_hris_app/core/config/global.dart';
 import 'package:flutter_hris_app/core/shared/app_secure_storage.dart';
+import 'package:flutter_hris_app/main.dart';
 import 'package:requests_inspector/requests_inspector.dart';
 
 /// Helper HTTP Client menggunakan Dio untuk Cloudflare Workers + Turso Backend.
@@ -37,7 +38,6 @@ class DioHelper {
     dio.options.baseUrl = _baseUrl;
     dio.interceptors.addAll([
       _AuthInterceptor(this),
-      _DioLoggingInterceptor(),
       RequestsInspectorInterceptor(),
     ]);
   }
@@ -221,7 +221,6 @@ class DioHelper {
 /// 3. Menangani HTTP 403 Forbidden dengan kode ACCOUNT_DEACTIVATED untuk Force Logout.
 class _AuthInterceptor extends QueuedInterceptor {
   final DioHelper _dioHelper;
-  static bool _isLoggingOut = false;
 
   _AuthInterceptor(this._dioHelper);
 
@@ -399,8 +398,7 @@ class _AuthInterceptor extends QueuedInterceptor {
   }
 
   Future<void> _handleForceLogout({required String message}) async {
-    if (_isLoggingOut) return;
-    _isLoggingOut = true;
+    if (routeObserver.currentRoute == AppConstants.kRouteLogin) return;
 
     try {
       await AppSecureStorage().clearAll();
@@ -421,101 +419,6 @@ class _AuthInterceptor extends QueuedInterceptor {
           .pushNamedAndRemoveUntil(AppConstants.kRouteLogin, (_) => false);
     } catch (e) {
       debugPrint('Force logout error: $e');
-    } finally {
-      Future.delayed(const Duration(seconds: 2), () {
-        _isLoggingOut = false;
-      });
-    }
-  }
-}
-
-/// Interceptor untuk mencetak log Request, Payload / Body, QueryParams, dan Response secara rapi di console
-class _DioLoggingInterceptor extends Interceptor {
-  @override
-  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    if (kDebugMode) {
-      final buffer = StringBuffer();
-      buffer.writeln(
-        '┌─────────────────────────────────────────────────────────────',
-      );
-      buffer.writeln('│ 🚀 [DIO REQUEST] ${options.method} ${options.uri}');
-      if (options.queryParameters.isNotEmpty) {
-        buffer.writeln('│ 🔍 QueryParams: ${options.queryParameters}');
-      }
-      if (options.headers.isNotEmpty) {
-        buffer.writeln('│ 📋 Headers: ${options.headers}');
-      }
-      if (options.data != null) {
-        buffer.writeln('│ 📦 Payload / Body: ${_formatPayload(options.data)}');
-      }
-      buffer.write(
-        '└─────────────────────────────────────────────────────────────',
-      );
-      debugPrint(buffer.toString());
-    }
-    handler.next(options);
-  }
-
-  @override
-  void onResponse(Response response, ResponseInterceptorHandler handler) {
-    if (kDebugMode) {
-      final buffer = StringBuffer();
-      buffer.writeln(
-        '┌─────────────────────────────────────────────────────────────',
-      );
-      buffer.writeln(
-        '│ ✅ [DIO RESPONSE] ${response.statusCode} ${response.requestOptions.uri}',
-      );
-      if (response.requestOptions.data != null) {
-        buffer.writeln(
-          '│ 📦 Sent Payload: ${_formatPayload(response.requestOptions.data)}',
-        );
-      }
-      buffer.writeln('│ 📥 Response Body: ${response.data}');
-      buffer.write(
-        '└─────────────────────────────────────────────────────────────',
-      );
-      debugPrint(buffer.toString());
-    }
-    handler.next(response);
-  }
-
-  @override
-  void onError(DioException err, ErrorInterceptorHandler handler) {
-    if (kDebugMode) {
-      final buffer = StringBuffer();
-      buffer.writeln(
-        '┌─────────────────────────────────────────────────────────────',
-      );
-      buffer.writeln(
-        '│ ❌ [DIO ERROR] ${err.response?.statusCode ?? 'ERROR'} ${err.requestOptions.uri}',
-      );
-      if (err.requestOptions.data != null) {
-        buffer.writeln(
-          '│ 📦 Sent Payload: ${_formatPayload(err.requestOptions.data)}',
-        );
-      }
-      buffer.writeln('│ ⚠️ Error: ${err.message}');
-      if (err.response?.data != null) {
-        buffer.writeln('│ 📥 Error Body: ${err.response?.data}');
-      }
-      buffer.write(
-        '└─────────────────────────────────────────────────────────────',
-      );
-      debugPrint(buffer.toString());
-    }
-    handler.next(err);
-  }
-
-  String _formatPayload(dynamic data) {
-    if (data == null) return 'null';
-    try {
-      if (data is Map || data is List) {
-        return const JsonEncoder.withIndent('  ').convert(data);
-      }
-      return data.toString();
-    } catch (_) {
-      return data.toString();
     }
   }
 }

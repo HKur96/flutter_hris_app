@@ -1,6 +1,9 @@
+import 'package:flutter/material.dart';
+
 enum Role {
   owner,
   admin,
+  manager,
   employee;
 
   static Role fromValue(String value) {
@@ -9,6 +12,8 @@ enum Role {
         return owner;
       case 'admin':
         return admin;
+      case 'manager':
+        return manager;
       default:
         return employee;
     }
@@ -20,6 +25,8 @@ enum Role {
         return 'Owner';
       case admin:
         return 'Admin';
+      case manager:
+        return 'Manager';
       default:
         return 'Karyawan';
     }
@@ -43,6 +50,17 @@ enum CompensationType {
   final String title;
   final String subtitle;
   const CompensationType(this.title, this.subtitle);
+
+  static CompensationType fromValue(String val) {
+    switch (val) {
+      case 'fixed':
+        return fixed;
+      case 'performance':
+        return performance;
+      default:
+        return hybrid;
+    }
+  }
 }
 
 enum IndustryType {
@@ -69,5 +87,56 @@ enum MainNav {
   borongan,
   approval,
   payroll,
-  pengaturan,
+  pengaturan;
+
+  String get display => switch (this) {
+    MainNav.beranda => 'Beranda',
+    MainNav.karyawan => 'Karyawan',
+    MainNav.presensi => 'Presensi',
+    MainNav.borongan => 'Borongan',
+    MainNav.approval => 'Approval',
+    MainNav.payroll => 'Payroll',
+    MainNav.pengaturan => 'Pengaturan',
+  };
+
+  IconData get icon => switch (this) {
+    MainNav.beranda => Icons.home_outlined,
+    MainNav.karyawan => Icons.group_outlined,
+    MainNav.presensi => Icons.schedule_outlined,
+    MainNav.borongan => Icons.inventory_2_outlined,
+    MainNav.approval => Icons.task_alt_outlined,
+    MainNav.payroll => Icons.payments_outlined,
+    MainNav.pengaturan => Icons.settings_outlined,
+  };
+}
+
+enum ApprovalBadgeTone { warning, info, neutral }
+
+/// Tab aktif pada halaman Manajemen Karyawan & Akun.
+enum EmployeeAccountTab { employees, users }
+
+/// Pilihan filter chip cepat pada tampilan mobile Data Karyawan.
+enum EmployeeMobileFilter {
+  all('Semua'),
+  active('ACTIVE'),
+  fixed('Tetap'),
+  performance('Borongan'),
+  hybrid('Hybrid');
+
+  final String label;
+  const EmployeeMobileFilter(this.label);
+}
+
+enum EmploymentStatus {
+  active,
+  inactive;
+
+  static EmploymentStatus fromValue(String val) {
+    switch (val.toLowerCase()) {
+      case 'active':
+        return active;
+      default:
+        return inactive;
+    }
+  }
 }

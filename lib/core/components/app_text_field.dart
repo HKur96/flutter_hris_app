@@ -15,7 +15,6 @@ class AppTextField extends StatefulWidget {
   final String? initialValue;
   final bool obscureText;
   final bool isPassword;
-  final bool isMonospace;
   final bool enabled;
   final bool readOnly;
   final Widget? prefixIcon;
@@ -27,7 +26,7 @@ class AppTextField extends StatefulWidget {
   final ValueChanged<String>? onSubmitted;
   final List<TextInputFormatter>? inputFormatters;
   final int maxLines;
-  final double verticalPadding;
+  final double? verticalPadding;
   final EdgeInsetsGeometry? contentPadding;
   final bool? isDense;
   final TextAlign textAlign;
@@ -35,6 +34,7 @@ class AppTextField extends StatefulWidget {
   final FocusNode? focusNode;
   final String? Function(String?)? validator;
   final TapRegionCallback? onTapOutside;
+  final Function()? onTap;
 
   const AppTextField({
     super.key,
@@ -47,7 +47,6 @@ class AppTextField extends StatefulWidget {
     this.initialValue,
     this.obscureText = false,
     this.isPassword = false,
-    this.isMonospace = false,
     this.enabled = true,
     this.readOnly = false,
     this.prefixIcon,
@@ -58,7 +57,7 @@ class AppTextField extends StatefulWidget {
     this.onSubmitted,
     this.inputFormatters,
     this.maxLines = 1,
-    this.verticalPadding = 10,
+    this.verticalPadding,
     this.contentPadding,
     this.isDense,
     this.textAlign = TextAlign.start,
@@ -67,6 +66,7 @@ class AppTextField extends StatefulWidget {
     this.validator,
     this.onTapOutside,
     this.suffixText,
+    this.onTap,
   });
 
   @override
@@ -95,17 +95,16 @@ class _AppTextFieldState extends State<AppTextField> {
     final bool hasError =
         widget.errorText != null && widget.errorText!.isNotEmpty;
 
-    TextStyle textStyle = widget.isMonospace
-        ? GoogleFonts.jetBrainsMono(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: widget.enabled ? AppColors.textPrimary : AppColors.textMuted,
-          )
-        : GoogleFonts.inter(
-            fontSize: 12,
-            fontWeight: FontWeight.w400,
-            color: widget.enabled ? AppColors.textPrimary : AppColors.textMuted,
-          );
+    final TextStyle textStyle = AppTypography.bodyMd.copyWith(
+      color: AppColors.onSurface,
+    );
+    final EdgeInsetsGeometry resolvedPadding = widget.contentPadding ??
+        (widget.verticalPadding != null
+            ? EdgeInsets.symmetric(
+                horizontal: AppSpacing.space12,
+                vertical: widget.verticalPadding!,
+              )
+            : AppSpacing.inputPadding);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,14 +115,13 @@ class _AppTextFieldState extends State<AppTextField> {
           Text.rich(
             TextSpan(
               text: widget.label,
-              style: AppTypography.labelLg,
+              style: AppTypography.labelLg.copyWith(color: AppColors.onSurface),
               children: [
                 if (widget.isRequired)
                   TextSpan(
                     text: ' *',
-                    style: TextStyle(
+                    style: AppTypography.labelLg.copyWith(
                       color: AppColors.statusDanger,
-                      fontWeight: FontWeight.bold,
                     ),
                   ),
               ],
@@ -149,18 +147,15 @@ class _AppTextFieldState extends State<AppTextField> {
           maxLines: widget.maxLines,
           validator: widget.validator,
           onTapOutside: widget.onTapOutside,
+          onTap: widget.onTap,
           style: textStyle,
           textAlign: widget.textAlign,
           textCapitalization: widget.textCapitalization,
           decoration: InputDecoration(
             hintText: widget.hintText,
-
-            hintStyle: widget.isMonospace
-                ? GoogleFonts.jetBrainsMono(
-                    fontSize: 12,
-                    color: AppColors.textMuted,
-                  )
-                : GoogleFonts.inter(fontSize: 12, color: AppColors.textMuted),
+            hintStyle: AppTypography.bodyMd.copyWith(
+              color: AppColors.textMuted,
+            ),
             suffixText: widget.suffixText,
             suffixStyle: GoogleFonts.inter(
               fontSize: 12.5,
@@ -170,13 +165,8 @@ class _AppTextFieldState extends State<AppTextField> {
             fillColor: widget.enabled
                 ? AppColors.surface
                 : const Color(0xFFF1F5F9),
-            isDense: widget.isDense,
-            contentPadding:
-                widget.contentPadding ??
-                EdgeInsets.symmetric(
-                  horizontal: AppSpacing.gutterSm,
-                  vertical: widget.verticalPadding,
-                ),
+            isDense: widget.isDense ?? true,
+            contentPadding: resolvedPadding,
             prefixIcon: widget.prefixIcon != null
                 ? Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -191,7 +181,11 @@ class _AppTextFieldState extends State<AppTextField> {
                 : null,
             prefixIconConstraints: const BoxConstraints(
               minWidth: 40,
-              minHeight: 44,
+              minHeight: 40,
+            ),
+            suffixIconConstraints: const BoxConstraints(
+              minWidth: 40,
+              minHeight: 40,
             ),
             suffixIcon: widget.isPassword
                 ? IconButton(
@@ -201,6 +195,11 @@ class _AppTextFieldState extends State<AppTextField> {
                           : Icons.visibility_outlined,
                       size: 18,
                       color: AppColors.textSecondary,
+                    ),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: 40,
+                      minHeight: 40,
                     ),
                     onPressed: () {
                       setState(() {
@@ -220,6 +219,20 @@ class _AppTextFieldState extends State<AppTextField> {
               borderRadius: BorderRadius.circular(AppRadius.medium),
               borderSide: BorderSide(
                 color: hasError ? AppColors.statusDanger : AppColors.primary,
+                width: 1.5,
+              ),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadius.medium),
+              borderSide: const BorderSide(
+                color: AppColors.statusDanger,
+                width: 1,
+              ),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(AppRadius.medium),
+              borderSide: const BorderSide(
+                color: AppColors.statusDanger,
                 width: 1.5,
               ),
             ),

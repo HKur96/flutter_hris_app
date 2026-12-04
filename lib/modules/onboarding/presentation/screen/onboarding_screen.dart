@@ -378,16 +378,13 @@ class _OnboardingWizardPageViewState extends State<OnboardingWizardPageView> {
           2 => WizardStepFooter(
             secondaryLabel: 'Kembali',
             onSecondaryPressed: () => _animateToPage(1),
-            primaryLabel:
-                'Selesaikan & Masuk ke Dashboard',
+            primaryLabel: 'Selesaikan & Masuk ke Dashboard',
             onPrimaryPressed: () => _animateToPage(3),
           ),
           _ => WizardStepFooter(
             secondaryLabel: 'Kembali',
             onSecondaryPressed: isCompleting ? () {} : () => _animateToPage(2),
-            primaryLabel: isCompleting
-                ? 'Menyimpan Pengaturan...'
-                : 'Simpan',
+            primaryLabel: isCompleting ? 'Menyimpan Pengaturan...' : 'Simpan',
             isLoading: isCompleting,
             onPrimaryPressed: _handleCompleteOnboarding,
           ),

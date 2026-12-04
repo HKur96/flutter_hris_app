@@ -67,7 +67,7 @@ class _SplashScreenState extends State<SplashScreen>
     }
 
     final authProvider = context.read<AuthProvider>();
-    final user = await authProvider.getCurrentUser();
+    final user = await authProvider.refreshProfile();
 
     if (!mounted) return;
 

@@ -561,6 +561,54 @@ Mendapatkan dan memperbarui konfigurasi toko, toggle fitur shift (`is_shift`), s
   }
   ```
 
+#### C. Inisialisasi / Update Toko Tanpa Bearer Token (`POST /api/v1/auth/store`)
+
+- **Method:** `POST`
+- **Path:** `/api/v1/auth/store`
+- **Role:** Publik (Tanpa validasi Bearer token; digunakan saat alur onboarding untuk menyimpan pengaturan toko sekaligus mengembalikan payload sesi layaknya login)
+- **Request Payload:**
+  ```json
+  {
+    "store_name": "PT Retail Nusantara Utama",
+    "industry_name": "Retail & Minimarket",
+    "is_shift": false,
+    "is_onboarding_completed": true,
+    "default_start_time": "09:00",
+    "default_end_time": "17:00",
+    "break_time_minutes": 60
+  }
+  ```
+- **Contoh Response (200 — Sama seperti `/login`):**
+  ```json
+  {
+    "success": true,
+    "status": 200,
+    "data": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+      "expires_in": 604800,
+      "token_type": "Bearer",
+      "user": {
+        "id": "11111111-2222-4333-8444-555555555555",
+        "employee_id": null,
+        "email": "owner@company.com",
+        "role": "OWNER",
+        "name": null,
+        "store_name": "PT Retail Nusantara Utama",
+        "industry_name": "Retail & Minimarket",
+        "is_shift": false,
+        "is_onboarding_completed": true,
+        "is_active": true
+      }
+    },
+    "meta": {
+      "message": "Store settings updated successfully",
+      "timestamp": "2026-11-27T06:08:00.221Z"
+    }
+  }
+  ```
+
 ---
 
 ### 4.6. Login Akun (`POST /api/v1/auth/login`)
@@ -737,7 +785,70 @@ Mendapatkan dan memperbarui konfigurasi toko, toggle fitur shift (`is_shift`), s
 
 ---
 
-### 4.10. Create User Akun Baru (`POST /api/v1/users`)
+### 4.10. List User Akun Login (`GET /api/v1/users`)
+
+- **Method:** `GET`
+- **Path:** `/api/v1/users`
+- **Role:** `OWNER`, `ADMIN`, `MANAGER`
+- **Query Parameters:**
+  - `search` (opsional): Cari berdasarkan `email`, `name` karyawan, atau `nik`
+  - `role` (opsional): Filter role (`OWNER`, `ADMIN`, `MANAGER`, `EMPLOYEE`)
+  - `is_active` (opsional): `true` atau `false` (`1` / `0`)
+  - `has_employee` (opsional): `true` (tertaut ke karyawan) atau `false` (akun manajemen tanpa karyawan)
+  - `limit` (opsional, default `20`, min `1`, maks `100`)
+  - `offset` (opsional, default `0`, min `0`)
+  - `page` (opsional, alternatif selain `offset`, mulai dari `1`; otomatis menghitung `offset = (page - 1) * limit`)
+- **Contoh Request:**
+  ```text
+  GET /api/v1/users?limit=20&offset=0
+  ```
+- **Contoh Response (200):**
+  ```json
+  {
+    "success": true,
+    "status": 200,
+    "data": [
+      {
+        "id": "22222222-3333-4444-8555-666666666666",
+        "employee_id": "e4b5f8c2-3e44-4f81-a589-918237461234",
+        "email": "dewi.lestari@company.com",
+        "role": "EMPLOYEE",
+        "is_active": true,
+        "created_at": "2026-12-01T08:00:00.000Z",
+        "updated_at": "2026-12-01T08:00:00.000Z",
+        "employee_name": "Dewi Lestari",
+        "nik": "3201123456780002",
+        "department": "Produksi",
+        "position": "Penjahit",
+        "compensation_type": "hybrid",
+        "employment_status": "ACTIVE"
+      }
+    ],
+    "meta": {
+      "message": "Success",
+      "total": 1,
+      "limit": 20,
+      "offset": 0,
+      "page": 1,
+      "total_pages": 1,
+      "has_next": false,
+      "has_prev": false,
+      "timestamp": "2026-12-03T09:15:00.000Z"
+    }
+  }
+  ```
+
+---
+
+### 4.10b. Detail Akun User (`GET /api/v1/users/:id`)
+
+- **Method:** `GET`
+- **Path:** `/api/v1/users/:id`
+- **Role:** `OWNER`, `ADMIN`, `MANAGER`, atau `EMPLOYEE` (hanya profil akunnya sendiri)
+
+---
+
+### 4.11. Create User Akun Baru (`POST /api/v1/users`)
 
 - **Method:** `POST`
 - **Path:** `/api/v1/users`
@@ -771,7 +882,7 @@ Mendapatkan dan memperbarui konfigurasi toko, toggle fitur shift (`is_shift`), s
 
 ---
 
-### 4.11. Update Akun User (`PUT /api/v1/users/:id`)
+### 4.12. Update Akun User (`PUT /api/v1/users/:id`)
 
 - **Method:** `POST` (dengan `_method: "PUT"`)
 - **Path:** `/api/v1/users/:id`
@@ -788,7 +899,7 @@ Mendapatkan dan memperbarui konfigurasi toko, toggle fitur shift (`is_shift`), s
 
 ---
 
-### 4.12. Deaktivasi / Soft Delete Akun User (`DELETE /api/v1/users/:id`)
+### 4.13. Deaktivasi / Soft Delete Akun User (`DELETE /api/v1/users/:id`)
 
 - **Method:** `POST` (dengan `_method: "DELETE"` atau path `POST /api/v1/users/:id/delete`)
 - **Path:** `/api/v1/users/:id`

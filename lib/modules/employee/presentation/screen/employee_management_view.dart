@@ -1,0 +1,515 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/core/config/enum.dart';
+import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
+import 'package:flutter_hris_app/core/theme/app_theme.dart';
+import 'package:flutter_hris_app/core/utils/currency_formatter.dart';
+import 'package:flutter_hris_app/core/utils/date_formatter.dart';
+import 'package:flutter_hris_app/modules/employee/domain/entity/employee.dart';
+import 'package:flutter_hris_app/modules/employee/domain/entity/employee_record.dart';
+import 'package:flutter_hris_app/modules/employee/domain/entity/employee_user.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/screen/employee_form_screen.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_accounts_tab.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_data_tab.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_status_badges.dart';
+import 'package:provider/provider.dart';
+
+/// Halaman standalone dengan [Scaffold] untuk menampilkan [EmployeeManagementView].
+class EmployeeManagementScreen extends StatelessWidget {
+  final bool canManage;
+
+  const EmployeeManagementScreen({super.key, this.canManage = true});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.surfaceContainerLow,
+      body: SafeArea(child: EmployeeManagementView(canManage: canManage)),
+    );
+  }
+}
+
+/// Konten Manajemen Karyawan & Akun hasil konversi desain Stitch
+/// (`karyawan_akun_mobile` dan `karyawan_akun_web`) yang adaptif dengan [ResponsiveBuilder].
+class EmployeeManagementView extends StatefulWidget {
+  final bool canManage;
+  final VoidCallback? onAddEmployee;
+  final ValueChanged<Employee>? onViewEmployeeDetail;
+  final ValueChanged<Employee>? onEditEmployee;
+  final ValueChanged<Employee>? onCreateEmployeeAccount;
+  final ValueChanged<EmployeeUser>? onEditUserAccount;
+  final ValueChanged<EmployeeUser>? onToggleUserAccountStatus;
+
+  const EmployeeManagementView({
+    super.key,
+    this.canManage = true,
+    this.onAddEmployee,
+    this.onViewEmployeeDetail,
+    this.onEditEmployee,
+    this.onCreateEmployeeAccount,
+    this.onEditUserAccount,
+    this.onToggleUserAccountStatus,
+  });
+
+  @override
+  State<EmployeeManagementView> createState() => _EmployeeManagementViewState();
+}
+
+class _EmployeeManagementViewState extends State<EmployeeManagementView> {
+  EmployeeAccountTab _activeTab = EmployeeAccountTab.employees;
+
+  // Filter Data Karyawan
+  final _employeeSearchController = TextEditingController();
+  EmployeeMobileFilter _mobileFilter = EmployeeMobileFilter.all;
+  String _selectedDepartment = '';
+  String _selectedStatus = '';
+  CompensationType? _selectedCompensation;
+
+  // Filter Akun Login
+  final _accountSearchController = TextEditingController();
+  Role? _selectedRole;
+  bool? _selectedAccountActive;
+
+  @override
+  void dispose() {
+    _employeeSearchController.dispose();
+    _accountSearchController.dispose();
+    super.dispose();
+  }
+
+  Set<String> _buildLinkedAccountKeys(List<EmployeeUser> accounts) {
+    final keys = <String>{};
+    for (final acc in accounts) {
+      keys.add(acc.email.toLowerCase());
+      if (acc.nik != null && acc.nik?.isNotEmpty == true) {
+        keys.add(acc.nik!.toLowerCase());
+      }
+    }
+    return keys;
+  }
+
+  EmployeeRecord _toEmployeeRecord(Employee emp, Set<String> linkedKeys) {
+    final hasAccount =
+        linkedKeys.contains(emp.email.toLowerCase()) ||
+        linkedKeys.contains(emp.nik.toLowerCase());
+    return EmployeeRecord(
+      id: emp.id,
+      name: emp.name,
+      email: emp.email,
+      phone: emp.phone,
+      nik: emp.nik,
+      position: emp.position,
+      department: emp.department,
+      joinDate: DateFormatter.dateTimeToString(emp.joinDate, 'dd MMMM yyyy'),
+      compensationType: emp.compensationType,
+      baseSalary: emp.compensationType == CompensationType.performance
+          ? null
+          : emp.baseSalary.toDouble(),
+      isActive: emp.isActive,
+      hasLoginAccount: hasAccount,
+      accountActive: hasAccount && emp.isActive,
+    );
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _openAddEmployee() async {
+    if (widget.onAddEmployee != null) {
+      widget.onAddEmployee!();
+      return;
+    }
+
+    final provider = context.read<EmployeeProvider>();
+    final existingNiks = provider.employees.map((e) => e.nik).toSet();
+    final result = await showEmployeeForm(context, existingNiks: existingNiks);
+    if (!mounted || result == null) return;
+
+    await provider.getEmployees(page: 1);
+    if (!mounted) return;
+
+    if (result.createLoginAccount) {
+      await provider.getUsers(page: 1);
+      if (!mounted) return;
+    }
+    _showMessage('Karyawan ${result.employee.name} berhasil ditambahkan');
+  }
+
+  Future<void> _openEditEmployee(Employee employee) async {
+    if (widget.onEditEmployee != null) {
+      widget.onEditEmployee!(employee);
+      return;
+    }
+
+    final provider = context.read<EmployeeProvider>();
+    final existingNiks = provider.employees.map((e) => e.nik).toSet();
+    final linkedKeys = _buildLinkedAccountKeys(provider.accounts);
+    final result = await showEmployeeForm(
+      context,
+      initialEmployee: _toEmployeeRecord(employee, linkedKeys),
+      existingNiks: existingNiks,
+    );
+    if (!mounted || result == null) return;
+
+    final updated = result.employee;
+    await provider.getEmployees(page: provider.currentPage);
+    if (!mounted) return;
+    _showMessage('Data ${updated.name} berhasil diperbarui');
+  }
+
+  void _handleViewDetail(Employee employee) {
+    if (widget.onViewEmployeeDetail != null) {
+      widget.onViewEmployeeDetail!(employee);
+      return;
+    }
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          ),
+          title: Text(employee.name, style: AppTypography.titleMd),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${employee.position} · ${employee.department}',
+                style: AppTypography.bodyMd.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.gutterSm),
+              Text('NIK: ${employee.nik}', style: AppTypography.monoSm),
+              const SizedBox(height: AppSpacing.gutterXs),
+              Text('Email: ${employee.email}', style: AppTypography.bodyMd),
+              const SizedBox(height: AppSpacing.gutterSm),
+              Wrap(
+                spacing: AppSpacing.gutterSm,
+                runSpacing: AppSpacing.gutterXs,
+                children: [
+                  EmployeePillBadge.activeStatus(isActive: employee.isActive),
+                  EmployeePillBadge.compensation(employee.compensationType),
+                ],
+              ),
+              if (employee.compensationType !=
+                  CompensationType.performance) ...[
+                const SizedBox(height: AppSpacing.gutterSm),
+                Text(
+                  'Gaji Pokok: ${CurrencyFormatter.format(employee.baseSalary.toDouble())}',
+                  style: AppTypography.labelLg,
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            if (widget.canManage)
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  _openEditEmployee(employee);
+                },
+                child: Text(
+                  'Edit',
+                  style: AppTypography.labelLg.copyWith(
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(
+                'Tutup',
+                style: AppTypography.labelLg.copyWith(color: AppColors.primary),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _handleToggleAccountStatus(EmployeeUser account) {
+    if (widget.onToggleUserAccountStatus != null) {
+      widget.onToggleUserAccountStatus!(account);
+      return;
+    }
+
+    context.read<EmployeeProvider>().toggleAccountStatusLocally(account);
+    _showMessage(
+      account.isActive
+          ? 'Akun ${account.email} dinonaktifkan'
+          : 'Akun ${account.email} diaktifkan',
+    );
+  }
+
+  bool _onScrollNotification(
+    ScrollNotification notification, {
+    required bool isMobile,
+  }) {
+    if (!isMobile) return false;
+    if (notification.metrics.pixels >=
+        notification.metrics.maxScrollExtent - 160) {
+      final provider = context.read<EmployeeProvider>();
+      if (_activeTab == EmployeeAccountTab.employees) {
+        provider.loadMoreEmployees();
+      } else {
+        provider.loadMoreUsers();
+      }
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ResponsiveBuilder(
+      mobile: _buildContent(isMobile: true),
+      tablet: _buildContent(isMobile: false),
+      desktop: _buildContent(isMobile: false),
+    );
+  }
+
+  Widget _buildContent({required bool isMobile}) {
+    final horizontalPadding = isMobile
+        ? AppSpacing.gutterLg
+        : AppSpacing.gutterXl;
+    final sectionGap = isMobile ? AppSpacing.gutterLg : AppSpacing.gutterXl;
+
+    final accounts = context.select<EmployeeProvider, List<EmployeeUser>>(
+      (p) => p.accounts,
+    );
+    final linkedAccountKeys = _buildLinkedAccountKeys(accounts);
+
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) =>
+          _onScrollNotification(notification, isMobile: isMobile),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(horizontalPadding),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1200),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildHeader(isMobile: isMobile),
+                SizedBox(
+                  height: isMobile ? AppSpacing.gutterMd : AppSpacing.gutterLg,
+                ),
+                _buildTabSwitcher(isMobile: isMobile),
+                SizedBox(height: sectionGap),
+                if (_activeTab == EmployeeAccountTab.employees)
+                  EmployeeDataTab(
+                    canManage: widget.canManage,
+                    searchController: _employeeSearchController,
+                    mobileFilter: _mobileFilter,
+                    selectedDepartment: _selectedDepartment,
+                    selectedStatus: _selectedStatus,
+                    selectedCompensation: _selectedCompensation,
+                    linkedAccountKeys: linkedAccountKeys,
+                    onSearchChanged: (val) {
+                      context.read<EmployeeProvider>().getEmployees(
+                        keyword: val,
+                        page: 1,
+                      );
+                    },
+                    onMobileFilterChanged: (filter) {
+                      setState(() => _mobileFilter = filter);
+                      final statusFilter = filter == EmployeeMobileFilter.active
+                          ? 'ACTIVE'
+                          : '';
+                      context.read<EmployeeProvider>().getEmployees(
+                        status: statusFilter,
+                        page: 1,
+                      );
+                    },
+                    onDepartmentChanged: (dept) {
+                      setState(() => _selectedDepartment = dept);
+                      context.read<EmployeeProvider>().getEmployees(
+                        department: dept,
+                        page: 1,
+                      );
+                    },
+                    onStatusChanged: (status) {
+                      setState(() => _selectedStatus = status);
+                      context.read<EmployeeProvider>().getEmployees(
+                        status: status,
+                        page: 1,
+                      );
+                    },
+                    onCompensationChanged: (comp) =>
+                        setState(() => _selectedCompensation = comp),
+                    onAddEmployee: _openAddEmployee,
+                    onViewDetail: _handleViewDetail,
+                    onEditEmployee: _openEditEmployee,
+                    onCreateAccount: (emp) {
+                      if (widget.onCreateEmployeeAccount != null) {
+                        widget.onCreateEmployeeAccount!(emp);
+                      } else {
+                        _showMessage('Buat akun login untuk ${emp.name}');
+                      }
+                    },
+                  )
+                else
+                  EmployeeAccountsTab(
+                    canManage: widget.canManage,
+                    searchController: _accountSearchController,
+                    selectedRole: _selectedRole,
+                    selectedAccountActive: _selectedAccountActive,
+                    onSearchChanged: (val) {
+                      context.read<EmployeeProvider>().getUsers(
+                        keyword: val,
+                        page: 1,
+                      );
+                    },
+                    onRoleChanged: (role) {
+                      setState(() => _selectedRole = role);
+                      context.read<EmployeeProvider>().getUsers(
+                        role: role,
+                        clearRole: role == null,
+                        page: 1,
+                      );
+                    },
+                    onAccountStatusChanged: (isActive) {
+                      setState(() => _selectedAccountActive = isActive);
+                      final status = isActive == null
+                          ? null
+                          : (isActive ? 'active' : 'inactive');
+                      context.read<EmployeeProvider>().getUsers(
+                        status: status,
+                        clearStatus: isActive == null,
+                        page: 1,
+                      );
+                    },
+                    onEditAccount: (acc) {
+                      if (widget.onEditUserAccount != null) {
+                        widget.onEditUserAccount!(acc);
+                      } else {
+                        _showMessage('Edit akun ${acc.email}');
+                      }
+                    },
+                    onDeactivateAccount: _handleToggleAccountStatus,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader({required bool isMobile}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: Text(
+            'Karyawan & Akun',
+            overflow: TextOverflow.ellipsis,
+            style: AppTypography.headlineLg,
+          ),
+        ),
+        if (widget.canManage) ...[
+          const SizedBox(width: AppSpacing.gutterSm),
+          SizedBox(
+            height: isMobile ? 44 : 40,
+            child: ElevatedButton.icon(
+              onPressed: _openAddEmployee,
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(
+                'Tambah Karyawan',
+                style: AppTypography.labelLg.copyWith(
+                  color: AppColors.onPrimary,
+                ),
+              ),
+              style: ButtonStyle(
+                backgroundColor: WidgetStateProperty.resolveWith((states) {
+                  if (states.contains(WidgetState.hovered)) {
+                    return AppColors.primaryHover;
+                  }
+                  return AppColors.primary;
+                }),
+                foregroundColor: WidgetStateProperty.all(AppColors.onPrimary),
+                elevation: WidgetStateProperty.all(0),
+                padding: WidgetStateProperty.all(
+                  EdgeInsets.symmetric(
+                    horizontal: isMobile
+                        ? AppSpacing.gutterMd
+                        : AppSpacing.gutterLg,
+                  ),
+                ),
+                shape: WidgetStateProperty.all(
+                  RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      AppSpacing.radiusDefault,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildTabSwitcher({required bool isMobile}) {
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.outlineVariant)),
+      ),
+      child: Row(
+        children: [
+          _buildTabButton(
+            label: 'Data Karyawan',
+            tab: EmployeeAccountTab.employees,
+            isMobile: isMobile,
+          ),
+          const SizedBox(width: AppSpacing.gutterLg),
+          _buildTabButton(
+            label: 'Akun Login',
+            tab: EmployeeAccountTab.users,
+            isMobile: isMobile,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabButton({
+    required String label,
+    required EmployeeAccountTab tab,
+    required bool isMobile,
+  }) {
+    final isSelected = _activeTab == tab;
+    return InkWell(
+      onTap: () => setState(() => _activeTab = tab),
+      child: Container(
+        constraints: BoxConstraints(minHeight: isMobile ? 44 : 36),
+        padding: EdgeInsets.only(bottom: isMobile ? 0 : AppSpacing.gutterMd),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: isSelected ? AppColors.primary : Colors.transparent,
+              width: 2,
+            ),
+          ),
+        ),
+        child: Text(
+          label,
+          style: isSelected
+              ? AppTypography.labelLg.copyWith(color: AppColors.primary)
+              : AppTypography.bodyMd.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+        ),
+      ),
+    );
+  }
+}
