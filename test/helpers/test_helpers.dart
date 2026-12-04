@@ -15,6 +15,9 @@ import 'package:flutter_hris_app/modules/employee/domain/entity/employee_record.
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee_user.dart';
 import 'package:flutter_hris_app/modules/employee/domain/repository/employee_repository.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
+import 'package:flutter_hris_app/modules/shift/domain/entity/shift.dart';
+import 'package:flutter_hris_app/modules/shift/domain/repository/shift_repository.dart';
+import 'package:flutter_hris_app/modules/shift/presentation/provider/shift_provider.dart';
 import 'package:flutter_hris_app/core/config/base_exception.dart';
 import 'package:flutter_hris_app/core/config/base_pagination.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
@@ -456,13 +459,27 @@ class FakeEmployeeRepository implements EmployeeRepository {
   }
 
   @override
-  Future<Either<BaseException, Map<String, dynamic>>> deleteEmployeeById() async {
-    return const Right({'success': true});
+  Future<Either<BaseException, bool>> updateEmployeeById(
+    EmployeeRecord emp,
+  ) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    return const Right(true);
   }
 
   @override
-  Future<Either<BaseException, Map<String, dynamic>>> updateEmployeeById() async {
-    return const Right({'success': true});
+  Future<Either<BaseException, bool>> deactivateEmployeeById(
+    Employee emp,
+  ) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    return const Right(true);
+  }
+
+  @override
+  Future<Either<BaseException, bool>> deactivateUserById(
+    EmployeeUser emp,
+  ) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    return const Right(true);
   }
 
   @override
@@ -538,6 +555,119 @@ class FakeEmployeeRepository implements EmployeeRepository {
   }
 }
 
+/// Fake Shift Repository untuk pengujian module shift & provider.
+class FakeShiftRepository implements ShiftRepository {
+  final List<Shift> shifts;
+  bool shouldFail = false;
+  bool throwOnMutate = false;
+  String failMessage = 'Gagal memproses data shift';
+  int getShiftsCallCount = 0;
+  int createShiftCallCount = 0;
+  int updateShiftCallCount = 0;
+  String? lastKeyword;
+  String? lastStatus;
+  int? lastLimit;
+  int? lastOffset;
+
+  FakeShiftRepository({List<Shift>? initialShifts})
+    : shifts = List<Shift>.from(initialShifts ?? defaultShifts);
+
+  static final List<Shift> defaultShifts = [
+    const Shift(
+      id: 'shift-pagi',
+      name: 'Shift Pagi',
+      startTime: TimeOfDay(hour: 8, minute: 0),
+      endTime: TimeOfDay(hour: 16, minute: 0),
+      breakMinutes: 60,
+      lateToleranceMinutes: 15,
+      isActive: true,
+    ),
+    const Shift(
+      id: 'shift-malam',
+      name: 'Shift Malam',
+      startTime: TimeOfDay(hour: 22, minute: 0),
+      endTime: TimeOfDay(hour: 6, minute: 0),
+      breakMinutes: 60,
+      lateToleranceMinutes: 15,
+      isActive: true,
+    ),
+    const Shift(
+      id: 'shift-lembur',
+      name: 'Shift Lembur Sabtu',
+      startTime: TimeOfDay(hour: 9, minute: 0),
+      endTime: TimeOfDay(hour: 14, minute: 0),
+      breakMinutes: 30,
+      lateToleranceMinutes: 10,
+      isActive: false,
+    ),
+  ];
+
+  @override
+  Future<Either<BaseException, BasePagination<Shift>>> getShifts({
+    required String keyword,
+    required String status,
+    required int limit,
+    required int offset,
+  }) async {
+    getShiftsCallCount++;
+    lastKeyword = keyword;
+    lastStatus = status;
+    lastLimit = limit;
+    lastOffset = offset;
+
+    if (shouldFail) return Left(NetworkException(failMessage));
+
+    final query = keyword.trim().toLowerCase();
+    final normalizedStatus = status.trim().toLowerCase();
+    final filtered = shifts.where((shift) {
+      if (query.isNotEmpty && !shift.name.toLowerCase().contains(query)) {
+        return false;
+      }
+      if (normalizedStatus == 'active' || normalizedStatus == 'aktif') {
+        return shift.isActive;
+      }
+      if (normalizedStatus == 'inactive' || normalizedStatus == 'nonaktif') {
+        return !shift.isActive;
+      }
+      return true;
+    }).toList();
+
+    final paged = filtered.skip(offset).take(limit).toList();
+    return Right(
+      BasePagination(
+        data: paged,
+        total: filtered.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
+  }
+
+  @override
+  Future<Either<BaseException, Shift>> createShift(Shift dto) async {
+    createShiftCallCount++;
+    if (throwOnMutate) throw Exception('Unexpected create error');
+    if (shouldFail) return Left(NetworkException(failMessage));
+
+    final created = dto.copyWith(id: 'shift-${shifts.length + 1}');
+    shifts.add(created);
+    return Right(created);
+  }
+
+  @override
+  Future<Either<BaseException, Shift>> updateShiftById(Shift sh) async {
+    updateShiftCallCount++;
+    if (throwOnMutate) throw Exception('Unexpected update error');
+    if (shouldFail) return Left(NetworkException(failMessage));
+
+    final idx = shifts.indexWhere((item) => item.id == sh.id);
+    if (idx >= 0) {
+      shifts[idx] = sh;
+    }
+    return Right(sh);
+  }
+}
+
 // =============================================================================
 // TEST APP WRAPPER BUILDER
 // =============================================================================
@@ -546,6 +676,7 @@ Widget createTestApp({
   required Widget child,
   AuthProvider? authProvider,
   EmployeeProvider? employeeProvider,
+  ShiftProvider? shiftProvider,
   Map<String, WidgetBuilder>? routes,
   Size screenSize = const Size(390, 844),
 }) {
@@ -562,6 +693,12 @@ Widget createTestApp({
       else
         ChangeNotifierProvider(
           create: (_) => EmployeeProvider(repository: FakeEmployeeRepository()),
+        ),
+      if (shiftProvider != null)
+        ChangeNotifierProvider<ShiftProvider>.value(value: shiftProvider)
+      else
+        ChangeNotifierProvider(
+          create: (_) => ShiftProvider(repository: FakeShiftRepository()),
         ),
     ],
     child: MaterialApp(

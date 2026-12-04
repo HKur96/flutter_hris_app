@@ -12,6 +12,8 @@ import 'package:flutter_hris_app/modules/employee/data/repository/employee_repos
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
 import 'package:flutter_hris_app/modules/onboarding/presentation/screen/onboarding_screen.dart';
 import 'package:flutter_hris_app/modules/onboarding/presentation/screen/owner_setup_screen.dart';
+import 'package:flutter_hris_app/modules/shift/data/repository/shift_repository_impl.dart';
+import 'package:flutter_hris_app/modules/shift/presentation/provider/shift_provider.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:requests_inspector/requests_inspector.dart';
@@ -45,6 +47,9 @@ class MyApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (_) => EmployeeProvider(repository: EmployeeRepositoryImpl()),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => ShiftProvider(repository: ShiftRepositoryImpl()),
         ),
       ],
       child: MaterialApp(

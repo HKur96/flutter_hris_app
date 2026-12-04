@@ -67,7 +67,7 @@ void main() {
         expect(bottomNav.items.length, 5);
         expect(
           bottomNav.items.map((item) => item.label).toList(),
-          ['Beranda', 'Karyawan', 'Presensi', 'Approval', 'Lainnya'],
+          ['Beranda', 'Karyawan', 'Shift & Presensi', 'Approval', 'Lainnya'],
         );
 
         // Berpindah ke tab Karyawan

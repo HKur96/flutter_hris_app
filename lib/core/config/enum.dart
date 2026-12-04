@@ -83,7 +83,7 @@ enum IndustryType {
 enum MainNav {
   beranda,
   karyawan,
-  presensi,
+  shiftPresensi,
   borongan,
   approval,
   payroll,
@@ -92,7 +92,7 @@ enum MainNav {
   String get display => switch (this) {
     MainNav.beranda => 'Beranda',
     MainNav.karyawan => 'Karyawan',
-    MainNav.presensi => 'Presensi',
+    MainNav.shiftPresensi => 'Shift & Presensi',
     MainNav.borongan => 'Borongan',
     MainNav.approval => 'Approval',
     MainNav.payroll => 'Payroll',
@@ -102,7 +102,7 @@ enum MainNav {
   IconData get icon => switch (this) {
     MainNav.beranda => Icons.home_outlined,
     MainNav.karyawan => Icons.group_outlined,
-    MainNav.presensi => Icons.schedule_outlined,
+    MainNav.shiftPresensi => Icons.date_range_outlined,
     MainNav.borongan => Icons.inventory_2_outlined,
     MainNav.approval => Icons.task_alt_outlined,
     MainNav.payroll => Icons.payments_outlined,

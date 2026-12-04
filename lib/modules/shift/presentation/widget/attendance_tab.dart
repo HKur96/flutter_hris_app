@@ -1,0 +1,859 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/core/components/app_dropdown.dart';
+import 'package:flutter_hris_app/core/components/app_text_field.dart';
+import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
+import 'package:flutter_hris_app/core/theme/app_theme.dart';
+import 'package:flutter_hris_app/modules/shift/domain/entity/attendance_record.dart';
+import 'package:flutter_hris_app/modules/shift/domain/entity/shift_assignment.dart';
+import 'package:flutter_hris_app/modules/shift/domain/entity/shift_enums.dart';
+import 'package:flutter_hris_app/modules/shift/presentation/widget/shift_shared_widgets.dart';
+
+/// Tab "Data Presensi" hasil konversi `shift_presensi_data_presensi_mobile` dan `_web`.
+/// Seluruh reaktivitas state dikelola dengan [ValueNotifier] tanpa `setState`.
+class AttendanceTab extends StatelessWidget {
+  final bool canManage;
+  final ValueNotifier<List<AttendanceRecord>> recordsNotifier;
+  final ValueNotifier<bool> isShiftNotifier;
+  final ValueNotifier<bool> simulateEmptyNotifier;
+  final ValueNotifier<DateTime> mobileDateNotifier;
+  final ValueNotifier<DateTime> startDateNotifier;
+  final ValueNotifier<DateTime> endDateNotifier;
+  final ValueNotifier<String> selectedEmployeeIdNotifier;
+  final ValueNotifier<AttendanceStatus?> selectedStatusNotifier;
+  final VoidCallback onAddManual;
+  final ValueChanged<AttendanceRecord> onCorrectRecord;
+
+  const AttendanceTab({
+    super.key,
+    required this.canManage,
+    required this.recordsNotifier,
+    required this.isShiftNotifier,
+    required this.simulateEmptyNotifier,
+    required this.mobileDateNotifier,
+    required this.startDateNotifier,
+    required this.endDateNotifier,
+    required this.selectedEmployeeIdNotifier,
+    required this.selectedStatusNotifier,
+    required this.onAddManual,
+    required this.onCorrectRecord,
+  });
+
+  List<AttendanceRecord> _filterRecords({required bool isMobile}) {
+    if (simulateEmptyNotifier.value) return const [];
+
+    final employeeFilter = selectedEmployeeIdNotifier.value;
+    final statusFilter = selectedStatusNotifier.value;
+    final mobileDate = ShiftDateHelper.dateOnly(mobileDateNotifier.value);
+    final rangeStart = ShiftDateHelper.dateOnly(startDateNotifier.value);
+    final rangeEnd = ShiftDateHelper.dateOnly(endDateNotifier.value);
+
+    return recordsNotifier.value.where((rec) {
+      final recDate = ShiftDateHelper.dateOnly(rec.date);
+      if (isMobile) {
+        if (!ShiftDateHelper.isSameDay(recDate, mobileDate)) return false;
+      } else {
+        if (recDate.isBefore(rangeStart) || recDate.isAfter(rangeEnd)) {
+          return false;
+        }
+        if (employeeFilter.isNotEmpty && rec.employeeId != employeeFilter) {
+          return false;
+        }
+      }
+      if (statusFilter != null && rec.status != statusFilter) return false;
+      return true;
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ResponsiveBuilder(
+      mobile: _buildMobileView(),
+      tablet: _buildWebView(isDesktop: false),
+      desktop: _buildWebView(isDesktop: true),
+    );
+  }
+
+  Widget _buildMobileView() {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        recordsNotifier,
+        isShiftNotifier,
+        simulateEmptyNotifier,
+        mobileDateNotifier,
+        selectedStatusNotifier,
+      ]),
+      builder: (context, _) {
+        final isShift = isShiftNotifier.value;
+        final visible = _filterRecords(isMobile: true);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!isShift) ...[
+              _buildRegularModeBanner(),
+              const SizedBox(height: AppSpacing.gutterMd),
+            ],
+            Row(
+              children: [
+                Expanded(
+                  child: ShiftDatePickerField(
+                    date: mobileDateNotifier.value,
+                    height: 44,
+                    semanticsLabel: 'Tanggal',
+                    onDateSelected: (picked) =>
+                        mobileDateNotifier.value = picked,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.gutterSm),
+                Expanded(
+                  child: ShiftFilterDropdown<AttendanceStatus?>(
+                    value: selectedStatusNotifier.value,
+                    height: 44,
+                    items: _statusMenuItems(),
+                    onChanged: (val) => selectedStatusNotifier.value = val,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.gutterLg),
+            if (visible.isEmpty)
+              ShiftEmptyStateCard(
+                message: 'Belum ada catatan presensi pada tanggal/filter ini.',
+                actionLabel: canManage ? 'Catat Presensi Manual' : null,
+                onAction: canManage ? onAddManual : null,
+              )
+            else
+              ...visible.map(
+                (record) => Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.gutterMd),
+                  child: _buildMobileCard(record, isShift: isShift),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildMobileCard(AttendanceRecord record, {required bool isShift}) {
+    final scheduleLabel = isShift ? record.shiftName : 'Jam Reguler';
+    final metaParts = [
+      ShiftDateHelper.formatShortDate(record.date),
+      scheduleLabel,
+      if (record.source != null && record.source!.isNotEmpty) record.source!,
+    ];
+
+    final hasTimes = record.clockIn != null && record.clockIn!.isNotEmpty;
+    final bottomSummary = hasTimes
+        ? 'Masuk ${record.clockIn} · Pulang ${record.clockOut ?? '—'}'
+              '${record.durationLabel != null ? ' · ${record.durationLabel}' : ''}'
+        : 'Belum ada catatan masuk';
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.gutterLg),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(record.employeeName, style: AppTypography.titleMd),
+                    const SizedBox(height: 2),
+                    Text(
+                      metaParts.join(' · '),
+                      style: AppTypography.labelSm.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.gutterSm),
+              ShiftPillBadge.attendanceStatus(record.status),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.gutterSm),
+          Container(
+            padding: const EdgeInsets.only(top: AppSpacing.gutterSm),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.outlineVariant)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    bottomSummary,
+                    style: AppTypography.labelSm.copyWith(
+                      color: hasTimes
+                          ? AppColors.onSurface
+                          : AppColors.onSurfaceVariant,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                if (canManage) ...[
+                  const SizedBox(width: AppSpacing.gutterSm),
+                  TextButton(
+                    onPressed: () => onCorrectRecord(record),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 36),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gutterXs,
+                      ),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text(
+                      'Koreksi',
+                      style: AppTypography.labelSm.copyWith(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWebView({required bool isDesktop}) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        recordsNotifier,
+        isShiftNotifier,
+        simulateEmptyNotifier,
+        startDateNotifier,
+        endDateNotifier,
+        selectedEmployeeIdNotifier,
+        selectedStatusNotifier,
+      ]),
+      builder: (context, _) {
+        final isShift = isShiftNotifier.value;
+        final visible = _filterRecords(isMobile: false);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!isShift) ...[
+              _buildRegularModeBanner(),
+              const SizedBox(height: AppSpacing.gutterLg),
+            ],
+            _buildWebFilterBar(isDesktop: isDesktop),
+            const SizedBox(height: AppSpacing.gutterLg),
+            if (visible.isEmpty)
+              ShiftEmptyStateCard(
+                message: 'Belum ada catatan presensi pada tanggal/filter ini.',
+                actionLabel: canManage ? 'Catat Presensi Manual' : null,
+                onAction: canManage ? onAddManual : null,
+              )
+            else
+              ShiftDataTableCard(
+                columns: [
+                  DataColumn(
+                    label: Text('Karyawan', style: AppTypography.labelSm),
+                  ),
+                  DataColumn(
+                    label: Text('Tanggal', style: AppTypography.labelSm),
+                  ),
+                  DataColumn(
+                    label: Text('Jadwal / Shift', style: AppTypography.labelSm),
+                  ),
+                  DataColumn(
+                    label: Text('Masuk', style: AppTypography.labelSm),
+                  ),
+                  DataColumn(
+                    label: Text('Pulang', style: AppTypography.labelSm),
+                  ),
+                  DataColumn(
+                    label: Text('Durasi', style: AppTypography.labelSm),
+                  ),
+                  DataColumn(
+                    label: Text('Status', style: AppTypography.labelSm),
+                  ),
+                  if (canManage)
+                    DataColumn(
+                      numeric: true,
+                      label: Text('Aksi', style: AppTypography.labelSm),
+                    ),
+                ],
+                rows: visible
+                    .map((record) => _buildWebRow(record, isShift: isShift))
+                    .toList(),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildRegularModeBanner() {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.gutterLg,
+        vertical: AppSpacing.gutterMd,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.statusInfoBg,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.statusInfoBorder),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_outline, size: 18, color: AppColors.statusInfo),
+          const SizedBox(width: AppSpacing.gutterSm),
+          Expanded(
+            child: Text(
+              'Mode Jam Reguler: 08:30 – 17:30 · Istirahat 45 menit (Fitur shift dinonaktifkan)',
+              style: AppTypography.bodyMd.copyWith(
+                color: AppColors.statusInfo,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWebFilterBar({required bool isDesktop}) {
+    final dateRangeRow = Row(
+      children: [
+        Expanded(
+          child: ShiftDatePickerField(
+            date: startDateNotifier.value,
+            semanticsLabel: 'Tanggal mulai',
+            onDateSelected: (picked) => startDateNotifier.value = picked,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutterSm),
+          child: Text(
+            '–',
+            style: AppTypography.bodyMd.copyWith(
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Expanded(
+          child: ShiftDatePickerField(
+            date: endDateNotifier.value,
+            semanticsLabel: 'Tanggal akhir',
+            onDateSelected: (picked) => endDateNotifier.value = picked,
+          ),
+        ),
+      ],
+    );
+
+    final employeeDropdown = ShiftFilterDropdown<String>(
+      value: selectedEmployeeIdNotifier.value,
+      items: [
+        DropdownMenuItem(
+          value: '',
+          child: Text(
+            'Karyawan: Semua (${ShiftAssignmentSampleData.employees.length})',
+          ),
+        ),
+        ...ShiftAssignmentSampleData.employees.map(
+          (emp) =>
+              DropdownMenuItem(value: emp.id, child: Text(emp.displayWithNik)),
+        ),
+      ],
+      onChanged: (val) => selectedEmployeeIdNotifier.value = val ?? '',
+    );
+
+    final statusDropdown = ShiftFilterDropdown<AttendanceStatus?>(
+      value: selectedStatusNotifier.value,
+      items: _statusMenuItems(),
+      onChanged: (val) => selectedStatusNotifier.value = val,
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.gutterMd),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: isDesktop
+          ? Row(
+              children: [
+                Expanded(flex: 4, child: dateRangeRow),
+                const SizedBox(width: AppSpacing.gutterMd),
+                Expanded(flex: 5, child: employeeDropdown),
+                const SizedBox(width: AppSpacing.gutterMd),
+                Expanded(flex: 3, child: statusDropdown),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                dateRangeRow,
+                const SizedBox(height: AppSpacing.gutterMd),
+                Row(
+                  children: [
+                    Expanded(flex: 5, child: employeeDropdown),
+                    const SizedBox(width: AppSpacing.gutterMd),
+                    Expanded(flex: 3, child: statusDropdown),
+                  ],
+                ),
+              ],
+            ),
+    );
+  }
+
+  DataRow _buildWebRow(AttendanceRecord record, {required bool isShift}) {
+    final shiftLabel = isShift ? record.shiftName : 'Jam Reguler';
+    final shiftHours = isShift ? record.shiftHours : '08:30 – 17:30';
+    final tabularStyle = AppTypography.bodyMd.copyWith(
+      color: AppColors.onSurface,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final dashStyle = AppTypography.bodyMd.copyWith(
+      color: AppColors.onSurfaceVariant,
+    );
+
+    return DataRow(
+      cells: [
+        DataCell(
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(record.employeeName, style: AppTypography.labelLg),
+              Text(record.employeeNik, style: AppTypography.monoSm),
+            ],
+          ),
+        ),
+        DataCell(
+          Text(
+            ShiftDateHelper.formatShortDate(record.date),
+            style: tabularStyle,
+          ),
+        ),
+        DataCell(
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(shiftLabel, style: AppTypography.labelLg),
+              Text(
+                shiftHours,
+                style: AppTypography.labelSm.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
+        DataCell(
+          record.clockIn == null
+              ? Text('—', style: dashStyle)
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(record.clockIn!, style: tabularStyle),
+                    if (record.source == 'GPS') ...[
+                      const SizedBox(width: AppSpacing.gutterXs),
+                      const ShiftPillBadge(
+                        label: 'GPS',
+                        tone: ShiftPillTone.neutral,
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+        DataCell(
+          Text(
+            record.clockOut ?? '—',
+            style: record.clockOut != null ? tabularStyle : dashStyle,
+          ),
+        ),
+        DataCell(
+          Text(
+            record.durationLabel ?? '—',
+            style: record.durationLabel != null ? tabularStyle : dashStyle,
+          ),
+        ),
+        DataCell(ShiftPillBadge.attendanceStatus(record.status)),
+        if (canManage)
+          DataCell(
+            TextButton(
+              onPressed: () => onCorrectRecord(record),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 32),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.gutterSm,
+                ),
+              ),
+              child: Text(
+                'Koreksi',
+                style: AppTypography.labelSm.copyWith(color: AppColors.primary),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  List<DropdownMenuItem<AttendanceStatus?>> _statusMenuItems() {
+    return [
+      const DropdownMenuItem(value: null, child: Text('Status: Semua')),
+      ...AttendanceStatus.values.map(
+        (status) => DropdownMenuItem(value: status, child: Text(status.label)),
+      ),
+    ];
+  }
+}
+
+/// Membuka dialog Catat Presensi Manual / Koreksi Presensi berbasis [ValueNotifier] tanpa `setState`.
+Future<AttendanceRecord?> showAttendanceFormModal(
+  BuildContext context, {
+  AttendanceRecord? initialRecord,
+  required bool isShift,
+}) {
+  return showDialog<AttendanceRecord?>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) =>
+        _AttendanceFormDialog(initialRecord: initialRecord, isShift: isShift),
+  );
+}
+
+class _AttendanceFormDialog extends StatefulWidget {
+  final AttendanceRecord? initialRecord;
+  final bool isShift;
+
+  const _AttendanceFormDialog({this.initialRecord, required this.isShift});
+
+  @override
+  State<_AttendanceFormDialog> createState() => _AttendanceFormDialogState();
+}
+
+class _AttendanceFormDialogState extends State<_AttendanceFormDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final ValueNotifier<String> _employeeIdNotifier;
+  late final ValueNotifier<DateTime> _dateNotifier;
+  late final ValueNotifier<AttendanceStatus> _statusNotifier;
+  late final TextEditingController _clockInController;
+  late final TextEditingController _clockOutController;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialRecord;
+    _employeeIdNotifier = ValueNotifier(
+      initial?.employeeId ?? ShiftAssignmentSampleData.employees.first.id,
+    );
+    _dateNotifier = ValueNotifier(initial?.date ?? DateTime(2026, 12, 3));
+    _statusNotifier = ValueNotifier(
+      initial?.status ?? AttendanceStatus.present,
+    );
+    _clockInController = TextEditingController(
+      text: initial?.clockIn ?? '08:00',
+    );
+    _clockOutController = TextEditingController(
+      text: initial?.clockOut ?? '16:00',
+    );
+  }
+
+  @override
+  void dispose() {
+    _employeeIdNotifier.dispose();
+    _dateNotifier.dispose();
+    _statusNotifier.dispose();
+    _clockInController.dispose();
+    _clockOutController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final emp = ShiftAssignmentSampleData.employees.firstWhere(
+      (e) => e.id == _employeeIdNotifier.value,
+    );
+    final status = _statusNotifier.value;
+    final needsClock =
+        status == AttendanceStatus.present || status == AttendanceStatus.late;
+
+    final clockIn = needsClock ? _clockInController.text.trim() : null;
+    final clockOut = needsClock ? _clockOutController.text.trim() : null;
+    final duration = (clockIn != null && clockOut != null)
+        ? _computeDurationLabel(clockIn, clockOut)
+        : null;
+
+    final existing = widget.initialRecord;
+    final record = AttendanceRecord(
+      id: existing?.id ?? 'att-${DateTime.now().microsecondsSinceEpoch}',
+      employeeId: emp.id,
+      employeeName: emp.name,
+      employeeNik: emp.nik,
+      date: _dateNotifier.value,
+      shiftName:
+          existing?.shiftName ??
+          (widget.isShift ? 'Shift Pagi' : 'Jam Reguler'),
+      shiftHours:
+          existing?.shiftHours ??
+          (widget.isShift ? '08:00 – 16:00' : '08:30 – 17:30'),
+      clockIn: clockIn,
+      clockOut: clockOut,
+      durationLabel: duration,
+      source: existing?.source ?? 'Manual',
+      status: status,
+    );
+
+    Navigator.of(context).pop(record);
+  }
+
+  String _computeDurationLabel(String inTime, String outTime) {
+    final inParts = inTime.split(':');
+    final outParts = outTime.split(':');
+    if (inParts.length != 2 || outParts.length != 2) return '8j 0m';
+    final inMin =
+        (int.tryParse(inParts[0]) ?? 8) * 60 + (int.tryParse(inParts[1]) ?? 0);
+    var outMin =
+        (int.tryParse(outParts[0]) ?? 16) * 60 +
+        (int.tryParse(outParts[1]) ?? 0);
+    if (outMin < inMin) outMin += 24 * 60;
+    final diff = outMin - inMin;
+    return '${diff ~/ 60}j ${diff % 60}m';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isEdit = widget.initialRecord != null;
+
+    return Dialog(
+      backgroundColor: AppColors.surface,
+      insetPadding: const EdgeInsets.all(AppSpacing.gutterLg),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        side: const BorderSide(color: AppColors.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gutterXl,
+                vertical: AppSpacing.gutterLg,
+              ),
+              decoration: const BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: AppColors.outlineVariant),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      isEdit ? 'Koreksi Presensi' : 'Catat Presensi Manual',
+                      style: AppTypography.titleMd.copyWith(
+                        fontSize: 20,
+                        height: 28 / 20,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 20),
+                    tooltip: 'Tutup',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSpacing.gutterXl),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ValueListenableBuilder<String>(
+                        valueListenable: _employeeIdNotifier,
+                        builder: (_, empId, _) => AppDropdown<String>(
+                          label: 'Karyawan',
+                          value: empId,
+                          enabled: !isEdit,
+                          items: ShiftAssignmentSampleData.employees
+                              .map(
+                                (emp) => DropdownMenuItem(
+                                  value: emp.id,
+                                  child: Text(emp.displayWithNik),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (val) {
+                            if (val != null) _employeeIdNotifier.value = val;
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.gutterMd),
+                      Text('Tanggal', style: AppTypography.labelLg),
+                      const SizedBox(height: 6),
+                      ValueListenableBuilder<DateTime>(
+                        valueListenable: _dateNotifier,
+                        builder: (_, date, _) => ShiftDatePickerField(
+                          date: date,
+                          onDateSelected: (picked) =>
+                              _dateNotifier.value = picked,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.gutterMd),
+                      ValueListenableBuilder<AttendanceStatus>(
+                        valueListenable: _statusNotifier,
+                        builder: (_, status, _) =>
+                            AppDropdown<AttendanceStatus>(
+                              label: 'Status Presensi',
+                              value: status,
+                              items: AttendanceStatus.values
+                                  .map(
+                                    (s) => DropdownMenuItem(
+                                      value: s,
+                                      child: Text(s.label),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (val) {
+                                if (val != null) _statusNotifier.value = val;
+                              },
+                            ),
+                      ),
+                      ValueListenableBuilder<AttendanceStatus>(
+                        valueListenable: _statusNotifier,
+                        builder: (_, status, _) {
+                          final showTimes =
+                              status == AttendanceStatus.present ||
+                              status == AttendanceStatus.late;
+                          if (!showTimes) return const SizedBox.shrink();
+                          return Padding(
+                            padding: const EdgeInsets.only(
+                              top: AppSpacing.gutterMd,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: AppTextField(
+                                    label: 'Jam Masuk',
+                                    hintText: '08:00',
+                                    controller: _clockInController,
+                                    isRequired: true,
+                                    validator: _validateTime,
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.gutterMd),
+                                Expanded(
+                                  child: AppTextField(
+                                    label: 'Jam Pulang',
+                                    hintText: '16:00',
+                                    controller: _clockOutController,
+                                    isRequired: true,
+                                    validator: _validateTime,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gutterXl,
+                vertical: AppSpacing.gutterMd,
+              ),
+              decoration: const BoxDecoration(
+                color: AppColors.surfaceContainerLow,
+                border: Border(
+                  top: BorderSide(color: AppColors.outlineVariant),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      backgroundColor: AppColors.surface,
+                      side: const BorderSide(color: AppColors.outlineVariant),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gutterLg,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusDefault,
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      'Batal',
+                      style: AppTypography.labelLg.copyWith(
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.gutterSm),
+                  ElevatedButton(
+                    onPressed: _submit,
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      elevation: 0,
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.onPrimary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gutterLg,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusDefault,
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      'Simpan Presensi',
+                      style: AppTypography.labelLg.copyWith(
+                        color: AppColors.onPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String? _validateTime(String? val) {
+    final trimmed = (val ?? '').trim();
+    if (!RegExp(r'^([01]\d|2[0-3]):[0-5]\d$').hasMatch(trimmed)) {
+      return 'Format HH:mm';
+    }
+    return null;
+  }
+}

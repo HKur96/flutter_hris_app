@@ -1,0 +1,228 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Master Shift — Sixbox HRIS Mobile</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15803D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-container': '#F0FDF4',
+        'on-primary-container': '#166534',
+        'accent': '#15803D',
+        'on-accent': '#FFFFFF',
+        'accent-container': '#F0FDF4',
+        'on-accent-container': '#166534',
+        'surface': '#FFFFFF',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'on-surface': '#0F172A',
+        'on-surface-variant': '#64748B',
+        'outline': '#94A3B8',
+        'outline-focus': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#B91C1C',
+        'error-border': '#FECACA',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#B45309',
+        'warning-border': '#FDE68A',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#F0FDF4',
+        'on-success-container': '#166534',
+        'success-border': '#BBF7D0',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#F0F9FF',
+        'on-info-container': '#0369A1',
+        'info-border': '#BAE6FD',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'card-pad': '40px',
+        'page-margin': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.015em', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.005em', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-container-low text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Mobile Top Header -->
+    <header class="sticky top-0 z-20 bg-surface border-b border-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <div class="flex flex-col">
+        <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Sixbox Tailor Studio</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Konveksi &amp; Garment</span>
+      </div>
+      
+    </header>
+
+    <main class="flex-1 px-gutter-lg py-gutter-lg flex flex-col gap-gutter-lg">
+
+      <section class="flex items-center justify-between gap-gutter-sm">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Shift &amp; Presensi</h1>
+        <button type="button" class="min-h-[44px] px-gutter-md rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-lg flex items-center gap-gutter-xs shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span>Buat Shift</span>
+        </button>
+      </section>
+
+      <!-- Sub-Tabs -->
+      <div role="tablist" aria-label="Sub-menu presensi" class="flex items-center gap-gutter-lg border-b border-outline-variant overflow-x-auto">
+        <a href="#presensi" class="shrink-0 min-h-[44px] flex items-center border-b-2 border-transparent font-body text-body-md text-on-surface-variant">Data Presensi</a>
+        <a href="#roster" class="shrink-0 min-h-[44px] flex items-center border-b-2 border-transparent font-body text-body-md text-on-surface-variant">Penugasan Shift</a>
+        <a href="#master" aria-current="page" class="shrink-0 min-h-[44px] flex items-center border-b-2 border-primary font-label text-label-lg text-primary">Master Shift</a>
+      </div>
+
+      <!-- Shift Card List -->
+      <section class="flex flex-col gap-gutter-md">
+        <!-- Shift Pagi -->
+        <article class="bg-surface border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-sm">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-0.5">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Shift Pagi</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">08:00 – 16:00 · Jam Bersih 7.0 jam</span>
+            </div>
+            <span data-design-text-token="label-sm" class="shrink-0 px-gutter-sm py-0.5 rounded bg-success-container border border-success-border font-label text-label-sm text-success">Aktif</span>
+          </div>
+          <div class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">Istirahat 60 mnt · Telat 15 mnt</span>
+            <div class="flex items-center gap-gutter-md shrink-0">
+              <button type="button" data-design-text-token="label-sm" class="min-h-[36px] font-label text-label-sm text-primary">Edit</button>
+              <button type="button" data-design-text-token="label-sm" class="min-h-[36px] font-label text-label-sm text-error">Nonaktifkan</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Shift Malam (Overnight) -->
+        <article class="bg-surface border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-sm">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-0.5">
+              <div class="flex items-center gap-gutter-xs">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Shift Malam</span>
+                <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded bg-warning-container border border-warning-border font-label text-label-sm text-warning">Lintas Hari</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">22:00 – 06:00 · Jam Bersih 7.0 jam</span>
+            </div>
+            <span data-design-text-token="label-sm" class="shrink-0 px-gutter-sm py-0.5 rounded bg-success-container border border-success-border font-label text-label-sm text-success">Aktif</span>
+          </div>
+          <div class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">Istirahat 60 mnt · Telat 15 mnt</span>
+            <div class="flex items-center gap-gutter-md shrink-0">
+              <button type="button" data-design-text-token="label-sm" class="min-h-[36px] font-label text-label-sm text-primary">Edit</button>
+              <button type="button" data-design-text-token="label-sm" class="min-h-[36px] font-label text-label-sm text-error">Nonaktifkan</button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Shift Nonaktif -->
+        <article class="bg-surface border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-sm">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-0.5">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface-variant">Shift Lembur Sabtu</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">09:00 – 14:00 · Jam Bersih 4.5 jam</span>
+            </div>
+            <span data-design-text-token="label-sm" class="shrink-0 px-gutter-sm py-0.5 rounded bg-error-container border border-error-border font-label text-label-sm text-error">Nonaktif</span>
+          </div>
+          <div class="pt-gutter-sm border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">Istirahat 30 mnt · Telat 10 mnt</span>
+            <div class="flex items-center gap-gutter-md shrink-0">
+              <button type="button" data-design-text-token="label-sm" class="min-h-[36px] font-label text-label-sm text-primary">Edit</button>
+              <button type="button" data-design-text-token="label-sm" class="min-h-[36px] font-label text-label-sm text-primary">Aktifkan</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav aria-label="Navigasi bawah" class="sticky bottom-0 z-20 bg-surface border-t border-outline-variant px-gutter-sm py-gutter-xs pb-[max(8px,env(safe-area-inset-bottom))] grid grid-cols-5">
+      <a href="#beranda" class="min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]">home</span>
+        <span class="font-label text-label-sm">Beranda</span>
+      </a>
+      <a href="#karyawan" class="min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]">group</span>
+        <span class="font-label text-label-sm">Karyawan</span>
+      </a>
+      <a href="#approval" class="min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]">task_alt</span>
+        <span class="font-label text-label-sm">Approval</span>
+      </a>
+      <a href="#payroll" class="min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]">payments</span>
+        <span class="font-label text-label-sm">Payroll</span>
+      </a>
+      <a href="#lainnya" class="min-h-[48px] flex flex-col items-center justify-center gap-0.5 text-primary">
+        <span class="material-symbols-outlined text-[20px]">menu</span>
+        <span class="font-label text-label-sm">Lainnya</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>
