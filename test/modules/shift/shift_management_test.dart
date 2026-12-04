@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
 import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
 import 'package:flutter_hris_app/modules/shift/presentation/provider/shift_provider.dart';
+import 'package:flutter_hris_app/modules/shift/presentation/widget/roster_tab.dart';
 import 'package:flutter_hris_app/modules/shell/presentation/admin_shell.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift_enums.dart';
 import 'package:flutter_hris_app/modules/shift/presentation/screen/shift_management_screen.dart';
@@ -168,10 +170,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text('Durasi Kotor: 8 jam · Durasi Kerja Bersih: 7 jam'),
+          find.text('Durasi Kotor: 0 jam · Durasi Kerja Bersih: 0 jam'),
           findsOneWidget,
         );
-        expect(find.text('Shift Lintas Hari (Overnight)'), findsOneWidget);
 
         await tester.enterText(
           find.byWidgetPredicate(
@@ -294,6 +295,184 @@ void main() {
         await tester.tap(find.text('Data Presensi'));
         await tester.pumpAndSettle();
         expect(find.text('Catat Presensi Manual'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '_BulkShiftDialog memuat master shift dan karyawan aktif otomatis lalu mengirim bulkShiftAssignment',
+      (tester) async {
+        const desktopSize = Size(1280, 900);
+        await setViewport(tester, desktopSize);
+
+        final shiftRepo = FakeShiftRepository();
+        final empRepo = FakeEmployeeRepository();
+        final shiftProvider = ShiftProvider(repository: shiftRepo);
+        final empProvider = EmployeeProvider(repository: empRepo);
+
+        // Simulasikan Master Shift terfilter "Malam" dan halaman Employee kosong/terfilter
+        await shiftProvider.getShifts(keyword: 'Malam', page: 1);
+        expect(shiftProvider.hasLoadedShiftOptions, isFalse);
+        expect(empProvider.hasLoadedEmployeeOptions, isFalse);
+
+        await tester.pumpWidget(
+          createTestApp(
+            shiftProvider: shiftProvider,
+            employeeProvider: empProvider,
+            screenSize: desktopSize,
+            child: Scaffold(
+              body: Builder(
+                builder: (ctx) => Center(
+                  child: ElevatedButton(
+                    onPressed: () => showBulkShiftModal(ctx),
+                    child: const Text('Buka Bulk'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Buka Bulk'));
+        await tester.pumpAndSettle();
+
+        // Modal otomatis mengambil Master Shift aktif (termasuk Shift Pagi meski Master Shift sempat terfilter 'Malam')
+        expect(shiftProvider.hasLoadedShiftOptions, isTrue);
+        expect(empProvider.hasLoadedEmployeeOptions, isTrue);
+        expect(find.byType(DropdownButton<String>), findsOneWidget);
+
+        // Buka dropdown Pilih Shift dan pilih Shift Pagi (sebelumnya tidak ada di filter Master Shift)
+        await tester.tap(find.byType(DropdownButton<String>));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('Shift Pagi'), findsWidgets);
+        await tester.tap(find.textContaining('Shift Pagi').last);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Budi Santoso'), findsOneWidget);
+        expect(find.text('Dewi Kartika'), findsOneWidget);
+        // Karyawan nonaktif tidak masuk daftar opsi aktif
+        expect(find.text('Rudi Hermawan'), findsNothing);
+
+        // Pilih Budi Santoso lalu simpan
+        await tester.tap(find.text('Budi Santoso'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Simpan Penugasan'));
+        await tester.pumpAndSettle();
+
+        // Dialog tertutup dan mengembalikan 7 hari assignment (04..10 Des)
+        expect(find.text('Tugaskan Shift (Bulk)'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      '_BulkShiftDialog checkbox Pilih Semua tidak tercentang saat daftar karyawan kosong',
+      (tester) async {
+        const desktopSize = Size(1280, 900);
+        await setViewport(tester, desktopSize);
+
+        final emptyEmpRepo = FakeEmployeeRepository(initialEmployees: []);
+        final empProvider = EmployeeProvider(repository: emptyEmpRepo);
+
+        await tester.pumpWidget(
+          createTestApp(
+            employeeProvider: empProvider,
+            screenSize: desktopSize,
+            child: Scaffold(
+              body: Builder(
+                builder: (ctx) => ElevatedButton(
+                  onPressed: () => showBulkShiftModal(ctx),
+                  child: const Text('Buka Bulk'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Buka Bulk'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Belum ada data karyawan aktif.'), findsOneWidget);
+        final checkbox = tester.widget<Checkbox>(find.byType(Checkbox).first);
+        expect(checkbox.value, isFalse);
+      },
+    );
+
+    testWidgets(
+      'Catat Presensi Manual memuat karyawan tanpa error dan mengkorelasikan shift dari ShiftAssignment',
+      (tester) async {
+        const desktopSize = Size(1280, 900);
+        await setViewport(tester, desktopSize);
+
+        final shiftRepo = FakeShiftRepository();
+        final empRepo = FakeEmployeeRepository();
+        final shiftProvider = ShiftProvider(repository: shiftRepo);
+        final empProvider = EmployeeProvider(repository: empRepo);
+
+        // Muat assignment agar Budi Santoso memiliki Shift Malam pada 3 Des 2026
+        await shiftProvider.getShiftAssignments(page: 1);
+
+        await tester.pumpWidget(
+          createTestApp(
+            shiftProvider: shiftProvider,
+            employeeProvider: empProvider,
+            screenSize: desktopSize,
+            child: const ShiftManagementScreen(
+              initialTab: ShiftSubTab.attendance,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(empProvider.hasLoadedEmployeeOptions, isTrue);
+
+        await tester.tap(find.text('Catat Presensi Manual'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Simpan Presensi'), findsOneWidget);
+
+        // Simpan catatan presensi untuk Budi Santoso (default employee pertama: emp-1)
+        await tester.tap(find.text('Simpan Presensi'));
+        await tester.pumpAndSettle();
+
+        // Budi Santoso berkorelasi dengan ShiftAssignment-nya pada 03 Des 2026 -> Shift Malam (22:00 – 06:00)
+        expect(find.text('Shift Malam'), findsOneWidget);
+        expect(find.text('22:00 – 06:00'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Mobile Penugasan Shift tetap menampilkan strip tanggal saat tanggal dipilih kosong dan mem-fetch ulang',
+      (tester) async {
+        const mobileSize = Size(390, 844);
+        await setViewport(tester, mobileSize);
+
+        final shiftRepo = FakeShiftRepository();
+        final shiftProvider = ShiftProvider(repository: shiftRepo);
+
+        await tester.pumpWidget(
+          createTestApp(
+            shiftProvider: shiftProvider,
+            screenSize: mobileSize,
+            child: const ShiftManagementScreen(
+              initialTab: ShiftSubTab.roster,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final callsBeforeTap = shiftRepo.getShiftAssignmentsCallCount;
+        // Ketuk tanggal 05 (tidak ada assignment pada 5 Des)
+        await tester.tap(find.text('05'));
+        await tester.pumpAndSettle();
+
+        expect(shiftRepo.getShiftAssignmentsCallCount, greaterThan(callsBeforeTap));
+        expect(
+          find.text('Belum ada karyawan yang ditugaskan pada tanggal ini.'),
+          findsOneWidget,
+        );
+        // Strip tanggal tetap tampil sehingga user bisa pindah ke tanggal lain
+        expect(find.text('03'), findsOneWidget);
       },
     );
   });

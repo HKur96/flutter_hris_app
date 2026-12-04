@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/attendance_record.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift_assignment.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift_enums.dart';
@@ -71,8 +72,6 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
 
   final ValueNotifier<List<AttendanceRecord>> _attendanceRecordsNotifier =
       ValueNotifier(AttendanceSampleData.initialRecords());
-  final ValueNotifier<List<ShiftAssignment>> _assignmentsNotifier =
-      ValueNotifier(ShiftAssignmentSampleData.initialAssignments());
 
   // Filter Data Presensi
   final ValueNotifier<DateTime> _attMobileDateNotifier = ValueNotifier(
@@ -117,10 +116,19 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (_isShiftNotifier.value &&
-          !_shiftProvider.hasLoadedShifts &&
-          !_shiftProvider.isLoadingShifts) {
-        _shiftProvider.getShifts(page: 1);
+      final employeeProvider = context.read<EmployeeProvider>();
+      if (!employeeProvider.hasLoadedEmployeeOptions &&
+          !employeeProvider.isLoadingEmployeeOptions) {
+        employeeProvider.getActiveEmployeeOptions();
+      }
+      if (_isShiftNotifier.value) {
+        if (!_shiftProvider.hasLoadedShifts && !_shiftProvider.isLoadingShifts) {
+          _shiftProvider.getShifts(page: 1);
+        }
+        if (!_shiftProvider.hasLoadedShiftOptions &&
+            !_shiftProvider.isLoadingShiftOptions) {
+          _shiftProvider.getShiftOptions();
+        }
       }
     });
   }
@@ -144,7 +152,6 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
     _activeTabNotifier.dispose();
     _simulateEmptyAttendanceNotifier.dispose();
     _attendanceRecordsNotifier.dispose();
-    _assignmentsNotifier.dispose();
     _attMobileDateNotifier.dispose();
     _attStartDateNotifier.dispose();
     _attEndDateNotifier.dispose();
@@ -204,22 +211,24 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
   }
 
   Future<void> _handleOpenBulkShift() async {
-    final created = await showBulkShiftModal(
-      context,
-      existingAssignments: _assignmentsNotifier.value,
-    );
+    final created = await showBulkShiftModal(context);
     if (created == null || created.isEmpty || !mounted) return;
 
-    _assignmentsNotifier.value = [...created, ..._assignmentsNotifier.value];
-    _showSnack('${created.length} penugasan shift ditambahkan');
+    final ok = await _shiftProvider.bulkShifts(created);
+    _showSnack(
+      ok
+          ? '${created.length} penugasan shift ditambahkan'
+          : _shiftProvider.shiftAssignmentError ?? 'Gagal bulk shift',
+    );
   }
 
-  void _handleDeleteAssignment(ShiftAssignment assignment) {
-    _assignmentsNotifier.value = _assignmentsNotifier.value
-        .where((item) => item.id != assignment.id)
-        .toList();
+  void _handleDeleteAssignment(ShiftAssignment assignment) async {
+    final ok = await _shiftProvider.deleteShiftById(assignment);
+
     _showSnack(
-      'Penugasan ${assignment.shiftName} untuk ${assignment.employeeName} dihapus',
+      ok
+          ? 'Penugasan ${assignment.shiftName} untuk ${assignment.employeeName} dihapus'
+          : _shiftProvider.shiftAssignmentError ?? 'Gagal hapus shift',
     );
   }
 
@@ -317,7 +326,6 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
                     ),
                     ShiftSubTab.roster => RosterTab(
                       canManage: widget.canManage,
-                      assignmentsNotifier: _assignmentsNotifier,
                       mobileSelectedDateNotifier: _rosterMobileDateNotifier,
                       startDateNotifier: _rosterStartDateNotifier,
                       endDateNotifier: _rosterEndDateNotifier,

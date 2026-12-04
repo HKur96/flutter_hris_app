@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/components/app_dropdown.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift_assignment.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift.dart';
 import 'package:flutter_hris_app/modules/shift/presentation/provider/shift_provider.dart';
@@ -10,9 +11,8 @@ import 'package:provider/provider.dart';
 
 /// Tab "Penugasan Shift / Roster" hasil konversi `penugasan_shift_roster_mobile` dan `_web`.
 /// Seluruh reaktivitas state dikelola dengan [ValueNotifier] tanpa `setState`.
-class RosterTab extends StatelessWidget {
+class RosterTab extends StatefulWidget {
   final bool canManage;
-  final ValueNotifier<List<ShiftAssignment>> assignmentsNotifier;
   final ValueNotifier<DateTime> mobileSelectedDateNotifier;
   final ValueNotifier<DateTime> startDateNotifier;
   final ValueNotifier<DateTime> endDateNotifier;
@@ -24,7 +24,6 @@ class RosterTab extends StatelessWidget {
   const RosterTab({
     super.key,
     required this.canManage,
-    required this.assignmentsNotifier,
     required this.mobileSelectedDateNotifier,
     required this.startDateNotifier,
     required this.endDateNotifier,
@@ -34,25 +33,85 @@ class RosterTab extends StatelessWidget {
     required this.onDeleteAssignment,
   });
 
-  List<ShiftAssignment> _filterAssignments({required bool isMobile}) {
-    final selectedMobileDate = ShiftDateHelper.dateOnly(
-      mobileSelectedDateNotifier.value,
-    );
-    final rangeStart = ShiftDateHelper.dateOnly(startDateNotifier.value);
-    final rangeEnd = ShiftDateHelper.dateOnly(endDateNotifier.value);
-    final empFilter = selectedEmployeeIdNotifier.value;
-    final shiftFilter = selectedShiftIdNotifier.value;
+  @override
+  State<RosterTab> createState() => _RosterTabState();
+}
 
-    return assignmentsNotifier.value.where((item) {
-      final d = ShiftDateHelper.dateOnly(item.date);
-      if (isMobile) {
-        return ShiftDateHelper.isSameDay(d, selectedMobileDate);
+class _RosterTabState extends State<RosterTab> {
+  late final ShiftProvider _shiftProvider = context.read<ShiftProvider>();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.mobileSelectedDateNotifier.addListener(_mobileDateListener);
+    widget.startDateNotifier.addListener(_startDateListener);
+    widget.endDateNotifier.addListener(_endDateListener);
+    widget.selectedEmployeeIdNotifier.addListener(_employeeListener);
+    widget.selectedShiftIdNotifier.addListener(_shiftListener);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final shiftProvider = context.read<ShiftProvider>();
+      if (!shiftProvider.hasLoadedShiftAssignments &&
+          !shiftProvider.isLoadingShiftAssignments) {
+        shiftProvider.getShiftAssignments(
+          startDate: widget.startDateNotifier.value,
+          endDate: widget.endDateNotifier.value,
+          page: 1,
+        );
       }
-      if (d.isBefore(rangeStart) || d.isAfter(rangeEnd)) return false;
-      if (empFilter.isNotEmpty && item.employeeId != empFilter) return false;
-      if (shiftFilter.isNotEmpty && item.shiftId != shiftFilter) return false;
-      return true;
-    }).toList();
+      if (!shiftProvider.hasLoadedShiftOptions &&
+          !shiftProvider.isLoadingShiftOptions) {
+        shiftProvider.getShiftOptions();
+      }
+      final employeeProvider = context.read<EmployeeProvider>();
+      if (!employeeProvider.hasLoadedEmployeeOptions &&
+          !employeeProvider.isLoadingEmployeeOptions) {
+        employeeProvider.getActiveEmployeeOptions();
+      }
+    });
+  }
+
+  void _mobileDateListener() {
+    final day = widget.mobileSelectedDateNotifier.value;
+    _shiftProvider.getShiftAssignments(startDate: day, endDate: day, page: 1);
+  }
+
+  void _startDateListener() {
+    _shiftProvider.getShiftAssignments(
+      startDate: widget.startDateNotifier.value,
+      page: 1,
+    );
+  }
+
+  void _endDateListener() {
+    _shiftProvider.getShiftAssignments(
+      endDate: widget.endDateNotifier.value,
+      page: 1,
+    );
+  }
+
+  void _employeeListener() {
+    _shiftProvider.getShiftAssignments(
+      employeeId: widget.selectedEmployeeIdNotifier.value,
+      page: 1,
+    );
+  }
+
+  void _shiftListener() {
+    _shiftProvider.getShiftAssignments(
+      shiftId: widget.selectedShiftIdNotifier.value,
+      page: 1,
+    );
+  }
+
+  @override
+  void dispose() {
+    widget.mobileSelectedDateNotifier.removeListener(_mobileDateListener);
+    widget.startDateNotifier.removeListener(_startDateListener);
+    widget.endDateNotifier.removeListener(_endDateListener);
+    widget.selectedEmployeeIdNotifier.removeListener(_employeeListener);
+    widget.selectedShiftIdNotifier.removeListener(_shiftListener);
+    super.dispose();
   }
 
   @override
@@ -65,28 +124,43 @@ class RosterTab extends StatelessWidget {
   }
 
   Widget _buildMobileView() {
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        assignmentsNotifier,
-        mobileSelectedDateNotifier,
-      ]),
-      builder: (context, _) {
-        final selectedDate = mobileSelectedDateNotifier.value;
-        final visible = _filterAssignments(isMobile: true);
-
+    return Selector<
+      ShiftProvider,
+      ({List<ShiftAssignment> shiftAssignments, bool isLoading, String? error})
+    >(
+      selector: (_, p) => (
+        shiftAssignments: p.shiftAssignments,
+        isLoading: p.isLoadingShiftAssignments,
+        error: p.shiftAssignmentError,
+      ),
+      builder: (context, state, _) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildSevenDayStrip(selectedDate),
+            _buildSevenDayStrip(),
             const SizedBox(height: AppSpacing.gutterLg),
-            if (visible.isEmpty)
+            if (state.isLoading && state.shiftAssignments.isEmpty)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(AppSpacing.gutterXl),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else if (state.error != null && state.shiftAssignments.isEmpty)
+              ShiftEmptyStateCard(
+                message: state.error!,
+                actionLabel: 'Coba Lagi',
+                onAction: () =>
+                    context.read<ShiftProvider>().getShiftAssignments(page: 1),
+              )
+            else if (state.shiftAssignments.isEmpty)
               ShiftEmptyStateCard(
                 message: 'Belum ada karyawan yang ditugaskan pada tanggal ini.',
-                actionLabel: canManage ? 'Bulk Shift' : null,
-                onAction: canManage ? onOpenBulkShift : null,
+                actionLabel: widget.canManage ? 'Bulk Shift' : null,
+                onAction: widget.canManage ? widget.onOpenBulkShift : null,
               )
             else
-              ...visible.map(
+              ...state.shiftAssignments.map(
                 (item) => Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.gutterMd),
                   child: _buildMobileRosterCard(item),
@@ -98,68 +172,75 @@ class RosterTab extends StatelessWidget {
     );
   }
 
-  Widget _buildSevenDayStrip(DateTime selectedDate) {
-    return Semantics(
-      label: 'Pilih tanggal',
-      child: Row(
-        children: List.generate(ShiftAssignmentSampleData.weekDates.length, (
-          index,
-        ) {
-          final day = ShiftAssignmentSampleData.weekDates[index];
-          final isSelected = ShiftDateHelper.isSameDay(day, selectedDate);
-          return Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(
-                right: index == ShiftAssignmentSampleData.weekDates.length - 1
-                    ? 0
-                    : AppSpacing.gutterXs,
-              ),
-              child: InkWell(
-                onTap: () => mobileSelectedDateNotifier.value = day,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 56),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? AppColors.primaryTint
-                        : AppColors.surface,
+  Widget _buildSevenDayStrip() {
+    return ValueListenableBuilder<DateTime>(
+      valueListenable: widget.mobileSelectedDateNotifier,
+      builder: (context, selectedDate, child) {
+        return Semantics(
+          label: 'Pilih tanggal',
+          child: Row(
+            children: List.generate(_shiftProvider.weekDates.length, (index) {
+              final day = _shiftProvider.weekDates[index];
+              final isSelected = ShiftDateHelper.isSameDay(day, selectedDate);
+              return Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    right: index == _shiftProvider.weekDates.length - 1
+                        ? 0
+                        : AppSpacing.gutterXs,
+                  ),
+                  child: InkWell(
+                    onTap: () => widget.mobileSelectedDateNotifier.value = day,
                     borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                    border: Border.all(
-                      color: isSelected
-                          ? AppColors.primary
-                          : AppColors.outlineVariant,
-                      width: isSelected ? 1.5 : 1,
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 56),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? AppColors.primaryTint
+                            : AppColors.surface,
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusLg,
+                        ),
+                        border: Border.all(
+                          color: isSelected
+                              ? AppColors.primary
+                              : AppColors.outlineVariant,
+                          width: isSelected ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            ShiftDateHelper.shortWeekday(day),
+                            style: AppTypography.labelSm.copyWith(
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : AppColors.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            ShiftDateHelper.dayTwoDigits(day),
+                            style: AppTypography.labelLg.copyWith(
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : AppColors.onSurface,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        ShiftDateHelper.shortWeekday(day),
-                        style: AppTypography.labelSm.copyWith(
-                          color: isSelected
-                              ? AppColors.primary
-                              : AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        ShiftDateHelper.dayTwoDigits(day),
-                        style: AppTypography.labelLg.copyWith(
-                          color: isSelected
-                              ? AppColors.primary
-                              : AppColors.onSurface,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
-              ),
-            ),
-          );
-        }),
-      ),
+              );
+            }),
+          ),
+        );
+      },
     );
   }
 
@@ -206,10 +287,10 @@ class RosterTab extends StatelessWidget {
               ],
             ),
           ),
-          if (canManage) ...[
+          if (widget.canManage) ...[
             const SizedBox(width: AppSpacing.gutterSm),
             TextButton(
-              onPressed: () => onDeleteAssignment(item),
+              onPressed: () => widget.onDeleteAssignment(item),
               style: TextButton.styleFrom(
                 minimumSize: const Size(0, 44),
                 padding: const EdgeInsets.symmetric(
@@ -230,47 +311,82 @@ class RosterTab extends StatelessWidget {
   Widget _buildWebView({required bool isDesktop}) {
     return ListenableBuilder(
       listenable: Listenable.merge([
-        assignmentsNotifier,
-        startDateNotifier,
-        endDateNotifier,
-        selectedEmployeeIdNotifier,
-        selectedShiftIdNotifier,
+        widget.startDateNotifier,
+        widget.endDateNotifier,
+        widget.selectedEmployeeIdNotifier,
+        widget.selectedShiftIdNotifier,
       ]),
       builder: (context, _) {
-        final visible = _filterAssignments(isMobile: false);
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildWebFilterBar(context, isDesktop: isDesktop),
-            const SizedBox(height: AppSpacing.gutterLg),
-            if (visible.isEmpty)
-              ShiftEmptyStateCard(
-                message: 'Belum ada penugasan shift pada rentang/filter ini.',
-                actionLabel: canManage ? 'Bulk Shift' : null,
-                onAction: canManage ? onOpenBulkShift : null,
-              )
-            else
-              ShiftDataTableCard(
-                columns: [
-                  DataColumn(
-                    label: Text('Tanggal', style: AppTypography.labelSm),
-                  ),
-                  DataColumn(
-                    label: Text('Shift (Jam)', style: AppTypography.labelSm),
-                  ),
-                  DataColumn(
-                    label: Text('Karyawan (NIK)', style: AppTypography.labelSm),
-                  ),
-                  if (canManage)
-                    DataColumn(
-                      numeric: true,
-                      label: Text('Aksi', style: AppTypography.labelSm),
+        return Selector<
+          ShiftProvider,
+          ({
+            List<ShiftAssignment> shiftAssignments,
+            bool isLoading,
+            String? error,
+          })
+        >(
+          selector: (_, p) => (
+            shiftAssignments: p.shiftAssignments,
+            isLoading: p.isLoadingShiftAssignments,
+            error: p.shiftAssignmentError,
+          ),
+          builder: (context, state, _) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildWebFilterBar(context, isDesktop: isDesktop),
+                const SizedBox(height: AppSpacing.gutterLg),
+                if (state.isLoading && state.shiftAssignments.isEmpty)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(AppSpacing.gutterXl),
+                      child: CircularProgressIndicator(),
                     ),
-                ],
-                rows: visible.map(_buildWebRow).toList(),
-              ),
-          ],
+                  )
+                else if (state.error != null && state.shiftAssignments.isEmpty)
+                  ShiftEmptyStateCard(
+                    message: state.error!,
+                    actionLabel: 'Coba Lagi',
+                    onAction: () => context
+                        .read<ShiftProvider>()
+                        .getShiftAssignments(page: 1),
+                  )
+                else if (state.shiftAssignments.isEmpty)
+                  ShiftEmptyStateCard(
+                    message:
+                        'Belum ada penugasan shift pada rentang/filter ini.',
+                    actionLabel: widget.canManage ? 'Bulk Shift' : null,
+                    onAction: widget.canManage ? widget.onOpenBulkShift : null,
+                  )
+                else
+                  ShiftDataTableCard(
+                    columns: [
+                      DataColumn(
+                        label: Text('Tanggal', style: AppTypography.labelSm),
+                      ),
+                      DataColumn(
+                        label: Text(
+                          'Shift (Jam)',
+                          style: AppTypography.labelSm,
+                        ),
+                      ),
+                      DataColumn(
+                        label: Text(
+                          'Karyawan (NIK)',
+                          style: AppTypography.labelSm,
+                        ),
+                      ),
+                      if (widget.canManage)
+                        DataColumn(
+                          numeric: true,
+                          label: Text('Aksi', style: AppTypography.labelSm),
+                        ),
+                    ],
+                    rows: state.shiftAssignments.map(_buildWebRow).toList(),
+                  ),
+              ],
+            );
+          },
         );
       },
     );
@@ -281,9 +397,9 @@ class RosterTab extends StatelessWidget {
       children: [
         Expanded(
           child: ShiftDatePickerField(
-            date: startDateNotifier.value,
+            date: widget.startDateNotifier.value,
             semanticsLabel: 'Minggu mulai',
-            onDateSelected: (picked) => startDateNotifier.value = picked,
+            onDateSelected: (picked) => widget.startDateNotifier.value = picked,
           ),
         ),
         Padding(
@@ -297,29 +413,36 @@ class RosterTab extends StatelessWidget {
         ),
         Expanded(
           child: ShiftDatePickerField(
-            date: endDateNotifier.value,
+            date: widget.endDateNotifier.value,
             semanticsLabel: 'Minggu akhir',
-            onDateSelected: (picked) => endDateNotifier.value = picked,
+            onDateSelected: (picked) => widget.endDateNotifier.value = picked,
           ),
         ),
       ],
     );
 
+    final employees = context.watch<EmployeeProvider>().activeEmployeeOptions;
+    final selectedEmployeeId =
+        employees.any((e) => e.id == widget.selectedEmployeeIdNotifier.value)
+        ? widget.selectedEmployeeIdNotifier.value
+        : '';
+
     final employeeDropdown = ShiftFilterDropdown<String>(
-      value: selectedEmployeeIdNotifier.value,
+      value: selectedEmployeeId,
       items: [
         const DropdownMenuItem(value: '', child: Text('Karyawan: Semua')),
-        ...ShiftAssignmentSampleData.employees.map(
+        ...employees.map(
           (emp) =>
-              DropdownMenuItem(value: emp.id, child: Text(emp.displayWithNik)),
+              DropdownMenuItem(value: emp.id, child: Text(emp.displayWithNIK)),
         ),
       ],
-      onChanged: (val) => selectedEmployeeIdNotifier.value = val ?? '',
+      onChanged: (val) => widget.selectedEmployeeIdNotifier.value = val ?? '',
     );
 
-    final shifts = context.watch<ShiftProvider>().shifts;
-    final selectedShiftId = shifts.any((s) => s.id == selectedShiftIdNotifier.value)
-        ? selectedShiftIdNotifier.value
+    final shifts = context.watch<ShiftProvider>().activeShiftOptions;
+    final selectedShiftId =
+        shifts.any((s) => s.id == widget.selectedShiftIdNotifier.value)
+        ? widget.selectedShiftIdNotifier.value
         : '';
 
     final shiftDropdown = ShiftFilterDropdown<String>(
@@ -330,7 +453,7 @@ class RosterTab extends StatelessWidget {
           (shift) => DropdownMenuItem(value: shift.id, child: Text(shift.name)),
         ),
       ],
-      onChanged: (val) => selectedShiftIdNotifier.value = val ?? '',
+      onChanged: (val) => widget.selectedShiftIdNotifier.value = val ?? '',
     );
 
     return Container(
@@ -412,10 +535,10 @@ class RosterTab extends StatelessWidget {
             ],
           ),
         ),
-        if (canManage)
+        if (widget.canManage)
           DataCell(
             TextButton(
-              onPressed: () => onDeleteAssignment(item),
+              onPressed: () => widget.onDeleteAssignment(item),
               style: TextButton.styleFrom(
                 minimumSize: const Size(0, 32),
                 padding: const EdgeInsets.symmetric(
@@ -434,35 +557,26 @@ class RosterTab extends StatelessWidget {
 }
 
 /// Membuka modal dialog "Tugaskan Shift (Bulk)" berbasis [ValueNotifier] tanpa `setState`.
-Future<List<ShiftAssignment>?> showBulkShiftModal(
-  BuildContext context, {
-  required List<ShiftAssignment> existingAssignments,
-}) {
-  final availableShifts = context.read<ShiftProvider>().shifts;
+Future<List<ShiftAssignment>?> showBulkShiftModal(BuildContext context) {
   return showDialog<List<ShiftAssignment>?>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => _BulkShiftDialog(
-      availableShifts: availableShifts,
-      existingAssignments: existingAssignments,
-    ),
+    builder: (_) => const _BulkShiftDialog(),
   );
 }
 
 class _BulkShiftDialog extends StatefulWidget {
-  final List<Shift> availableShifts;
-  final List<ShiftAssignment> existingAssignments;
-
-  const _BulkShiftDialog({
-    required this.availableShifts,
-    required this.existingAssignments,
-  });
+  const _BulkShiftDialog();
 
   @override
   State<_BulkShiftDialog> createState() => _BulkShiftDialogState();
 }
 
 class _BulkShiftDialogState extends State<_BulkShiftDialog> {
+  late final ShiftProvider _shiftProvider = context.read<ShiftProvider>();
+  late final EmployeeProvider _employeeProvider = context
+      .read<EmployeeProvider>();
+
   late final ValueNotifier<String> _selectedShiftIdNotifier;
   late final ValueNotifier<DateTime> _fromDateNotifier;
   late final ValueNotifier<DateTime> _toDateNotifier;
@@ -474,22 +588,36 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
   @override
   void initState() {
     super.initState();
-    final activeShifts = widget.availableShifts.where((s) => s.isActive);
-    final defaultShiftId = activeShifts.isNotEmpty
-        ? activeShifts.first.id
-        : (widget.availableShifts.isNotEmpty
-              ? widget.availableShifts.first.id
-              : '');
+    final List<Shift> initialShifts = _shiftProvider.activeShiftOptions;
+    final defaultShiftId = initialShifts.isNotEmpty
+        ? initialShifts.first.id
+        : '';
     _selectedShiftIdNotifier = ValueNotifier(defaultShiftId);
     _fromDateNotifier = ValueNotifier(DateTime(2026, 12, 4));
     _toDateNotifier = ValueNotifier(DateTime(2026, 12, 10));
-    _selectedEmployeeIdsNotifier = ValueNotifier({'budi', 'siti'});
+    _selectedEmployeeIdsNotifier = ValueNotifier(<String>{});
     _searchQueryNotifier = ValueNotifier('');
     _collisionErrorNotifier = ValueNotifier(null);
+
+    _shiftProvider.addListener(_syncDefaultShiftSelection);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _shiftProvider.getShiftOptions();
+      _employeeProvider.getActiveEmployeeOptions();
+    });
+  }
+
+  void _syncDefaultShiftSelection() {
+    final options = _shiftProvider.activeShiftOptions;
+    if (options.isNotEmpty &&
+        !options.any((s) => s.id == _selectedShiftIdNotifier.value)) {
+      _selectedShiftIdNotifier.value = options.first.id;
+    }
   }
 
   @override
   void dispose() {
+    _shiftProvider.removeListener(_syncDefaultShiftSelection);
     _selectedShiftIdNotifier.dispose();
     _fromDateNotifier.dispose();
     _toDateNotifier.dispose();
@@ -500,17 +628,10 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
     super.dispose();
   }
 
-  void _toggleCollisionSimulation() {
-    if (_collisionErrorNotifier.value != null) {
-      _collisionErrorNotifier.value = null;
-    } else {
-      _collisionErrorNotifier.value = 'Bentrok jadwal: Agus Salim sudah memiliki Shift Malam (22:00–06:00) yang melewati tengah malam pada tanggal tersebut.';
-    }
-  }
-
   void _toggleSelectAll(bool selectAll) {
     if (selectAll) {
-      _selectedEmployeeIdsNotifier.value = ShiftAssignmentSampleData.employees
+      _selectedEmployeeIdsNotifier.value = _employeeProvider
+          .activeEmployeeOptions
           .map((e) => e.id)
           .toSet();
     } else {
@@ -527,14 +648,17 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
   }
 
   void _submit() {
-    if (widget.availableShifts.isEmpty ||
-        _selectedShiftIdNotifier.value.isEmpty) {
+    final availableShifts = _shiftProvider.activeShiftOptions;
+    if (availableShifts.isEmpty || _selectedShiftIdNotifier.value.isEmpty) {
       _collisionErrorNotifier.value =
           'Belum ada master shift yang tersedia untuk ditugaskan.';
       return;
     }
 
-    final selectedIds = _selectedEmployeeIdsNotifier.value;
+    final employees = _employeeProvider.activeEmployeeOptions;
+    final selectedIds = _selectedEmployeeIdsNotifier.value
+        .where((id) => employees.any((e) => e.id == id))
+        .toSet();
     if (selectedIds.isEmpty) {
       _collisionErrorNotifier.value =
           'Pilih minimal satu karyawan sebelum menyimpan penugasan.';
@@ -549,28 +673,16 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
       return;
     }
 
-    final shift = widget.availableShifts.firstWhere(
+    final shift = availableShifts.firstWhere(
       (s) => s.id == _selectedShiftIdNotifier.value,
-      orElse: () => widget.availableShifts.first,
+      orElse: () => availableShifts.first,
     );
 
     final created = <ShiftAssignment>[];
     var cursor = fromDate;
     while (!cursor.isAfter(toDate)) {
       for (final empId in selectedIds) {
-        final emp = ShiftAssignmentSampleData.employees.firstWhere(
-          (e) => e.id == empId,
-        );
-        final conflict = widget.existingAssignments.where((a) {
-          return a.employeeId == empId &&
-              ShiftDateHelper.isSameDay(a.date, cursor) &&
-              (a.isOvernight || shift.isOvernight);
-        }).firstOrNull;
-        if (conflict != null) {
-          _collisionErrorNotifier.value =
-              'Bentrok jadwal: ${emp.name} sudah memiliki ${conflict.shiftName} (${conflict.compactHours}) yang melewati tengah malam pada tanggal tersebut.';
-          return;
-        }
+        final emp = employees.firstWhere((e) => e.id == empId);
 
         created.add(
           ShiftAssignment(
@@ -595,8 +707,9 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final shifts = widget.availableShifts
-        .where((s) => s.isActive || s.id == _selectedShiftIdNotifier.value)
+    final shiftProvider = context.watch<ShiftProvider>();
+    final availableShifts = shiftProvider.activeShiftOptions;
+    final shifts = availableShifts
         .map(
           (s) => DropdownMenuItem(
             value: s.id,
@@ -609,6 +722,9 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
           ),
         )
         .toList();
+
+    final employeeProvider = context.watch<EmployeeProvider>();
+    final employees = employeeProvider.activeEmployeeOptions;
 
     return Dialog(
       backgroundColor: AppColors.surface,
@@ -702,31 +818,102 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
                         );
                       },
                     ),
-                    ValueListenableBuilder<String>(
-                      valueListenable: _selectedShiftIdNotifier,
-                      builder: (_, selectedId, _) {
-                        final dropdownItems = shifts.isNotEmpty
-                            ? shifts
-                            : const [
-                                DropdownMenuItem(
-                                  value: '',
-                                  child: Text('Belum ada data shift'),
+                    if (shiftProvider.isLoadingShiftOptions &&
+                        availableShifts.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(AppSpacing.gutterMd),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusDefault,
+                          ),
+                          border: Border.all(color: AppColors.outlineVariant),
+                        ),
+                        child: Row(
+                          children: [
+                            const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            const SizedBox(width: AppSpacing.gutterSm),
+                            Text(
+                              'Memuat daftar master shift...',
+                              style: AppTypography.bodyMd.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else if (shiftProvider.shiftOptionsError != null &&
+                        availableShifts.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.gutterMd,
+                          vertical: AppSpacing.gutterSm,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.statusDangerBg,
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusDefault,
+                          ),
+                          border: Border.all(
+                            color: AppColors.statusDangerBorder,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                shiftProvider.shiftOptionsError!,
+                                style: AppTypography.labelSm.copyWith(
+                                  color: AppColors.error,
                                 ),
-                              ];
-                        return AppDropdown<String>(
-                          label: '1. Pilih Shift',
-                          value: shifts.isNotEmpty ? selectedId : '',
-                          items: dropdownItems,
-                          onChanged: shifts.isNotEmpty
-                              ? (val) {
-                                  if (val != null) {
-                                    _selectedShiftIdNotifier.value = val;
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => _shiftProvider.getShiftOptions(
+                                forceRefresh: true,
+                              ),
+                              child: const Text('Muat Ulang'),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      ValueListenableBuilder<String>(
+                        valueListenable: _selectedShiftIdNotifier,
+                        builder: (_, selectedId, _) {
+                          final dropdownItems = shifts.isNotEmpty
+                              ? shifts
+                              : const [
+                                  DropdownMenuItem(
+                                    value: '',
+                                    child: Text('Belum ada data shift'),
+                                  ),
+                                ];
+                          final validValue =
+                              shifts.isNotEmpty &&
+                                  availableShifts.any((s) => s.id == selectedId)
+                              ? selectedId
+                              : (shifts.isNotEmpty
+                                    ? availableShifts.first.id
+                                    : '');
+                          return AppDropdown<String>(
+                            label: '1. Pilih Shift',
+                            value: validValue,
+                            items: dropdownItems,
+                            onChanged: shifts.isNotEmpty
+                                ? (val) {
+                                    if (val != null) {
+                                      _selectedShiftIdNotifier.value = val;
+                                    }
                                   }
-                                }
-                              : null,
-                        );
-                      },
-                    ),
+                                : null,
+                          );
+                        },
+                      ),
                     const SizedBox(height: AppSpacing.gutterLg),
                     Text('2. Rentang Tanggal', style: AppTypography.labelLg),
                     const SizedBox(height: 6),
@@ -766,18 +953,16 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
                       builder: (context, _) {
                         final selectedIds = _selectedEmployeeIdsNotifier.value;
                         final allSelected =
-                            selectedIds.length ==
-                            ShiftAssignmentSampleData.employees.length;
+                            employees.isNotEmpty &&
+                            employees.every((e) => selectedIds.contains(e.id));
                         final query = _searchQueryNotifier.value
                             .trim()
                             .toLowerCase();
-                        final filteredEmps = ShiftAssignmentSampleData.employees
-                            .where((emp) {
-                              if (query.isEmpty) return true;
-                              return emp.name.toLowerCase().contains(query) ||
-                                  emp.nik.toLowerCase().contains(query);
-                            })
-                            .toList();
+                        final filteredEmps = employees.where((emp) {
+                          if (query.isEmpty) return true;
+                          return emp.name.toLowerCase().contains(query) ||
+                              emp.nik.toLowerCase().contains(query);
+                        }).toList();
 
                         return Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -790,7 +975,9 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
                                   style: AppTypography.labelLg,
                                 ),
                                 InkWell(
-                                  onTap: () => _toggleSelectAll(!allSelected),
+                                  onTap: employees.isNotEmpty
+                                      ? () => _toggleSelectAll(!allSelected)
+                                      : null,
                                   borderRadius: BorderRadius.circular(
                                     AppRadius.small,
                                   ),
@@ -802,13 +989,17 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
                                         activeColor: AppColors.primary,
                                         materialTapTargetSize:
                                             MaterialTapTargetSize.shrinkWrap,
-                                        onChanged: (val) =>
-                                            _toggleSelectAll(val ?? false),
+                                        onChanged: employees.isNotEmpty
+                                            ? (val) =>
+                                                  _toggleSelectAll(val ?? false)
+                                            : null,
                                       ),
                                       Text(
                                         'Pilih Semua',
                                         style: AppTypography.labelSm.copyWith(
-                                          color: AppColors.primary,
+                                          color: employees.isNotEmpty
+                                              ? AppColors.primary
+                                              : AppColors.onSurfaceVariant,
                                         ),
                                       ),
                                     ],
@@ -834,57 +1025,128 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
                                   color: AppColors.outlineVariant,
                                 ),
                               ),
-                              child: ListView.separated(
-                                shrinkWrap: true,
-                                itemCount: filteredEmps.length,
-                                separatorBuilder: (_, _) => const Divider(
-                                  height: 1,
-                                  color: AppColors.outlineVariant,
-                                ),
-                                itemBuilder: (_, index) {
-                                  final emp = filteredEmps[index];
-                                  final checked = selectedIds.contains(emp.id);
-                                  return InkWell(
-                                    onTap: () => _toggleEmployee(emp.id),
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: AppSpacing.gutterMd,
-                                        vertical: AppSpacing.gutterSm,
+                              child:
+                                  employeeProvider.isLoadingEmployeeOptions &&
+                                      employees.isEmpty
+                                  ? const Padding(
+                                      padding: EdgeInsets.all(
+                                        AppSpacing.gutterLg,
                                       ),
                                       child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
                                         children: [
-                                          Checkbox(
-                                            value: checked,
-                                            activeColor: AppColors.primary,
-                                            materialTapTargetSize:
-                                                MaterialTapTargetSize
-                                                    .shrinkWrap,
-                                            onChanged: (_) =>
-                                                _toggleEmployee(emp.id),
-                                          ),
-                                          const SizedBox(
-                                            width: AppSpacing.gutterXs,
-                                          ),
-                                          Expanded(
-                                            child: Text(
-                                              emp.name,
-                                              style: AppTypography.bodyMd,
+                                          SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
                                             ),
                                           ),
+                                          SizedBox(width: AppSpacing.gutterSm),
+                                          Text('Memuat daftar karyawan...'),
+                                        ],
+                                      ),
+                                    )
+                                  : employeeProvider.employeeOptionsError !=
+                                            null &&
+                                        employees.isEmpty
+                                  ? Padding(
+                                      padding: const EdgeInsets.all(
+                                        AppSpacing.gutterMd,
+                                      ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
                                           Text(
-                                            emp.nik,
-                                            style: AppTypography.monoSm.copyWith(
-                                              fontFeatures: const [
-                                                FontFeature.tabularFigures(),
-                                              ],
-                                            ),
+                                            employeeProvider
+                                                .employeeOptionsError!,
+                                            textAlign: TextAlign.center,
+                                            style: AppTypography.labelSm
+                                                .copyWith(
+                                                  color: AppColors.error,
+                                                ),
+                                          ),
+                                          TextButton(
+                                            onPressed: () => _employeeProvider
+                                                .getActiveEmployeeOptions(
+                                                  forceRefresh: true,
+                                                ),
+                                            child: const Text('Coba Lagi'),
                                           ),
                                         ],
                                       ),
+                                    )
+                                  : filteredEmps.isEmpty
+                                  ? Padding(
+                                      padding: const EdgeInsets.all(
+                                        AppSpacing.gutterLg,
+                                      ),
+                                      child: Text(
+                                        employees.isEmpty
+                                            ? 'Belum ada data karyawan aktif.'
+                                            : 'Karyawan tidak ditemukan.',
+                                        textAlign: TextAlign.center,
+                                        style: AppTypography.bodyMd.copyWith(
+                                          color: AppColors.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    )
+                                  : ListView.separated(
+                                      shrinkWrap: true,
+                                      itemCount: filteredEmps.length,
+                                      separatorBuilder: (_, _) => const Divider(
+                                        height: 1,
+                                        color: AppColors.outlineVariant,
+                                      ),
+                                      itemBuilder: (_, index) {
+                                        final emp = filteredEmps[index];
+                                        final checked = selectedIds.contains(
+                                          emp.id,
+                                        );
+                                        return InkWell(
+                                          onTap: () => _toggleEmployee(emp.id),
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: AppSpacing.gutterMd,
+                                              vertical: AppSpacing.gutterSm,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Checkbox(
+                                                  value: checked,
+                                                  activeColor:
+                                                      AppColors.primary,
+                                                  materialTapTargetSize:
+                                                      MaterialTapTargetSize
+                                                          .shrinkWrap,
+                                                  onChanged: (_) =>
+                                                      _toggleEmployee(emp.id),
+                                                ),
+                                                const SizedBox(
+                                                  width: AppSpacing.gutterXs,
+                                                ),
+                                                Expanded(
+                                                  child: Text(
+                                                    emp.name,
+                                                    style: AppTypography.bodyMd,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  emp.nik,
+                                                  style: AppTypography.monoSm
+                                                      .copyWith(
+                                                        fontFeatures: const [
+                                                          FontFeature.tabularFigures(),
+                                                        ],
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      },
                                     ),
-                                  );
-                                },
-                              ),
                             ),
                           ],
                         );
@@ -905,73 +1167,55 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
                   top: BorderSide(color: AppColors.outlineVariant),
                 ),
               ),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: AppSpacing.gutterSm,
-                runSpacing: AppSpacing.gutterSm,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  TextButton(
-                    onPressed: _toggleCollisionSimulation,
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      backgroundColor: AppColors.surface,
+                      side: const BorderSide(color: AppColors.outlineVariant),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gutterLg,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusDefault,
+                        ),
+                      ),
+                    ),
                     child: Text(
-                      'Simulasi Bentrok',
-                      style: AppTypography.labelSm.copyWith(
-                        color: AppColors.error,
+                      'Batal',
+                      style: AppTypography.labelLg.copyWith(
+                        color: AppColors.onSurface,
                       ),
                     ),
                   ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      OutlinedButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(0, 40),
-                          backgroundColor: AppColors.surface,
-                          side: const BorderSide(
-                            color: AppColors.outlineVariant,
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.gutterLg,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.radiusDefault,
-                            ),
-                          ),
-                        ),
-                        child: Text(
-                          'Batal',
-                          style: AppTypography.labelLg.copyWith(
-                            color: AppColors.onSurface,
-                          ),
+                  const SizedBox(width: AppSpacing.gutterSm),
+                  ElevatedButton(
+                    onPressed: _submit,
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      elevation: 0,
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.onPrimary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gutterLg,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusDefault,
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.gutterSm),
-                      ElevatedButton(
-                        onPressed: _submit,
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(0, 40),
-                          elevation: 0,
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: AppColors.onPrimary,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.gutterLg,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppSpacing.radiusDefault,
-                            ),
-                          ),
-                        ),
-                        child: Text(
-                          'Simpan Penugasan',
-                          style: AppTypography.labelLg.copyWith(
-                            color: AppColors.onPrimary,
-                          ),
-                        ),
+                    ),
+                    child: Text(
+                      'Simpan Penugasan',
+                      style: AppTypography.labelLg.copyWith(
+                        color: AppColors.onPrimary,
                       ),
-                    ],
+                    ),
                   ),
                 ],
               ),

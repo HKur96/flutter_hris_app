@@ -16,6 +16,7 @@ import 'package:flutter_hris_app/modules/employee/domain/entity/employee_user.da
 import 'package:flutter_hris_app/modules/employee/domain/repository/employee_repository.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift.dart';
+import 'package:flutter_hris_app/modules/shift/domain/entity/shift_assignment.dart';
 import 'package:flutter_hris_app/modules/shift/domain/repository/shift_repository.dart';
 import 'package:flutter_hris_app/modules/shift/presentation/provider/shift_provider.dart';
 import 'package:flutter_hris_app/core/config/base_exception.dart';
@@ -558,19 +559,34 @@ class FakeEmployeeRepository implements EmployeeRepository {
 /// Fake Shift Repository untuk pengujian module shift & provider.
 class FakeShiftRepository implements ShiftRepository {
   final List<Shift> shifts;
+  final List<ShiftAssignment> assignments;
   bool shouldFail = false;
   bool throwOnMutate = false;
   String failMessage = 'Gagal memproses data shift';
   int getShiftsCallCount = 0;
   int createShiftCallCount = 0;
   int updateShiftCallCount = 0;
+  int getShiftAssignmentsCallCount = 0;
+  int bulkShiftAssignmentCallCount = 0;
+  int deleteShiftAssignmentCallCount = 0;
   String? lastKeyword;
   String? lastStatus;
   int? lastLimit;
   int? lastOffset;
+  String? lastAssignmentEmployeeId;
+  String? lastAssignmentShiftId;
+  DateTime? lastAssignmentStartDate;
+  DateTime? lastAssignmentEndDate;
+  int? lastAssignmentLimit;
+  int? lastAssignmentOffset;
 
-  FakeShiftRepository({List<Shift>? initialShifts})
-    : shifts = List<Shift>.from(initialShifts ?? defaultShifts);
+  FakeShiftRepository({
+    List<Shift>? initialShifts,
+    List<ShiftAssignment>? initialAssignments,
+  }) : shifts = List<Shift>.from(initialShifts ?? defaultShifts),
+       assignments = List<ShiftAssignment>.from(
+         initialAssignments ?? defaultAssignments,
+       );
 
   static final List<Shift> defaultShifts = [
     const Shift(
@@ -599,6 +615,33 @@ class FakeShiftRepository implements ShiftRepository {
       breakMinutes: 30,
       lateToleranceMinutes: 10,
       isActive: false,
+    ),
+  ];
+
+  static final List<ShiftAssignment> defaultAssignments = [
+    ShiftAssignment(
+      id: 'ros-1',
+      date: DateTime(2026, 12, 3),
+      shiftId: 'shift-malam',
+      shiftName: 'Shift Malam',
+      shiftHours: '22:00 – 06:00',
+      compactHours: '22:00–06:00',
+      isOvernight: true,
+      employeeId: 'emp-1',
+      employeeName: 'Budi Santoso',
+      employeeNik: 'SBX-0014',
+    ),
+    ShiftAssignment(
+      id: 'ros-2',
+      date: DateTime(2026, 12, 3),
+      shiftId: 'shift-pagi',
+      shiftName: 'Shift Pagi',
+      shiftHours: '08:00 – 16:00',
+      compactHours: '08:00–16:00',
+      isOvernight: false,
+      employeeId: 'emp-2',
+      employeeName: 'Siti Aminah',
+      employeeNik: 'SBX-0018',
     ),
   ];
 
@@ -665,6 +708,106 @@ class FakeShiftRepository implements ShiftRepository {
       shifts[idx] = sh;
     }
     return Right(sh);
+  }
+
+  @override
+  Future<Either<BaseException, BasePagination<ShiftAssignment>>>
+  getShiftAssignments({
+    required String? employeeId,
+    required String? shiftId,
+    required DateTime? startDate,
+    required DateTime? endDate,
+    required int? limit,
+    required int? offset,
+  }) async {
+    getShiftAssignmentsCallCount++;
+    lastAssignmentEmployeeId = employeeId;
+    lastAssignmentShiftId = shiftId;
+    lastAssignmentStartDate = startDate;
+    lastAssignmentEndDate = endDate;
+    lastAssignmentLimit = limit;
+    lastAssignmentOffset = offset;
+
+    if (shouldFail) return Left(NetworkException(failMessage));
+
+    final startDay = startDate == null
+        ? null
+        : DateTime(startDate.year, startDate.month, startDate.day);
+    final endDay = endDate == null
+        ? null
+        : DateTime(endDate.year, endDate.month, endDate.day);
+
+    final filtered = assignments.where((item) {
+      final itemDay = DateTime(item.date.year, item.date.month, item.date.day);
+      if (employeeId != null &&
+          employeeId.isNotEmpty &&
+          item.employeeId != employeeId) {
+        return false;
+      }
+      if (shiftId != null && shiftId.isNotEmpty && item.shiftId != shiftId) {
+        return false;
+      }
+      if (startDay != null && itemDay.isBefore(startDay)) {
+        return false;
+      }
+      if (endDay != null && itemDay.isAfter(endDay)) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    final safeOffset = (offset ?? 0) < 0 ? 0 : (offset ?? 0);
+    final safeLimit = (limit ?? 10) <= 0 ? 10 : (limit ?? 10);
+    final paged = filtered.skip(safeOffset).take(safeLimit).toList();
+
+    return Right(
+      BasePagination(
+        data: paged,
+        total: filtered.length,
+        limit: safeLimit,
+        offset: safeOffset,
+      ),
+    );
+  }
+
+  @override
+  Future<Either<BaseException, bool>> bulkShiftAssignment(
+    List<ShiftAssignment> dto,
+  ) async {
+    bulkShiftAssignmentCallCount++;
+    if (throwOnMutate) throw Exception('Unexpected bulk error');
+    if (shouldFail) return Left(NetworkException(failMessage));
+
+    for (var i = 0; i < dto.length; i++) {
+      final item = dto[i];
+      assignments.add(
+        ShiftAssignment(
+          id: 'ros-srv-${assignments.length + 1}',
+          date: item.date,
+          shiftId: item.shiftId,
+          shiftName: item.shiftName,
+          shiftHours: item.shiftHours,
+          compactHours: item.compactHours,
+          isOvernight: item.isOvernight,
+          employeeId: item.employeeId,
+          employeeName: item.employeeName,
+          employeeNik: item.employeeNik,
+        ),
+      );
+    }
+    return const Right(true);
+  }
+
+  @override
+  Future<Either<BaseException, bool>> deleteShiftAssignmentById(
+    ShiftAssignment dto,
+  ) async {
+    deleteShiftAssignmentCallCount++;
+    if (throwOnMutate) throw Exception('Unexpected delete error');
+    if (shouldFail) return Left(NetworkException(failMessage));
+
+    assignments.removeWhere((item) => item.id == dto.id);
+    return const Right(true);
   }
 }
 

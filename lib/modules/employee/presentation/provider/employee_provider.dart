@@ -19,6 +19,11 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
   String? _employeesError;
   List<Employee> _employees = [];
 
+  bool _isLoadingEmployeeOptions = false;
+  bool _hasLoadedEmployeeOptions = false;
+  String? _employeeOptionsError;
+  List<Employee> _activeEmployeeOptions = [];
+
   bool _isLoadingAccounts = false;
   bool _isLoadingMoreAccounts = false;
   bool _hasLoadedAccounts = false;
@@ -47,6 +52,12 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
   String? get employeesError => _employeesError;
   List<Employee> get employees => _employees;
 
+  bool get isLoadingEmployeeOptions => _isLoadingEmployeeOptions;
+  bool get hasLoadedEmployeeOptions => _hasLoadedEmployeeOptions;
+  String? get employeeOptionsError => _employeeOptionsError;
+  List<Employee> get activeEmployeeOptions =>
+      _activeEmployeeOptions.isNotEmpty ? _activeEmployeeOptions : _employees;
+
   bool get isLoadingAccounts => _isLoadingAccounts;
   bool get isLoadingMoreAccounts => _isLoadingMoreAccounts;
   bool get hasLoadedAccounts => _hasLoadedAccounts;
@@ -74,6 +85,42 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
   bool get hasMoreAccounts =>
       _accounts.length < _totalAccounts &&
       _accountsCurrentPage < totalAccountsPages;
+
+  Future<void> getActiveEmployeeOptions({bool forceRefresh = false}) async {
+    if (!forceRefresh &&
+        (_isLoadingEmployeeOptions || _hasLoadedEmployeeOptions)) {
+      return;
+    }
+
+    _isLoadingEmployeeOptions = true;
+    _employeeOptionsError = null;
+    notifyListeners();
+
+    final result = await repository.getEmployees(
+      keyword: '',
+      department: '',
+      status: 'ACTIVE',
+      page: 1,
+      limit: 100,
+      offset: 0,
+    );
+
+    result.fold(
+      (l) {
+        _employeeOptionsError = l.errorMessage;
+        debugPrint(
+          'EmployeeProvider.getActiveEmployeeOptions error: ${l.errorMessage}',
+        );
+      },
+      (r) {
+        _hasLoadedEmployeeOptions = true;
+        _activeEmployeeOptions = List<Employee>.from(r.data);
+      },
+    );
+
+    _isLoadingEmployeeOptions = false;
+    notifyListeners();
+  }
 
   Future<void> getEmployees({
     String? keyword,

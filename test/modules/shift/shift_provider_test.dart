@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
+import 'package:flutter_hris_app/modules/shift/data/model/shift_assignment_model.dart';
 import 'package:flutter_hris_app/modules/shift/data/model/shift_model.dart';
 import 'package:flutter_hris_app/modules/shift/data/repository/shift_repository_impl.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift.dart';
+import 'package:flutter_hris_app/modules/shift/domain/entity/shift_assignment.dart';
 import 'package:flutter_hris_app/modules/shift/presentation/provider/shift_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/test_helpers.dart';
 
 void main() {
-  group('ShiftModel & ShiftRepositoryImpl Query Tests', () {
+  group('ShiftModel, ShiftAssignmentModel & Repository Query Tests', () {
     test('ShiftModel.fromJson mem-parsing HH:mm, HH:mm:ss, dan ISO tanpa locale', () {
       final model = ShiftModel.fromJson({
         'id': 'sh-1',
@@ -32,6 +35,26 @@ void main() {
     test('ShiftModel.parseTimeOfDay menolak format tidak valid', () {
       expect(() => ShiftModel.parseTimeOfDay('25:99'), throwsFormatException);
       expect(() => ShiftModel.parseTimeOfDay('invalid'), throwsFormatException);
+    });
+
+    test('ShiftAssignmentModel.fromJson mendukung work_date fallback dan null guard', () {
+      final model = ShiftAssignmentModel.fromJson({
+        'id': 'ros-99',
+        'work_date': '2026-12-04',
+        'shift_id': 'shift-malam',
+        'shift_name': 'Shift Malam',
+        'shift_hours': '22:00 – 06:00',
+        'compact_hours': null,
+        'is_overnight': 1,
+        'employee_id': 'emp-1',
+        'employee_name': 'Budi Santoso',
+        'employee_nik': 'SBX-0014',
+      });
+
+      expect(model.id, 'ros-99');
+      expect(model.date, DateTime(2026, 12, 4));
+      expect(model.compactHours, '');
+      expect(model.isOvernight, isTrue);
     });
 
     test('buildGetShiftsQuery memetakan filter status dengan benar', () {
@@ -76,6 +99,46 @@ void main() {
       );
       expect(inactiveEnum['is_active'], isFalse);
     });
+
+    test('buildBulkShiftPayload memformat work_date menjadi yyyy-MM-dd dan query assignments mengabaikan kosong', () {
+      final payload = ShiftRepositoryImpl.buildBulkShiftPayload([
+        ShiftAssignment(
+          id: 'ros-1',
+          date: DateTime(2026, 12, 5),
+          shiftId: 'shift-pagi',
+          shiftName: 'Shift Pagi',
+          shiftHours: '08:00 – 16:00',
+          compactHours: '08:00–16:00',
+          isOvernight: false,
+          employeeId: 'emp-1',
+          employeeName: 'Budi Santoso',
+          employeeNik: 'SBX-0014',
+        ),
+      ]);
+
+      expect(payload['assignments'], [
+        {
+          'employee_id': 'emp-1',
+          'shift_id': 'shift-pagi',
+          'work_date': '2026-12-05',
+        },
+      ]);
+
+      final query = ShiftRepositoryImpl.buildGetShiftAssignmentsQuery(
+        employeeId: '',
+        shiftId: 'shift-pagi',
+        startDate: DateTime(2026, 12, 1),
+        endDate: DateTime(2026, 12, 7),
+        limit: 10,
+        offset: 0,
+      );
+      expect(query.containsKey('employee_id'), isFalse);
+      expect(query['shift_id'], 'shift-pagi');
+      expect(query['start_date'], '2026-12-01');
+      expect(query['end_date'], '2026-12-07');
+      expect(query['limit'], 10);
+      expect(query['offset'], 0);
+    });
   });
 
   group('ShiftProvider Unit Tests', () {
@@ -94,12 +157,11 @@ void main() {
       expect(provider.shiftLimit, 2);
       expect(provider.shiftCurrentPage, 1);
       expect(provider.shiftTotal, 3);
-      expect(provider.totalPages, 2);
+      expect(provider.totalShiftPages, 2);
       expect(provider.shifts.length, 2);
-      expect(provider.hasPreviousPage, isFalse);
-      expect(provider.hasNextPage, isTrue);
+      expect(provider.hasShiftPreviousPage, isFalse);
+      expect(provider.hasShiftNextPage, isTrue);
 
-      // previousPage pada halaman 1 tidak memanggil repository lagi
       final callsBeforePrev = repo.getShiftsCallCount;
       await provider.previousPage();
       expect(repo.getShiftsCallCount, callsBeforePrev);
@@ -107,27 +169,29 @@ void main() {
       await provider.nextPage();
       expect(provider.shiftCurrentPage, 2);
       expect(provider.shifts.length, 1);
-      expect(provider.hasPreviousPage, isTrue);
-      expect(provider.hasNextPage, isFalse);
+      expect(provider.hasShiftPreviousPage, isTrue);
+      expect(provider.hasShiftNextPage, isFalse);
 
-      // nextPage pada halaman terakhir tidak memanggil repository lagi
       final callsBeforeNext = repo.getShiftsCallCount;
       await provider.nextPage();
       expect(repo.getShiftsCallCount, callsBeforeNext);
     });
 
-    test('loadMoreShifts menambah data secara append tanpa duplikasi', () async {
-      await provider.getShifts(page: 1, limit: 2);
-      expect(provider.shifts.length, 2);
-      expect(provider.hasMoreShifts, isTrue);
+    test('getShiftOptions memuat semua shift aktif tanpa mengganggu filter Master Shift', () async {
+      await provider.getShifts(keyword: 'Malam', page: 1);
+      expect(provider.shifts.map((s) => s.name), ['Shift Malam']);
 
-      await provider.loadMoreShifts();
-      expect(provider.shiftCurrentPage, 2);
-      expect(provider.shifts.length, 3);
-      expect(provider.hasMoreShifts, isFalse);
+      await provider.getShiftOptions();
+      expect(provider.hasLoadedShiftOptions, isTrue);
+      expect(
+        provider.activeShiftOptions.map((s) => s.name),
+        ['Shift Pagi', 'Shift Malam'],
+      );
+      // Tab Master Shift tetap terfilter 'Malam'
+      expect(provider.shifts.map((s) => s.name), ['Shift Malam']);
     });
 
-    test('addShift mengembalikan bool, membuat referensi list baru, mereset error, dan notify 1x', () async {
+    test('addShift & editShift aman tanpa context, mengembalikan bool, mereset error, dan notify 1x', () async {
       repo.shouldFail = true;
       await provider.getShifts(page: 1);
       expect(provider.shiftsError, isNotNull);
@@ -154,30 +218,127 @@ void main() {
       expect(provider.shifts.any((s) => s.name == 'Shift Sore'), isTrue);
       expect(provider.shiftTotal, 1);
       expect(notifyCount, 1);
-    });
 
-    test('editShift memperbarui item dengan referensi list baru dan menangani kegagalan', () async {
-      await provider.getShifts(page: 1);
       final target = provider.shifts.first;
-      final beforeList = provider.shifts;
-      var notifyCount = 0;
-      provider.addListener(() => notifyCount++);
-
       final ok = await provider.editShift(
-        target.copyWith(name: 'Shift Pagi Revisi', isActive: false),
+        target.copyWith(name: 'Shift Sore Revisi', isActive: false),
       );
-
       expect(ok, isTrue);
-      expect(identical(beforeList, provider.shifts), isFalse);
-      expect(provider.shifts.first.name, 'Shift Pagi Revisi');
-      expect(provider.shifts.first.isActive, isFalse);
-      expect(notifyCount, 1);
+      expect(provider.shifts.first.name, 'Shift Sore Revisi');
+      expect(notifyCount, 2);
 
       repo.throwOnMutate = true;
       final failed = await provider.editShift(target);
       expect(failed, isFalse);
       expect(provider.shiftsError, contains('Unexpected update error'));
-      expect(notifyCount, 2);
+      expect(notifyCount, 3);
+    });
+
+    test('getShiftAssignments menghitung offset dengan benar dan mempertahankan filter saat pagination', () async {
+      final manyRepo = FakeShiftRepository(
+        initialAssignments: [
+          for (var i = 1; i <= 5; i++)
+            ShiftAssignment(
+              id: 'ros-$i',
+              date: DateTime(2026, 12, i),
+              shiftId: 'shift-pagi',
+              shiftName: 'Shift Pagi',
+              shiftHours: '08:00 – 16:00',
+              compactHours: '08:00–16:00',
+              isOvernight: false,
+              employeeId: 'emp-1',
+              employeeName: 'Budi Santoso',
+              employeeNik: 'SBX-0014',
+            ),
+        ],
+      );
+      final p = ShiftProvider(repository: manyRepo);
+
+      await p.getShiftAssignments(
+        employeeId: 'emp-1',
+        shiftId: 'shift-pagi',
+        startDate: DateTime(2026, 12, 1),
+        endDate: DateTime(2026, 12, 7),
+        page: 1,
+        limit: 2,
+      );
+
+      expect(manyRepo.lastAssignmentOffset, 0);
+      expect(manyRepo.lastAssignmentLimit, 2);
+      expect(manyRepo.lastAssignmentEmployeeId, 'emp-1');
+      expect(manyRepo.lastAssignmentShiftId, 'shift-pagi');
+      expect(p.shiftAssignments.length, 2);
+      expect(p.shiftAssignmentTotal, 5);
+      expect(p.totalShiftAssignmentPages, 3);
+      expect(p.hasShiftAssignmentNextPage, isTrue);
+
+      await p.nextShiftAssignmentPage();
+      expect(p.shiftAssignmentCurrentPage, 2);
+      expect(manyRepo.lastAssignmentOffset, 2);
+      expect(manyRepo.lastAssignmentLimit, 2);
+      expect(manyRepo.lastAssignmentEmployeeId, 'emp-1');
+      expect(manyRepo.lastAssignmentShiftId, 'shift-pagi');
+      expect(p.shiftAssignments.map((e) => e.id), ['ros-3', 'ros-4']);
+
+      await p.loadMoreShiftAssignments();
+      expect(p.shiftAssignmentCurrentPage, 3);
+      expect(manyRepo.lastAssignmentOffset, 4);
+      expect(p.shiftAssignments.length, 3);
+    });
+
+    test('bulkShifts dan deleteShiftById memperbarui list assignment & total dari repository', () async {
+      await provider.getShiftAssignments(page: 1);
+      expect(provider.shiftAssignments.length, 2);
+      expect(provider.shiftAssignmentTotal, 2);
+
+      final added = await provider.bulkShifts([
+        ShiftAssignment(
+          id: 'ros-client-tmp',
+          date: DateTime(2026, 12, 5),
+          shiftId: 'shift-pagi',
+          shiftName: 'Shift Pagi',
+          shiftHours: '08:00 – 16:00',
+          compactHours: '08:00–16:00',
+          isOvernight: false,
+          employeeId: 'emp-3',
+          employeeName: 'Dewi Kartika',
+          employeeNik: 'SBX-0021',
+        ),
+      ]);
+
+      expect(added, isTrue);
+      expect(provider.shiftAssignmentTotal, 3);
+      expect(provider.shiftAssignments.length, 3);
+      // ID sudah disinkronkan dari server (FakeShiftRepository -> 'ros-srv-3')
+      expect(provider.shiftAssignments.last.id, 'ros-srv-3');
+
+      final removed = await provider.deleteShiftById(
+        provider.shiftAssignments.last,
+      );
+      expect(removed, isTrue);
+      expect(provider.shiftAssignmentTotal, 2);
+      expect(provider.shiftAssignments.length, 2);
+    });
+  });
+
+  group('EmployeeProvider.getActiveEmployeeOptions Tests', () {
+    test('memuat karyawan aktif ke activeEmployeeOptions tanpa merusak pagination halaman karyawan', () async {
+      final empRepo = FakeEmployeeRepository();
+      final empProvider = EmployeeProvider(repository: empRepo);
+
+      await empProvider.getEmployees(keyword: 'Dewi', page: 1, limit: 1);
+      expect(empProvider.employees.length, 1);
+      expect(empProvider.employees.first.name, 'Dewi Kartika');
+
+      await empProvider.getActiveEmployeeOptions();
+      expect(empProvider.hasLoadedEmployeeOptions, isTrue);
+      expect(empProvider.activeEmployeeOptions.length, 3);
+      expect(
+        empProvider.activeEmployeeOptions.every((e) => e.isActive),
+        isTrue,
+      );
+      // List utama di EmployeeManagement tetap tidak berubah
+      expect(empProvider.employees.length, 1);
     });
   });
 }

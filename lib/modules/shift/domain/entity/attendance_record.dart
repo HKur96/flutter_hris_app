@@ -85,7 +85,7 @@ class AttendanceSampleData {
   static List<AttendanceRecord> initialRecords() => [
     AttendanceRecord(
       id: 'att-1',
-      employeeId: 'budi',
+      employeeId: 'emp-1',
       employeeName: 'Budi Santoso',
       employeeNik: 'SBX-0014',
       date: DateTime(2026, 12, 3),
@@ -99,7 +99,7 @@ class AttendanceSampleData {
     ),
     AttendanceRecord(
       id: 'att-2',
-      employeeId: 'siti',
+      employeeId: 'emp-2',
       employeeName: 'Siti Aminah',
       employeeNik: 'SBX-0018',
       date: DateTime(2026, 12, 3),
@@ -113,7 +113,7 @@ class AttendanceSampleData {
     ),
     AttendanceRecord(
       id: 'att-3',
-      employeeId: 'dewi',
+      employeeId: 'emp-3',
       employeeName: 'Dewi Kartika',
       employeeNik: 'SBX-0021',
       date: DateTime(2026, 12, 3),
@@ -123,7 +123,7 @@ class AttendanceSampleData {
     ),
     AttendanceRecord(
       id: 'att-4',
-      employeeId: 'agus',
+      employeeId: 'emp-4',
       employeeName: 'Agus Salim',
       employeeNik: 'SBX-0024',
       date: DateTime(2026, 12, 3),

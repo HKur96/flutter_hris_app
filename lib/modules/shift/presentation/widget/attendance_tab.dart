@@ -3,10 +3,12 @@ import 'package:flutter_hris_app/core/components/app_dropdown.dart';
 import 'package:flutter_hris_app/core/components/app_text_field.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/attendance_record.dart';
-import 'package:flutter_hris_app/modules/shift/domain/entity/shift_assignment.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift_enums.dart';
+import 'package:flutter_hris_app/modules/shift/presentation/provider/shift_provider.dart';
 import 'package:flutter_hris_app/modules/shift/presentation/widget/shift_shared_widgets.dart';
+import 'package:provider/provider.dart';
 
 /// Tab "Data Presensi" hasil konversi `shift_presensi_data_presensi_mobile` dan `_web`.
 /// Seluruh reaktivitas state dikelola dengan [ValueNotifier] tanpa `setState`.
@@ -250,7 +252,7 @@ class AttendanceTab extends StatelessWidget {
               _buildRegularModeBanner(),
               const SizedBox(height: AppSpacing.gutterLg),
             ],
-            _buildWebFilterBar(isDesktop: isDesktop),
+            _buildWebFilterBar(context, isDesktop: isDesktop),
             const SizedBox(height: AppSpacing.gutterLg),
             if (visible.isEmpty)
               ShiftEmptyStateCard(
@@ -328,7 +330,7 @@ class AttendanceTab extends StatelessWidget {
     );
   }
 
-  Widget _buildWebFilterBar({required bool isDesktop}) {
+  Widget _buildWebFilterBar(BuildContext context, {required bool isDesktop}) {
     final dateRangeRow = Row(
       children: [
         Expanded(
@@ -357,18 +359,22 @@ class AttendanceTab extends StatelessWidget {
       ],
     );
 
+    final employees = context.watch<EmployeeProvider>().activeEmployeeOptions;
+    final validEmployeeId =
+        employees.any((e) => e.id == selectedEmployeeIdNotifier.value)
+        ? selectedEmployeeIdNotifier.value
+        : '';
+
     final employeeDropdown = ShiftFilterDropdown<String>(
-      value: selectedEmployeeIdNotifier.value,
+      value: validEmployeeId,
       items: [
         DropdownMenuItem(
           value: '',
-          child: Text(
-            'Karyawan: Semua (${ShiftAssignmentSampleData.employees.length})',
-          ),
+          child: Text('Karyawan: Semua (${employees.length})'),
         ),
-        ...ShiftAssignmentSampleData.employees.map(
+        ...employees.map(
           (emp) =>
-              DropdownMenuItem(value: emp.id, child: Text(emp.displayWithNik)),
+              DropdownMenuItem(value: emp.id, child: Text(emp.displayWithNIK)),
         ),
       ],
       onChanged: (val) => selectedEmployeeIdNotifier.value = val ?? '',
@@ -545,6 +551,10 @@ class _AttendanceFormDialog extends StatefulWidget {
 
 class _AttendanceFormDialogState extends State<_AttendanceFormDialog> {
   final _formKey = GlobalKey<FormState>();
+  late final EmployeeProvider _employeeProvider = context
+      .read<EmployeeProvider>();
+  late final ShiftProvider _shiftProvider = context.read<ShiftProvider>();
+
   late final ValueNotifier<String> _employeeIdNotifier;
   late final ValueNotifier<DateTime> _dateNotifier;
   late final ValueNotifier<AttendanceStatus> _statusNotifier;
@@ -555,9 +565,11 @@ class _AttendanceFormDialogState extends State<_AttendanceFormDialog> {
   void initState() {
     super.initState();
     final initial = widget.initialRecord;
-    _employeeIdNotifier = ValueNotifier(
-      initial?.employeeId ?? ShiftAssignmentSampleData.employees.first.id,
-    );
+    final initialEmployees = _employeeProvider.activeEmployeeOptions;
+    final defaultEmpId =
+        initial?.employeeId ??
+        (initialEmployees.isNotEmpty ? initialEmployees.first.id : '');
+    _employeeIdNotifier = ValueNotifier(defaultEmpId);
     _dateNotifier = ValueNotifier(initial?.date ?? DateTime(2026, 12, 3));
     _statusNotifier = ValueNotifier(
       initial?.status ?? AttendanceStatus.present,
@@ -568,10 +580,28 @@ class _AttendanceFormDialogState extends State<_AttendanceFormDialog> {
     _clockOutController = TextEditingController(
       text: initial?.clockOut ?? '16:00',
     );
+
+    _employeeProvider.addListener(_syncDefaultEmployeeSelection);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _employeeProvider.getActiveEmployeeOptions();
+      if (widget.isShift) {
+        _shiftProvider.getShiftOptions();
+      }
+    });
+  }
+
+  void _syncDefaultEmployeeSelection() {
+    final options = _employeeProvider.activeEmployeeOptions;
+    if (options.isNotEmpty &&
+        !options.any((e) => e.id == _employeeIdNotifier.value)) {
+      _employeeIdNotifier.value = options.first.id;
+    }
   }
 
   @override
   void dispose() {
+    _employeeProvider.removeListener(_syncDefaultEmployeeSelection);
     _employeeIdNotifier.dispose();
     _dateNotifier.dispose();
     _statusNotifier.dispose();
@@ -583,9 +613,16 @@ class _AttendanceFormDialogState extends State<_AttendanceFormDialog> {
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final emp = ShiftAssignmentSampleData.employees.firstWhere(
-      (e) => e.id == _employeeIdNotifier.value,
-    );
+    final existing = widget.initialRecord;
+    final emp = _employeeProvider.activeEmployeeOptions
+        .where((e) => e.id == _employeeIdNotifier.value)
+        .firstOrNull;
+    if (emp == null && existing == null) return;
+
+    final resolvedEmpId = emp?.id ?? existing!.employeeId;
+    final resolvedEmpName = emp?.name ?? existing!.employeeName;
+    final resolvedEmpNik = emp?.nik ?? existing!.employeeNik;
+
     final status = _statusNotifier.value;
     final needsClock =
         status == AttendanceStatus.present || status == AttendanceStatus.late;
@@ -596,19 +633,39 @@ class _AttendanceFormDialogState extends State<_AttendanceFormDialog> {
         ? _computeDurationLabel(clockIn, clockOut)
         : null;
 
-    final existing = widget.initialRecord;
+    final matchedAssignment = widget.isShift
+        ? _shiftProvider.findAssignmentForEmployeeOnDate(
+            employeeId: resolvedEmpId,
+            date: _dateNotifier.value,
+          )
+        : null;
+    final fallbackShift = widget.isShift
+        ? _shiftProvider.activeShiftOptions.firstOrNull
+        : null;
+
+    final resolvedShiftName =
+        existing?.shiftName ??
+        (widget.isShift
+            ? (matchedAssignment?.shiftName ??
+                  fallbackShift?.name ??
+                  'Shift Pagi')
+            : 'Jam Reguler');
+    final resolvedShiftHours =
+        existing?.shiftHours ??
+        (widget.isShift
+            ? (matchedAssignment?.shiftHours ??
+                  fallbackShift?.timeRangeLabel ??
+                  '08:00 – 16:00')
+            : '08:30 – 17:30');
+
     final record = AttendanceRecord(
       id: existing?.id ?? 'att-${DateTime.now().microsecondsSinceEpoch}',
-      employeeId: emp.id,
-      employeeName: emp.name,
-      employeeNik: emp.nik,
+      employeeId: resolvedEmpId,
+      employeeName: resolvedEmpName,
+      employeeNik: resolvedEmpNik,
       date: _dateNotifier.value,
-      shiftName:
-          existing?.shiftName ??
-          (widget.isShift ? 'Shift Pagi' : 'Jam Reguler'),
-      shiftHours:
-          existing?.shiftHours ??
-          (widget.isShift ? '08:00 – 16:00' : '08:30 – 17:30'),
+      shiftName: resolvedShiftName,
+      shiftHours: resolvedShiftHours,
       clockIn: clockIn,
       clockOut: clockOut,
       durationLabel: duration,
@@ -690,22 +747,76 @@ class _AttendanceFormDialogState extends State<_AttendanceFormDialog> {
                     children: [
                       ValueListenableBuilder<String>(
                         valueListenable: _employeeIdNotifier,
-                        builder: (_, empId, _) => AppDropdown<String>(
-                          label: 'Karyawan',
-                          value: empId,
-                          enabled: !isEdit,
-                          items: ShiftAssignmentSampleData.employees
-                              .map(
-                                (emp) => DropdownMenuItem(
-                                  value: emp.id,
-                                  child: Text(emp.displayWithNik),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (val) {
-                            if (val != null) _employeeIdNotifier.value = val;
-                          },
-                        ),
+                        builder: (_, empId, _) {
+                          final employeeProvider = context
+                              .watch<EmployeeProvider>();
+                          final employees =
+                              employeeProvider.activeEmployeeOptions;
+
+                          if (employeeProvider.isLoadingEmployeeOptions &&
+                              employees.isEmpty) {
+                            return const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                  SizedBox(width: AppSpacing.gutterSm),
+                                  Text('Memuat daftar karyawan...'),
+                                ],
+                              ),
+                            );
+                          }
+
+                          final validEmpId =
+                              employees.any((e) => e.id == empId)
+                              ? empId
+                              : (employees.isNotEmpty
+                                    ? employees.first.id
+                                    : '');
+
+                          final items = employees.isNotEmpty
+                              ? employees
+                                    .map(
+                                      (emp) => DropdownMenuItem(
+                                        value: emp.id,
+                                        child: Text(emp.displayWithNIK),
+                                      ),
+                                    )
+                                    .toList()
+                              : [
+                                  if (isEdit &&
+                                      widget.initialRecord != null)
+                                    DropdownMenuItem(
+                                      value: widget.initialRecord!.employeeId,
+                                      child: Text(
+                                        '${widget.initialRecord!.employeeName} (${widget.initialRecord!.employeeNik})',
+                                      ),
+                                    )
+                                  else
+                                    const DropdownMenuItem(
+                                      value: '',
+                                      child: Text('Belum ada data karyawan'),
+                                    ),
+                                ];
+
+                          return AppDropdown<String>(
+                            label: 'Karyawan',
+                            value: items.any((item) => item.value == validEmpId)
+                                ? validEmpId
+                                : items.first.value,
+                            enabled: !isEdit && employees.isNotEmpty,
+                            items: items,
+                            onChanged: (val) {
+                              if (val != null) _employeeIdNotifier.value = val;
+                            },
+                          );
+                        },
                       ),
                       const SizedBox(height: AppSpacing.gutterMd),
                       Text('Tanggal', style: AppTypography.labelLg),

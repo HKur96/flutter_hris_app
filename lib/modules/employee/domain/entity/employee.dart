@@ -72,6 +72,8 @@ class Employee extends Equatable {
     userId: userId ?? this.userId,
   );
 
+  String get displayWithNIK => '$name ($nik)';
+
   @override
   List<Object?> get props => [
     id,
