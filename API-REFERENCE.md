@@ -224,10 +224,13 @@ Cloudflare Workers REST API berjalan di atas infrastruktur Cloudflare Global Edg
   - `'performance'`: Upah borongan murni berdasarkan kuantitas hasil kerja (`piece_rate_pay`), `base_salary` = 0.
   - `'hybrid'`: Kombinasi gaji pokok tetap + upah produksi borongan (`base_salary` + `piece_rate_pay`).
   - _Default:_ `'fixed'` jika tidak dikirim.
+- **Validasi Unique NIK (Soft-Delete Aware):**
+  - NIK wajib unik untuk karyawan aktif (`deleted_at IS NULL`). Jika NIK sudah dipakai karyawan aktif lain, API mengembalikan `409 Conflict` dengan kode `DUPLICATE_NIK`.
+  - Jika karyawan sebelumnya sudah di-soft-delete (`DELETE /api/v1/employees/:id`), NIK tersebut dapat didaftarkan kembali untuk karyawan baru.
 - **Contoh curl:**
   ```bash
-  curl -L -X POST "https://hris-backend-worker.<account>.workers.dev/api/v1/api/v1/employees" \
-    -H "Content-Type: text/plain;charset=utf-8" \
+  curl -L -X POST "https://hris-backend-worker.<account>.workers.dev/api/v1/employees" \
+    -H "Content-Type: application/json" \
     -d '{
       "auth_token": "YOUR_ADMIN_TOKEN",
       "nik": "3201234567890001",
@@ -238,6 +241,7 @@ Cloudflare Workers REST API berjalan di atas infrastruktur Cloudflare Global Edg
       "position": "Backend Developer",
       "join_date": "2026-01-15",
       "employment_status": "ACTIVE",
+      "compensation_type": "fixed",
       "base_salary": 12500000
     }'
   ```
@@ -256,10 +260,13 @@ Cloudflare Workers REST API berjalan di atas infrastruktur Cloudflare Global Edg
       "position": "Backend Developer",
       "join_date": "2026-01-15",
       "employment_status": "ACTIVE",
+      "compensation_type": "fixed",
       "base_salary": 12500000,
       "created_at": "2026-11-20T10:00:00.000Z",
       "updated_at": "2026-11-20T10:00:00.000Z",
-      "deleted_at": null
+      "deleted_at": null,
+      "has_user": false,
+      "user_id": null
     }
   }
   ```
@@ -270,16 +277,52 @@ Cloudflare Workers REST API berjalan di atas infrastruktur Cloudflare Global Edg
 
 - **Method:** `GET`
 - **Path:** `/api/v1/employees`
-- **Role:** `OWNER`, `ADMIN`
+- **Role:** `OWNER`, `ADMIN`, `MANAGER`
 - **Query Parameters:**
   - `search` (opsional): Pencarian nama, NIK, atau email
   - `department` (opsional): Filter divisi
   - `employment_status` (opsional): `ACTIVE` atau `INACTIVE`
-  - `limit` (opsional, default 50, maks 100)
+  - `compensation_type` (opsional): Filter sistem kompensasi (`fixed`, `performance`, `hybrid`)
+  - `has_user` (opsional): Filter status korelasi dengan tabel `users` (`true` = sudah punya akun login, `false` = belum terhubung ke akun login)
+  - `limit` (opsional, default 20, maks 100)
   - `offset` (opsional, default 0)
 - **Contoh curl:**
   ```bash
-  curl -L -X GET "https://hris-backend-worker.<account>.workers.dev/api/v1/api/v1/employees&auth_token=YOUR_TOKEN&search=Budi&limit=10"
+  curl -L -X GET "https://hris-backend-worker.<account>.workers.dev/api/v1/employees?auth_token=YOUR_TOKEN&search=Budi&compensation_type=fixed&has_user=false&limit=20&offset=0"
+  ```
+- **Contoh Response (200):**
+  ```json
+  {
+    "success": true,
+    "status": 200,
+    "data": [
+      {
+        "id": "e4b5f8c2-3e44-4f81-a589-918237461234",
+        "nik": "3201234567890001",
+        "name": "Budi Santoso",
+        "email": "budi.santoso@company.com",
+        "phone": "081234567890",
+        "department": "Engineering",
+        "position": "Backend Developer",
+        "join_date": "2026-01-15",
+        "employment_status": "ACTIVE",
+        "compensation_type": "fixed",
+        "base_salary": 12500000,
+        "created_at": "2026-11-20T10:00:00.000Z",
+        "updated_at": "2026-11-20T10:00:00.000Z",
+        "deleted_at": null,
+        "has_user": true,
+        "user_id": "22222222-3333-4444-8555-666666666666"
+      }
+    ],
+    "meta": {
+      "message": "Success",
+      "total": 1,
+      "limit": 20,
+      "offset": 0,
+      "timestamp": "2026-12-03T10:00:00.000Z"
+    }
+  }
   ```
 
 ---
@@ -291,7 +334,7 @@ Cloudflare Workers REST API berjalan di atas infrastruktur Cloudflare Global Edg
 - **Role:** `OWNER`, `ADMIN`, `EMPLOYEE` (Karyawan dibatasi pada datanya sendiri)
 - **Contoh curl:**
   ```bash
-  curl -L -X GET "https://hris-backend-worker.<account>.workers.dev/api/v1/api/v1/employees/e4b5f8c2-3e44-4f81-a589-918237461234&auth_token=YOUR_TOKEN"
+  curl -L -X GET "https://hris-backend-worker.<account>.workers.dev/api/v1/employees/e4b5f8c2-3e44-4f81-a589-918237461234?auth_token=YOUR_TOKEN"
   ```
 
 ---
@@ -307,6 +350,7 @@ Cloudflare Workers REST API berjalan di atas infrastruktur Cloudflare Global Edg
     "auth_token": "<JWT_TOKEN>",
     "_method": "PUT",
     "position": "Engineering Lead",
+    "compensation_type": "hybrid",
     "base_salary": 15000000
   }
   ```

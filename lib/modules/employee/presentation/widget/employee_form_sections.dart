@@ -5,6 +5,7 @@ import 'package:flutter_hris_app/core/components/app_text_field.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/core/utils/currency_input_formatter.dart';
+import 'package:flutter_hris_app/modules/employee/domain/entity/employee_record.dart';
 
 /// Section Sistem Penggajian: 3 pilihan skema + field gaji pokok / catatan borongan kondisional.
 class EmployeeCompensationSection extends StatelessWidget {
@@ -189,6 +190,222 @@ class EmployeeCompensationSection extends StatelessWidget {
   }
 }
 
+/// Membuka dialog form untuk membuat akun login karyawan.
+Future<CreateUserFormResult?> showCreateUserForm(BuildContext context) {
+  return showDialog<CreateUserFormResult?>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => const _CreateUserDialog(),
+  );
+}
+
+class _CreateUserDialog extends StatefulWidget {
+  const _CreateUserDialog();
+
+  @override
+  State<_CreateUserDialog> createState() => _CreateUserDialogState();
+}
+
+class _CreateUserDialogState extends State<_CreateUserDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _passwordController = TextEditingController();
+  Role _selectedRole = Role.employee;
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    Navigator.of(context).pop(
+      CreateUserFormResult(
+        accountRole: _selectedRole,
+        initialPassword: _passwordController.text.trim(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: AppColors.surface,
+      insetPadding: const EdgeInsets.all(AppSpacing.gutterLg),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        side: const BorderSide(color: AppColors.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gutterXl,
+                vertical: AppSpacing.gutterLg,
+              ),
+              decoration: const BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: AppColors.outlineVariant),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Buat Akun Login', style: AppTypography.titleMd),
+                        const SizedBox(height: AppSpacing.gutterXs),
+                        Text(
+                          'Tentukan role akses dan kata sandi awal karyawan.',
+                          style: AppTypography.bodyMd.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 20),
+                    tooltip: 'Tutup',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSpacing.gutterXl),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AppDropdown<Role>(
+                        label: 'Role',
+                        value: _selectedRole,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 12,
+                        ),
+                        items: const [
+                          DropdownMenuItem(
+                            value: Role.employee,
+                            child: Text('KARYAWAN'),
+                          ),
+                          DropdownMenuItem(
+                            value: Role.admin,
+                            child: Text('ADMIN'),
+                          ),
+                          DropdownMenuItem(
+                            value: Role.manager,
+                            child: Text('MANAGER'),
+                          ),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) {
+                            setState(() => _selectedRole = val);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: AppSpacing.gutterMd),
+                      AppTextField(
+                        label: 'Kata Sandi Awal',
+                        controller: _passwordController,
+                        hintText: 'Min. 6 karakter',
+                        isRequired: true,
+                        isPassword: true,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _submit(),
+                        validator: (val) {
+                          if (val == null || val.trim().length < 6) {
+                            return 'Kata sandi minimal 6 karakter';
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gutterXl,
+                vertical: AppSpacing.gutterMd,
+              ),
+              decoration: const BoxDecoration(
+                color: AppColors.surfaceContainerLow,
+                border: Border(
+                  top: BorderSide(color: AppColors.outlineVariant),
+                ),
+              ),
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: AppSpacing.gutterSm,
+                runSpacing: AppSpacing.gutterSm,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      backgroundColor: AppColors.surface,
+                      side: const BorderSide(color: AppColors.outlineVariant),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gutterLg,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusDefault,
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      'Batal',
+                      style: AppTypography.labelLg.copyWith(
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                  ),
+                  ElevatedButton(
+                    onPressed: _submit,
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      elevation: 0,
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.onPrimary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gutterLg,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusDefault,
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      'Buat Akun',
+                      style: AppTypography.labelLg.copyWith(
+                        color: AppColors.onPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Section Quick Account Provisioning (khusus mode Tambah Karyawan).
 class EmployeeQuickAccountSection extends StatelessWidget {
   final bool enabled;
@@ -217,19 +434,11 @@ class EmployeeQuickAccountSection extends StatelessWidget {
     final roleField = AppDropdown<Role>(
       label: 'Role',
       value: selectedRole,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       items: const [
-        DropdownMenuItem(
-          value: Role.employee,
-          child: Text('KARYAWAN'),
-        ),
-        DropdownMenuItem(
-          value: Role.admin,
-          child: Text('ADMIN'),
-        ),
-        DropdownMenuItem(
-          value: Role.manager,
-          child: Text('MANAGER'),
-        ),
+        DropdownMenuItem(value: Role.employee, child: Text('KARYAWAN')),
+        DropdownMenuItem(value: Role.admin, child: Text('ADMIN')),
+        DropdownMenuItem(value: Role.manager, child: Text('MANAGER')),
       ],
       onChanged: (val) {
         if (val != null) onRoleChanged(val);

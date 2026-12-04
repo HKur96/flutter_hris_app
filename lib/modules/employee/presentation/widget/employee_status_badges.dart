@@ -30,11 +30,23 @@ class EmployeePillBadge extends StatelessWidget {
     );
   }
 
-  factory EmployeePillBadge.compensation(CompensationType type) {
+  factory EmployeePillBadge.compensation(
+    CompensationType type, {
+    bool detailed = false,
+  }) {
     final (label, tone) = switch (type) {
-      CompensationType.hybrid => ('Hybrid', EmployeePillTone.warning),
-      CompensationType.performance => ('Borongan', EmployeePillTone.info),
-      CompensationType.fixed => ('Tetap', EmployeePillTone.neutral),
+      CompensationType.hybrid => (
+        detailed ? 'Hybrid (Tetap + Borongan)' : 'Hybrid',
+        EmployeePillTone.warning,
+      ),
+      CompensationType.performance => (
+        detailed ? 'Borongan (Performance)' : 'Borongan',
+        EmployeePillTone.info,
+      ),
+      CompensationType.fixed => (
+        detailed ? 'Tetap (Fixed)' : 'Tetap',
+        EmployeePillTone.neutral,
+      ),
     };
     return EmployeePillBadge(label: label, tone: tone);
   }

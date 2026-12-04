@@ -17,6 +17,8 @@ class EmployeeModel extends Employee {
     required super.compensationType,
     required super.createdAt,
     required super.updatedAt,
+    required super.hasUser,
+    required super.userId,
   });
 
   factory EmployeeModel.fromJson(Map<String, dynamic> json) {
@@ -34,6 +36,8 @@ class EmployeeModel extends Employee {
       compensationType: CompensationType.fromValue(json['compensation_type']),
       createdAt: DateTime.parse(json['created_at']),
       updatedAt: DateTime.parse(json['updated_at']),
+      hasUser: json['has_user'] == true,
+      userId: json['user_id']
     );
   }
 }

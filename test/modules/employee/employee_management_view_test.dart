@@ -38,7 +38,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Karyawan & Akun'), findsOneWidget);
-        expect(find.text('Tambah'), findsOneWidget);
+        expect(find.text('Tambah Karyawan'), findsOneWidget);
         expect(find.byType(DataTable), findsNothing);
         expect(find.text('Semua (4)'), findsOneWidget);
         expect(find.text('Budi Santoso'), findsOneWidget);
@@ -68,7 +68,7 @@ void main() {
         // Pindah ke tab Akun Login
         await tester.tap(find.text('Akun Login'));
         await tester.pumpAndSettle();
-        expect(find.text('Buat Akun'), findsOneWidget);
+        expect(find.text('Tambah Karyawan'), findsOneWidget);
         expect(find.text('ahmad.wijaya@sixboxtailor.id'), findsOneWidget);
         expect(find.text('hendra.putra@sixboxtailor.id'), findsOneWidget);
       },
@@ -110,18 +110,20 @@ void main() {
         expect(find.text('Budi Santoso'), findsOneWidget);
         expect(find.text('Buat Akun'), findsWidgets); // untuk karyawan tanpa akun tertaut
 
-        // Buka Detail Budi Santoso
+        // Buka Detail Budi Santoso (inline Web detail view)
         await tester.ensureVisible(find.text('Detail').first);
         await tester.tap(find.text('Detail').first);
         await tester.pumpAndSettle();
         expect(find.text('NIK: SBX-0014'), findsOneWidget);
-        await tester.tap(find.text('Tutup'));
+        expect(find.text('Skema Penggajian'), findsOneWidget);
+        expect(find.text('Akun Akses Aplikasi'), findsOneWidget);
+        await tester.tap(find.text('Kembali ke Karyawan'));
         await tester.pumpAndSettle();
 
         // Pindah ke tab Akun Login
         await tester.tap(find.text('Akun Login'));
         await tester.pumpAndSettle();
-        expect(find.text('Buat Akun User'), findsOneWidget);
+        expect(find.text('Tambah Karyawan'), findsOneWidget);
         expect(find.text('Akun Anda'), findsOneWidget);
 
         // Nonaktifkan akun Hendra Putra
@@ -169,6 +171,8 @@ void main() {
           compensationType: CompensationType.fixed,
           createdAt: DateTime(2026, 1, 1),
           updatedAt: DateTime(2026, 1, 1),
+          hasUser: false,
+          userId: null,
         );
       });
     }

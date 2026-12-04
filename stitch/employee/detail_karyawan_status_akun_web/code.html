@@ -1,0 +1,364 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail Karyawan — Sixbox HRIS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15803D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-container': '#F0FDF4',
+        'on-primary-container': '#166534',
+        'accent': '#15803D',
+        'on-accent': '#FFFFFF',
+        'accent-container': '#F0FDF4',
+        'on-accent-container': '#166534',
+        'surface': '#FFFFFF',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'on-surface': '#0F172A',
+        'on-surface-variant': '#64748B',
+        'outline': '#94A3B8',
+        'outline-focus': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#B91C1C',
+        'error-border': '#FECACA',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#B45309',
+        'warning-border': '#FDE68A',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#F0FDF4',
+        'on-success-container': '#166534',
+        'success-border': '#BBF7D0',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#F0F9FF',
+        'on-info-container': '#0369A1',
+        'info-border': '#BAE6FD',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'card-pad': '40px',
+        'page-margin': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.015em', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.005em', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-container-low text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top App Bar (Matches Module 2 & 3 Shell) -->
+    <header class="sticky top-0 z-30 h-[56px] bg-surface border-b border-outline-variant px-gutter-xl flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="5.5" height="5.5" rx="1.2" class="fill-on-surface"></rect>
+            <rect x="9.25" y="2" width="5.5" height="5.5" rx="1.2" class="fill-on-surface"></rect>
+            <rect x="16.5" y="2" width="5.5" height="5.5" rx="1.2" class="fill-on-surface"></rect>
+            <rect x="2" y="9.25" width="5.5" height="5.5" rx="1.2" class="fill-on-surface"></rect>
+            <rect x="9.25" y="9.25" width="5.5" height="5.5" rx="1.2" class="fill-primary"></rect>
+            <rect x="16.5" y="9.25" width="5.5" height="5.5" rx="1.2" class="fill-on-surface"></rect>
+          </svg>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Sixbox Tailor Studio</span>
+        </div>
+        <span class="hidden sm:inline-block text-outline-variant" aria-hidden="true">|</span>
+        <span data-design-text-token="label-sm" class="hidden sm:inline-block font-label text-label-sm text-on-surface-variant">Konveksi &amp; Garment</span>
+      </div>
+      
+    </header>
+
+    <div class="flex-1 flex">
+      <!-- Left Fixed Sidebar (220px) -->
+      <aside class="hidden lg:flex w-[220px] shrink-0 bg-surface border-r border-outline-variant flex-col justify-between p-gutter-md">
+        <nav aria-label="Navigasi utama" class="flex flex-col gap-gutter-xs">
+          <a href="#beranda" class="min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-body-md flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+            <span>Beranda</span>
+          </a>
+          <a href="#karyawan" class="min-h-[40px] px-gutter-md rounded bg-primary-container text-primary font-label text-label-lg flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">group</span>
+            <span>Karyawan</span>
+          </a>
+          <a href="#presensi" class="min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-body-md flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">schedule</span>
+            <span>Presensi</span>
+          </a>
+          <a href="#borongan" class="min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-body-md flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">inventory_2</span>
+            <span>Borongan</span>
+          </a>
+          <a href="#approval" class="min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-body-md flex items-center justify-between gap-gutter-sm">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">task_alt</span>
+              <span>Approval</span>
+            </span>
+            <span class="px-1.5 py-0.5 rounded bg-warning-container border border-warning-border font-label text-label-sm text-warning tabular-nums">5</span>
+          </a>
+          <a href="#payroll" class="min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-body-md flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">payments</span>
+            <span>Payroll</span>
+          </a>
+          <a href="#pengaturan" class="min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-body-md flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+            <span>Pengaturan Toko</span>
+          </a>
+        </nav>
+
+        <div class="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+          <div class="px-gutter-md flex items-center justify-between">
+            
+          </div>
+          <button type="button" class="w-full min-h-[40px] px-gutter-md rounded text-left font-body text-body-md text-on-surface-variant hover:text-error hover:bg-error-container flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+            <span>Keluar</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Detail Workspace -->
+      <main class="flex-1 p-gutter-xl max-w-[1200px] flex flex-col gap-gutter-xl">
+
+        <!-- Breadcrumb & Action Buttons -->
+        <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <a href="#karyawan" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-on-surface-variant hover:text-on-surface">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+              <span>Kembali ke Karyawan</span>
+            </a>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            
+            <button type="button" class="min-h-[40px] px-gutter-lg rounded border border-outline-variant bg-surface hover:bg-surface-container-low font-label text-label-lg text-on-surface flex items-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+              <span>Edit Data</span>
+            </button>
+            
+          </div>
+        </section>
+
+        <!-- 2-Column Layout: 65% Profile & Comp (8 cols) | 35% Linked Account (4 cols) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+          <!-- Left Column (65%) -->
+          <div class="lg:col-span-8 flex flex-col gap-gutter-xl">
+
+            <!-- Card 1: Profil & Kepegawaian -->
+            <article class="bg-surface border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
+              <header class="flex items-start justify-between gap-gutter-md pb-gutter-lg border-b border-outline-variant">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center gap-gutter-md">
+                    <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Budi Santoso</h1>
+                    <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded bg-success-container border border-success-border font-label text-label-sm text-success">ACTIVE</span>
+                  </div>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">NIK: SBX-0014</span>
+                </div>
+              </header>
+
+              <dl class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-lg">
+                <div class="flex flex-col gap-gutter-xs">
+                  <dt data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Email</dt>
+                  <dd data-design-text-token="body-md" class="font-body text-body-md text-on-surface">budi.santoso@sixboxtailor.id</dd>
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <dt data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">No. Telepon</dt>
+                  <dd data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">0812-8890-1122</dd>
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <dt data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Departemen</dt>
+                  <dd data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Produksi</dd>
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <dt data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Jabatan</dt>
+                  <dd data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Penjahit Senior</dd>
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <dt data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Tanggal Bergabung</dt>
+                  <dd data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">14 Maret 2024</dd>
+                </div>
+              </dl>
+            </article>
+
+            <!-- Card 2: Skema Penggajian -->
+            <article class="bg-surface border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
+              <header class="flex items-center justify-between gap-gutter-md pb-gutter-md border-b border-outline-variant">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Skema Penggajian</h2>
+                <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded bg-warning-container border border-warning-border font-label text-label-sm text-warning">Hybrid (Tetap + Borongan)</span>
+              </header>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-lg">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Gaji Pokok Bulanan</span>
+                  <span data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface tabular-nums">Rp 2.200.000</span>
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Upah Tambahan</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Dihitung otomatis dari catatan produksi borongan yang disetujui.</span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Right Column (35%): Card 3 Akun Akses Aplikasi -->
+          <div class="lg:col-span-4">
+            <!-- State B: Sudah Punya Akun -->
+            <article id="account-state-b" class="bg-surface border border-outline-variant rounded-lg p-gutter-xl flex flex-col gap-gutter-lg">
+              <header class="flex items-center justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Akun Akses Aplikasi</h2>
+                <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded bg-success-container border border-success-border font-label text-label-sm text-success">Aktif</span>
+              </header>
+
+              <div class="flex flex-col gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Email Login</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface break-all">budi.santoso@sixboxtailor.id</span>
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Role Akses</span>
+                  <div>
+                    <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded bg-surface-container border border-outline-variant font-label text-label-sm text-on-surface">EMPLOYEE</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+                <button type="button" class="w-full min-h-[40px] px-gutter-md rounded border border-outline-variant bg-surface hover:bg-surface-container-low font-label text-label-lg text-on-surface">
+                  Edit Role / Reset Password
+                </button>
+                <button type="button" class="w-full min-h-[40px] px-gutter-md rounded border border-error-border bg-surface hover:bg-error-container font-label text-label-lg text-error">
+                  Nonaktifkan Akun
+                </button>
+              </div>
+            </article>
+
+            <!-- State A: Belum Ada Akun (Hidden by default) -->
+            <article id="account-state-a" class="hidden bg-surface border border-outline-variant rounded-lg p-gutter-xl flex-col gap-gutter-lg">
+              <header class="pb-gutter-md border-b border-outline-variant">
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Akun Akses Aplikasi</h2>
+              </header>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">
+                Karyawan ini belum memiliki akun untuk login ke aplikasi.
+              </p>
+              <button type="button" class="w-full min-h-[40px] px-gutter-md rounded border border-primary bg-surface hover:bg-primary-container font-label text-label-lg text-primary">
+                + Buatkan Akun Login
+              </button>
+            </article>
+          </div>
+
+        </section>
+      </main>
+    </div>
+
+    <!-- Confirmation Modal for Deactivate Employee (Hidden by default) -->
+    <div id="deactivate-modal" class="hidden fixed inset-0 z-50 bg-on-surface/40 items-center justify-center p-gutter-lg">
+      <div role="dialog" aria-modal="true" aria-labelledby="modal-deact-title" class="w-full max-w-[440px] bg-surface border border-outline-variant rounded-lg overflow-hidden">
+        <div class="p-gutter-xl flex flex-col gap-gutter-md">
+          <h2 id="modal-deact-title" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Nonaktifkan Karyawan?</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">
+            Data riwayat presensi dan penggajian <strong class="text-on-surface">Budi Santoso</strong> tetap tersimpan, namun karyawan ini tidak akan muncul di daftar aktif dan akun login terkait akan otomatis dinonaktifkan.
+          </p>
+        </div>
+        <footer class="px-gutter-xl py-gutter-md border-t border-outline-variant bg-surface-container-low flex items-center justify-end gap-gutter-sm">
+          <button type="button" onclick="closeDeactivateModal()" class="min-h-[40px] px-gutter-lg rounded border border-outline-variant bg-surface font-label text-label-lg text-on-surface">Batal</button>
+          <button type="button" onclick="closeDeactivateModal()" class="min-h-[40px] px-gutter-lg rounded bg-error text-on-error font-label text-label-lg">Ya, Nonaktifkan</button>
+        </footer>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function toggleAccountState() {
+      const stateA = document.getElementById('account-state-a');
+      const stateB = document.getElementById('account-state-b');
+      if (stateA.classList.contains('hidden')) {
+        stateA.classList.remove('hidden');
+        stateA.classList.add('flex');
+        stateB.classList.add('hidden');
+        stateB.classList.remove('flex');
+      } else {
+        stateA.classList.add('hidden');
+        stateA.classList.remove('flex');
+        stateB.classList.remove('hidden');
+        stateB.classList.add('flex');
+      }
+    }
+
+    function openDeactivateModal() {
+      const m = document.getElementById('deactivate-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeDeactivateModal() {
+      const m = document.getElementById('deactivate-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+  </script>
+
+
+</body></html>

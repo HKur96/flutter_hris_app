@@ -155,8 +155,8 @@ class _EmployeeFormScreenState extends State<EmployeeFormScreen> {
                     child: ElevatedButton(
                       onPressed: () async {
                         final navigator = Navigator.of(context);
-                        final result =
-                            await _formStateKey.currentState?.submit();
+                        final result = await _formStateKey.currentState
+                            ?.submit();
                         if (result != null && mounted) {
                           navigator.pop(result);
                         }
@@ -333,8 +333,7 @@ class _EmployeeFormDialogState extends State<EmployeeFormDialog> {
                   ElevatedButton(
                     onPressed: () async {
                       final navigator = Navigator.of(context);
-                      final result =
-                          await _formStateKey.currentState?.submit();
+                      final result = await _formStateKey.currentState?.submit();
                       if (result != null && mounted) {
                         navigator.pop(result);
                       }
@@ -504,8 +503,8 @@ class _EmployeeFormBodyState extends State<_EmployeeFormBody> {
           : _createQuickAccount,
     );
 
+    final provider = context.read<EmployeeProvider>();
     if (!_isEditMode) {
-      final provider = context.read<EmployeeProvider>();
       final resCreateEmployee = await provider.createEmployee(record);
       if (resCreateEmployee == null) {
         return null;
@@ -521,6 +520,8 @@ class _EmployeeFormBodyState extends State<_EmployeeFormBody> {
         );
       }
     }
+
+    await provider.updateEmployeeById(record);
 
     return EmployeeFormResult(
       employee: record,

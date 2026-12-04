@@ -32,8 +32,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Tap tombol Tambah -> membuka halaman baru (bukan Dialog)
-        await tester.tap(find.text('Tambah'));
+        // Tap tombol Tambah Karyawan -> membuka halaman baru (bukan Dialog)
+        await tester.tap(find.text('Tambah Karyawan'));
         await tester.pumpAndSettle();
 
         expect(find.byType(EmployeeFormScreen), findsOneWidget);

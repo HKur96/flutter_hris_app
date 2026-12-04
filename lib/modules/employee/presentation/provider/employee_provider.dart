@@ -15,11 +15,13 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
 
   bool _isLoadingEmployees = false;
   bool _isLoadingMoreEmployees = false;
+  bool _hasLoadedEmployees = false;
   String? _employeesError;
   List<Employee> _employees = [];
 
   bool _isLoadingAccounts = false;
   bool _isLoadingMoreAccounts = false;
+  bool _hasLoadedAccounts = false;
   String? _accountsError;
   List<EmployeeUser> _accounts = [];
 
@@ -41,11 +43,13 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
 
   bool get isLoadingEmployees => _isLoadingEmployees;
   bool get isLoadingMoreEmployees => _isLoadingMoreEmployees;
+  bool get hasLoadedEmployees => _hasLoadedEmployees;
   String? get employeesError => _employeesError;
   List<Employee> get employees => _employees;
 
   bool get isLoadingAccounts => _isLoadingAccounts;
   bool get isLoadingMoreAccounts => _isLoadingMoreAccounts;
+  bool get hasLoadedAccounts => _hasLoadedAccounts;
   String? get accountsError => _accountsError;
   List<EmployeeUser> get accounts => _accounts;
 
@@ -112,6 +116,7 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
         debugPrint('EmployeeProvider.getEmployees error: ${l.errorMessage}');
       },
       (r) {
+        _hasLoadedEmployees = true;
         _totalEmployees = r.total;
         _currentPage = targetPage;
         if (append) {
@@ -200,9 +205,9 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
         debugPrint('EmployeeProvider.getUsers error: ${l.errorMessage}');
       },
       (r) {
+        _hasLoadedAccounts = true;
         _totalAccounts = r.total;
         _accountsCurrentPage = targetPage;
-        print('ppp $append');
         if (append) {
           final existingIds = _accounts.map((e) => e.id).toSet();
           final newItems = r.data.where((e) => !existingIds.contains(e.id));
@@ -298,6 +303,7 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
     required String password,
     required Role role,
     required String employeeId,
+    bool isExistingEmployee = false,
   }) async {
     final completer = Completer<void>();
     Future<dynamic>? loadingFuture;
@@ -325,10 +331,128 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
           return r['success'] == true;
         },
       );
+
+      if (isExistingEmployee) {
+        final employees = _employees.map((e) {
+          if (e.id == employeeId) {
+            return e.copyWith(hasUser: true, updatedAt: DateTime.now());
+          }
+          return e;
+        }).toList();
+        _employees = employees;
+        notifyListeners();
+      }
       return created;
     } catch (e) {
       debugPrint('EmployeeProvider.createUser error: $e');
       return false;
+    } finally {
+      if (!completer.isCompleted) completer.complete();
+      await loadingFuture?.catchError((_) => null);
+    }
+  }
+
+  Future<bool> updateEmployeeById(EmployeeRecord emp) async {
+    final completer = Completer<void>();
+    Future<dynamic>? loadingFuture;
+    try {
+      final navContext = gNavigatorKey.currentContext;
+      if (navContext != null && navContext.mounted) {
+        loadingFuture = navContext.showLoadingDialog(
+          dismissCompleter: completer,
+          text: 'Memperbarui data karyawan...',
+        );
+      }
+
+      final res = await repository.updateEmployeeById(emp);
+
+      final updated = res.fold<bool>(
+        (l) {
+          throw l.errorMessage;
+        },
+        (r) {
+          return r;
+        },
+      );
+      return updated;
+    } catch (e) {
+      debugPrint('EmployeeProvider.updateEmployeeById error: $e');
+      return false;
+    } finally {
+      if (!completer.isCompleted) completer.complete();
+      await loadingFuture?.catchError((_) => null);
+    }
+  }
+
+  Future<(String?, bool)> deactivateEmployee(Employee emp) async {
+    final completer = Completer<void>();
+    Future<dynamic>? loadingFuture;
+    try {
+      final navContext = gNavigatorKey.currentContext;
+      if (navContext != null && navContext.mounted) {
+        loadingFuture = navContext.showLoadingDialog(
+          dismissCompleter: completer,
+          text: 'Menonaktifkan data karyawan...',
+        );
+      }
+
+      final res = await repository.deactivateEmployeeById(emp);
+
+      final deactivated = res.fold<bool>(
+        (l) {
+          throw l.errorMessage;
+        },
+        (r) {
+          return r;
+        },
+      );
+
+      _employees.removeWhere((x) => x.id == emp.id);
+      return (null, deactivated);
+    } catch (e) {
+      debugPrint('EmployeeProvider.deactivateEmployee error: $e');
+      return (e.toString(), false);
+    } finally {
+      if (!completer.isCompleted) completer.complete();
+      notifyListeners();
+      await loadingFuture?.catchError((_) => null);
+    }
+  }
+
+  Future<(String?, bool)> deactivateUser(EmployeeUser emp) async {
+    final completer = Completer<void>();
+    Future<dynamic>? loadingFuture;
+    try {
+      final navContext = gNavigatorKey.currentContext;
+      if (navContext != null && navContext.mounted) {
+        loadingFuture = navContext.showLoadingDialog(
+          dismissCompleter: completer,
+          text: 'Menonaktifkan data user...',
+        );
+      }
+
+      final res = await repository.deactivateUserById(emp);
+
+      final deactivated = res.fold<bool>(
+        (l) {
+          throw l.errorMessage;
+        },
+        (r) {
+          return r;
+        },
+      );
+
+      _accounts = _accounts.map((e) {
+        if (e.id == emp.id) {
+          return e.copyWith(isActive: !e.isActive, updatedAt: DateTime.now());
+        }
+        return e;
+      }).toList();
+      notifyListeners();
+      return (null, deactivated);
+    } catch (e) {
+      debugPrint('EmployeeProvider.deactivateUser error: $e');
+      return (e.toString(), false);
     } finally {
       if (!completer.isCompleted) completer.complete();
       await loadingFuture?.catchError((_) => null);

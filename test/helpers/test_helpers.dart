@@ -258,6 +258,7 @@ class FakeEmployeeRepository implements EmployeeRepository {
   final List<EmployeeUser> users;
   bool shouldFail = false;
   String failMessage = 'Gagal memuat data karyawan';
+  int getEmployeesCallCount = 0;
 
   FakeEmployeeRepository({
     List<Employee>? initialEmployees,
@@ -325,6 +326,8 @@ class FakeEmployeeRepository implements EmployeeRepository {
       compensationType: CompensationType.hybrid,
       createdAt: DateTime(2026, 1, 10),
       updatedAt: DateTime(2026, 1, 10),
+      hasUser: true,
+      userId: 'usr-3',
     ),
     Employee(
       id: 'emp-2',
@@ -340,6 +343,8 @@ class FakeEmployeeRepository implements EmployeeRepository {
       compensationType: CompensationType.performance,
       createdAt: DateTime(2026, 2, 1),
       updatedAt: DateTime(2026, 2, 1),
+      hasUser: false,
+      userId: null,
     ),
     Employee(
       id: 'emp-3',
@@ -355,6 +360,8 @@ class FakeEmployeeRepository implements EmployeeRepository {
       compensationType: CompensationType.fixed,
       createdAt: DateTime(2026, 3, 5),
       updatedAt: DateTime(2026, 3, 5),
+      hasUser: false,
+      userId: null,
     ),
     Employee(
       id: 'emp-4',
@@ -370,6 +377,8 @@ class FakeEmployeeRepository implements EmployeeRepository {
       compensationType: CompensationType.fixed,
       createdAt: DateTime(2025, 11, 20),
       updatedAt: DateTime(2025, 11, 20),
+      hasUser: false,
+      userId: null,
     ),
   ];
 
@@ -382,6 +391,7 @@ class FakeEmployeeRepository implements EmployeeRepository {
     required int limit,
     required int offset,
   }) async {
+    getEmployeesCallCount++;
     if (shouldFail) return Left(NetworkException(failMessage));
 
     final query = keyword.trim().toLowerCase();
@@ -435,6 +445,8 @@ class FakeEmployeeRepository implements EmployeeRepository {
         compensationType: dto.compensationType,
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
+        hasUser: false,
+        userId: null,
       ),
     );
     return Right({
@@ -468,8 +480,8 @@ class FakeEmployeeRepository implements EmployeeRepository {
     final filtered = users.where((user) {
       if (query.isNotEmpty) {
         final match = user.email.toLowerCase().contains(query) ||
-            user.name.toLowerCase().contains(query) ||
-            user.nik.toLowerCase().contains(query);
+            (user.name?.toLowerCase().contains(query) ?? false) ||
+            (user.nik?.toLowerCase().contains(query) ?? false);
         if (!match) return false;
       }
       if (role != null && user.role != role) {

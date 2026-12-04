@@ -74,15 +74,21 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
   }
 
   @override
-  Future<Either<BaseException, Map<String, dynamic>>> deleteEmployeeById() {
-    // TODO: implement deleteEmployeeById
-    throw UnimplementedError();
-  }
+  Future<Either<BaseException, bool>> updateEmployeeById(
+    EmployeeRecord emp,
+  ) async {
+    try {
+      final response = await _dioHelper.putRequest(
+        '/api/v1/employees/${emp.id}',
+        requestBody: emp.toJson(),
+      );
 
-  @override
-  Future<Either<BaseException, Map<String, dynamic>>> updateEmployeeById() {
-    // TODO: implement updateEmployeeById
-    throw UnimplementedError();
+      return Right(response.data['success'] as bool);
+    } on DioException catch (e) {
+      return Left(NetworkException(DioExceptionHandler.errorFromDio(e)));
+    } catch (e) {
+      return Left(DataException(e.toString()));
+    }
   }
 
   @override
@@ -147,8 +153,48 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
       );
     } on DioException catch (e) {
       return Left(NetworkException(DioExceptionHandler.errorFromDio(e)));
-    } catch (e, s) {
-      print('jink $e\n$s');
+    } catch (e) {
+      return Left(DataException(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<BaseException, bool>> deactivateEmployeeById(
+    Employee emp,
+  ) async {
+    try {
+      final response = await _dioHelper.deleteRequest(
+        '/api/v1/employees/${emp.id}',
+      );
+
+      return Right(response.data['success'] == true);
+    } on DioException catch (e) {
+      return Left(NetworkException(DioExceptionHandler.errorFromDio(e)));
+    } catch (e) {
+      return Left(DataException(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<BaseException, bool>> deactivateUserById(
+    EmployeeUser emp,
+  ) async {
+    try {
+      final Response response;
+
+      if (emp.isActive) {
+        response = await _dioHelper.deleteRequest('/api/v1/users/${emp.id}');
+      } else {
+        response = await _dioHelper.putRequest(
+          '/api/v1/users/${emp.id}',
+          requestBody: {'is_active': !emp.isActive},
+        );
+      }
+
+      return Right(response.data['success'] == true);
+    } on DioException catch (e) {
+      return Left(NetworkException(DioExceptionHandler.errorFromDio(e)));
+    } catch (e) {
       return Left(DataException(e.toString()));
     }
   }

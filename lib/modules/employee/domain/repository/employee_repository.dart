@@ -29,9 +29,11 @@ abstract class EmployeeRepository {
     EmployeeRecord dto,
   );
 
-  Future<Either<BaseException, Map<String, dynamic>>> updateEmployeeById();
+  Future<Either<BaseException, bool>> updateEmployeeById(EmployeeRecord emp);
 
-  Future<Either<BaseException, Map<String, dynamic>>> deleteEmployeeById();
+  Future<Either<BaseException, bool>> deactivateEmployeeById(Employee emp);
+
+  Future<Either<BaseException, bool>> deactivateUserById(EmployeeUser emp);
 
   Future<Either<BaseException, Map<String, dynamic>>> createUser({
     required String email,

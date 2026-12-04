@@ -1,17 +1,21 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
+import 'package:flutter_hris_app/core/config/extension.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
-import 'package:flutter_hris_app/core/utils/currency_formatter.dart';
 import 'package:flutter_hris_app/core/utils/date_formatter.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee_record.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee_user.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/screen/employee_detail_screen.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/screen/employee_form_screen.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_accounts_tab.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_data_tab.dart';
-import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_status_badges.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_detail_sections.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_form_sections.dart';
 import 'package:provider/provider.dart';
 
 /// Halaman standalone dengan [Scaffold] untuk menampilkan [EmployeeManagementView].
@@ -57,6 +61,7 @@ class EmployeeManagementView extends StatefulWidget {
 
 class _EmployeeManagementViewState extends State<EmployeeManagementView> {
   EmployeeAccountTab _activeTab = EmployeeAccountTab.employees;
+  final ValueNotifier<Employee?> _detailEmployee = ValueNotifier(null);
 
   // Filter Data Karyawan
   final _employeeSearchController = TextEditingController();
@@ -77,21 +82,7 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
     super.dispose();
   }
 
-  Set<String> _buildLinkedAccountKeys(List<EmployeeUser> accounts) {
-    final keys = <String>{};
-    for (final acc in accounts) {
-      keys.add(acc.email.toLowerCase());
-      if (acc.nik != null && acc.nik?.isNotEmpty == true) {
-        keys.add(acc.nik!.toLowerCase());
-      }
-    }
-    return keys;
-  }
-
-  EmployeeRecord _toEmployeeRecord(Employee emp, Set<String> linkedKeys) {
-    final hasAccount =
-        linkedKeys.contains(emp.email.toLowerCase()) ||
-        linkedKeys.contains(emp.nik.toLowerCase());
+  EmployeeRecord _toEmployeeRecord(Employee emp) {
     return EmployeeRecord(
       id: emp.id,
       name: emp.name,
@@ -106,8 +97,8 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
           ? null
           : emp.baseSalary.toDouble(),
       isActive: emp.isActive,
-      hasLoginAccount: hasAccount,
-      accountActive: hasAccount && emp.isActive,
+      hasLoginAccount: emp.hasUser,
+      accountActive: emp.hasUser && emp.isActive,
     );
   }
 
@@ -146,10 +137,9 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
 
     final provider = context.read<EmployeeProvider>();
     final existingNiks = provider.employees.map((e) => e.nik).toSet();
-    final linkedKeys = _buildLinkedAccountKeys(provider.accounts);
     final result = await showEmployeeForm(
       context,
-      initialEmployee: _toEmployeeRecord(employee, linkedKeys),
+      initialEmployee: _toEmployeeRecord(employee),
       existingNiks: existingNiks,
     );
     if (!mounted || result == null) return;
@@ -160,88 +150,45 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
     _showMessage('Data ${updated.name} berhasil diperbarui');
   }
 
-  void _handleViewDetail(Employee employee) {
+  Future<void> _handleViewDetail(Employee employee) async {
     if (widget.onViewEmployeeDetail != null) {
       widget.onViewEmployeeDetail!(employee);
       return;
     }
 
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+    if (context.isMobile) {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => EmployeeDetailScreen(
+            employee: employee,
+            canManage: widget.canManage,
+            onCreateEmployeeAccount: widget.onCreateEmployeeAccount,
+            onEditUserAccount: widget.onEditUserAccount,
+            onToggleUserAccountStatus: widget.onToggleUserAccountStatus,
           ),
-          title: Text(employee.name, style: AppTypography.titleMd),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${employee.position} · ${employee.department}',
-                style: AppTypography.bodyMd.copyWith(
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.gutterSm),
-              Text('NIK: ${employee.nik}', style: AppTypography.monoSm),
-              const SizedBox(height: AppSpacing.gutterXs),
-              Text('Email: ${employee.email}', style: AppTypography.bodyMd),
-              const SizedBox(height: AppSpacing.gutterSm),
-              Wrap(
-                spacing: AppSpacing.gutterSm,
-                runSpacing: AppSpacing.gutterXs,
-                children: [
-                  EmployeePillBadge.activeStatus(isActive: employee.isActive),
-                  EmployeePillBadge.compensation(employee.compensationType),
-                ],
-              ),
-              if (employee.compensationType !=
-                  CompensationType.performance) ...[
-                const SizedBox(height: AppSpacing.gutterSm),
-                Text(
-                  'Gaji Pokok: ${CurrencyFormatter.format(employee.baseSalary.toDouble())}',
-                  style: AppTypography.labelLg,
-                ),
-              ],
-            ],
-          ),
-          actions: [
-            if (widget.canManage)
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(dialogContext);
-                  _openEditEmployee(employee);
-                },
-                child: Text(
-                  'Edit',
-                  style: AppTypography.labelLg.copyWith(
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(
-                'Tutup',
-                style: AppTypography.labelLg.copyWith(color: AppColors.primary),
-              ),
-            ),
-          ],
-        );
-      },
-    );
+        ),
+      );
+      return;
+    }
+
+    _detailEmployee.value = employee;
   }
 
-  void _handleToggleAccountStatus(EmployeeUser account) {
+  void _handleToggleAccountStatus(EmployeeUser account) async {
     if (widget.onToggleUserAccountStatus != null) {
       widget.onToggleUserAccountStatus!(account);
       return;
     }
 
-    context.read<EmployeeProvider>().toggleAccountStatusLocally(account);
+    final deactivate = await context.read<EmployeeProvider>().deactivateUser(
+      account,
+    );
+
+    if (deactivate.$1 != null && !deactivate.$2) {
+      _showMessage(deactivate.$1!);
+      return;
+    }
+    
     _showMessage(
       account.isActive
           ? 'Akun ${account.email} dinonaktifkan'
@@ -281,125 +228,181 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
         : AppSpacing.gutterXl;
     final sectionGap = isMobile ? AppSpacing.gutterLg : AppSpacing.gutterXl;
 
-    final accounts = context.select<EmployeeProvider, List<EmployeeUser>>(
-      (p) => p.accounts,
-    );
-    final linkedAccountKeys = _buildLinkedAccountKeys(accounts);
+    return ValueListenableBuilder<Employee?>(
+      valueListenable: _detailEmployee,
+      builder: (context, detailEmployee, _) {
+        return Stack(
+          children: [
+            Visibility(
+              visible: detailEmployee == null,
+              maintainState: true,
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (notification) =>
+                    _onScrollNotification(notification, isMobile: isMobile),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(horizontalPadding),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1200),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildHeader(isMobile: isMobile),
+                          SizedBox(
+                            height: isMobile
+                                ? AppSpacing.gutterMd
+                                : AppSpacing.gutterLg,
+                          ),
+                          _buildTabSwitcher(isMobile: isMobile),
+                          SizedBox(height: sectionGap),
+                          if (_activeTab == EmployeeAccountTab.employees)
+                            EmployeeDataTab(
+                              canManage: widget.canManage,
+                              searchController: _employeeSearchController,
+                              mobileFilter: _mobileFilter,
+                              selectedDepartment: _selectedDepartment,
+                              selectedStatus: _selectedStatus,
+                              selectedCompensation: _selectedCompensation,
+                              onSearchChanged: (val) {
+                                context.read<EmployeeProvider>().getEmployees(
+                                  keyword: val,
+                                  page: 1,
+                                );
+                              },
+                              onMobileFilterChanged: (filter) {
+                                setState(() => _mobileFilter = filter);
+                                final statusFilter =
+                                    filter == EmployeeMobileFilter.active
+                                    ? 'ACTIVE'
+                                    : '';
+                                context.read<EmployeeProvider>().getEmployees(
+                                  status: statusFilter,
+                                  page: 1,
+                                );
+                              },
+                              onDepartmentChanged: (dept) {
+                                setState(() => _selectedDepartment = dept);
+                                context.read<EmployeeProvider>().getEmployees(
+                                  department: dept,
+                                  page: 1,
+                                );
+                              },
+                              onStatusChanged: (status) {
+                                setState(() => _selectedStatus = status);
+                                context.read<EmployeeProvider>().getEmployees(
+                                  status: status,
+                                  page: 1,
+                                );
+                              },
+                              onCompensationChanged: (comp) =>
+                                  setState(() => _selectedCompensation = comp),
+                              onAddEmployee: _openAddEmployee,
+                              onViewDetail: _handleViewDetail,
+                              onEditEmployee: _openEditEmployee,
+                              onCreateAccount: (emp) async {
+                                if (widget.onCreateEmployeeAccount != null) {
+                                  widget.onCreateEmployeeAccount!(emp);
+                                  return;
+                                }
 
-    return NotificationListener<ScrollNotification>(
-      onNotification: (notification) =>
-          _onScrollNotification(notification, isMobile: isMobile),
-      child: SingleChildScrollView(
-        padding: EdgeInsets.all(horizontalPadding),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1200),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildHeader(isMobile: isMobile),
-                SizedBox(
-                  height: isMobile ? AppSpacing.gutterMd : AppSpacing.gutterLg,
-                ),
-                _buildTabSwitcher(isMobile: isMobile),
-                SizedBox(height: sectionGap),
-                if (_activeTab == EmployeeAccountTab.employees)
-                  EmployeeDataTab(
-                    canManage: widget.canManage,
-                    searchController: _employeeSearchController,
-                    mobileFilter: _mobileFilter,
-                    selectedDepartment: _selectedDepartment,
-                    selectedStatus: _selectedStatus,
-                    selectedCompensation: _selectedCompensation,
-                    linkedAccountKeys: linkedAccountKeys,
-                    onSearchChanged: (val) {
-                      context.read<EmployeeProvider>().getEmployees(
-                        keyword: val,
-                        page: 1,
-                      );
-                    },
-                    onMobileFilterChanged: (filter) {
-                      setState(() => _mobileFilter = filter);
-                      final statusFilter = filter == EmployeeMobileFilter.active
-                          ? 'ACTIVE'
-                          : '';
-                      context.read<EmployeeProvider>().getEmployees(
-                        status: statusFilter,
-                        page: 1,
-                      );
-                    },
-                    onDepartmentChanged: (dept) {
-                      setState(() => _selectedDepartment = dept);
-                      context.read<EmployeeProvider>().getEmployees(
-                        department: dept,
-                        page: 1,
-                      );
-                    },
-                    onStatusChanged: (status) {
-                      setState(() => _selectedStatus = status);
-                      context.read<EmployeeProvider>().getEmployees(
-                        status: status,
-                        page: 1,
-                      );
-                    },
-                    onCompensationChanged: (comp) =>
-                        setState(() => _selectedCompensation = comp),
-                    onAddEmployee: _openAddEmployee,
-                    onViewDetail: _handleViewDetail,
-                    onEditEmployee: _openEditEmployee,
-                    onCreateAccount: (emp) {
-                      if (widget.onCreateEmployeeAccount != null) {
-                        widget.onCreateEmployeeAccount!(emp);
-                      } else {
-                        _showMessage('Buat akun login untuk ${emp.name}');
-                      }
-                    },
-                  )
-                else
-                  EmployeeAccountsTab(
-                    canManage: widget.canManage,
-                    searchController: _accountSearchController,
-                    selectedRole: _selectedRole,
-                    selectedAccountActive: _selectedAccountActive,
-                    onSearchChanged: (val) {
-                      context.read<EmployeeProvider>().getUsers(
-                        keyword: val,
-                        page: 1,
-                      );
-                    },
-                    onRoleChanged: (role) {
-                      setState(() => _selectedRole = role);
-                      context.read<EmployeeProvider>().getUsers(
-                        role: role,
-                        clearRole: role == null,
-                        page: 1,
-                      );
-                    },
-                    onAccountStatusChanged: (isActive) {
-                      setState(() => _selectedAccountActive = isActive);
-                      final status = isActive == null
-                          ? null
-                          : (isActive ? 'active' : 'inactive');
-                      context.read<EmployeeProvider>().getUsers(
-                        status: status,
-                        clearStatus: isActive == null,
-                        page: 1,
-                      );
-                    },
-                    onEditAccount: (acc) {
-                      if (widget.onEditUserAccount != null) {
-                        widget.onEditUserAccount!(acc);
-                      } else {
-                        _showMessage('Edit akun ${acc.email}');
-                      }
-                    },
-                    onDeactivateAccount: _handleToggleAccountStatus,
+                                final form = await showCreateUserForm(context);
+                                if (form == null || !mounted) {
+                                  return;
+                                }
+
+                                final created = await context
+                                    .read<EmployeeProvider>()
+                                    .createUser(
+                                      email: emp.email,
+                                      password: form.initialPassword,
+                                      role: form.accountRole,
+                                      employeeId: emp.id,
+                                      isExistingEmployee: true,
+                                    );
+                                if (!mounted) return;
+                                _showMessage(
+                                  created
+                                      ? 'Akun login untuk ${emp.name} berhasil dibuat'
+                                      : 'Gagal membuat akun login untuk ${emp.name}',
+                                );
+                              },
+                              onDeactivateEmployee: (emp) async {
+                                final confirmed =
+                                    await showEmployeeDeactivateConfirmationDialog(
+                                      context,
+                                      employee: emp,
+                                    );
+                                if (!mounted || !confirmed) return;
+
+                                final (message, deactivated) = await context
+                                    .read<EmployeeProvider>()
+                                    .deactivateEmployee(emp);
+
+                                if (message != null && !deactivated) {
+                                  _showMessage(message);
+                                }
+
+                                _showMessage(
+                                  !emp.isActive
+                                      ? 'Karyawan ${emp.name} diaktifkan kembali'
+                                      : 'Karyawan ${emp.name} dinonaktifkan',
+                                );
+                              },
+                            )
+                          else
+                            EmployeeAccountsTab(
+                              canManage: widget.canManage,
+                              searchController: _accountSearchController,
+                              selectedRole: _selectedRole,
+                              selectedAccountActive: _selectedAccountActive,
+                              onSearchChanged: (val) {
+                                context.read<EmployeeProvider>().getUsers(
+                                  keyword: val,
+                                  page: 1,
+                                );
+                              },
+                              onRoleChanged: (role) {
+                                setState(() => _selectedRole = role);
+                                context.read<EmployeeProvider>().getUsers(
+                                  role: role,
+                                  clearRole: role == null,
+                                  page: 1,
+                                );
+                              },
+                              onAccountStatusChanged: (isActive) {
+                                setState(
+                                  () => _selectedAccountActive = isActive,
+                                );
+                                final status = isActive == null
+                                    ? null
+                                    : (isActive ? 'active' : 'inactive');
+                                context.read<EmployeeProvider>().getUsers(
+                                  status: status,
+                                  clearStatus: isActive == null,
+                                  page: 1,
+                                );
+                              },
+                              onDeactivateAccount: _handleToggleAccountStatus,
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
-              ],
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
+            if (detailEmployee != null)
+              EmployeeDetailView(
+                employee: detailEmployee,
+                canManage: widget.canManage,
+                onBack: () => _detailEmployee.value = null,
+                onCreateEmployeeAccount: widget.onCreateEmployeeAccount,
+                onEditUserAccount: widget.onEditUserAccount,
+                onToggleUserAccountStatus: widget.onToggleUserAccountStatus,
+              ),
+          ],
+        );
+      },
     );
   }
 

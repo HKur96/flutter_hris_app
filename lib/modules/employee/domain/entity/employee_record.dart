@@ -100,3 +100,14 @@ class EmployeeFormResult {
     this.initialPassword,
   });
 }
+
+/// Hasil submit dari dialog pembuatan akun login karyawan.
+class CreateUserFormResult {
+  final Role accountRole;
+  final String initialPassword;
+
+  const CreateUserFormResult({
+    required this.accountRole,
+    required this.initialPassword,
+  });
+}

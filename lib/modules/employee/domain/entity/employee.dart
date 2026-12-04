@@ -15,6 +15,8 @@ class Employee extends Equatable {
   final DateTime createdAt;
   final DateTime updatedAt;
   final CompensationType compensationType;
+  final bool hasUser;
+  final String? userId;
 
   const Employee({
     required this.id,
@@ -30,9 +32,45 @@ class Employee extends Equatable {
     required this.compensationType,
     required this.createdAt,
     required this.updatedAt,
+    required this.hasUser,
+    required this.userId,
   });
 
   bool get isActive => status == EmploymentStatus.active;
+
+  Employee copyWith({
+    String? id,
+    String? nik,
+    String? name,
+    String? email,
+    String? phone,
+    String? department,
+    String? position,
+    DateTime? joinDate,
+    EmploymentStatus? status,
+    int? baseSalary,
+    CompensationType? compensationType,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    bool? hasUser,
+    String? userId,
+  }) => Employee(
+    id: id ?? this.id,
+    nik: nik ?? this.nik,
+    name: name ?? this.name,
+    email: email ?? this.email,
+    phone: phone ?? this.phone,
+    department: department ?? this.department,
+    position: position ?? this.position,
+    joinDate: joinDate ?? this.joinDate,
+    status: status ?? this.status,
+    baseSalary: baseSalary ?? this.baseSalary,
+    compensationType: compensationType ?? this.compensationType,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    hasUser: hasUser ?? this.hasUser,
+    userId: userId ?? this.userId,
+  );
 
   @override
   List<Object?> get props => [
@@ -49,5 +87,7 @@ class Employee extends Equatable {
     compensationType,
     createdAt,
     updatedAt,
+    hasUser,
+    userId,
   ];
 }

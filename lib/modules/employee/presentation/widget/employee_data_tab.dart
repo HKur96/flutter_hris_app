@@ -20,7 +20,6 @@ class EmployeeDataTab extends StatefulWidget {
   final String selectedDepartment;
   final String selectedStatus;
   final CompensationType? selectedCompensation;
-  final Set<String> linkedAccountKeys;
   final ValueChanged<String> onSearchChanged;
   final ValueChanged<EmployeeMobileFilter> onMobileFilterChanged;
   final ValueChanged<String> onDepartmentChanged;
@@ -30,6 +29,7 @@ class EmployeeDataTab extends StatefulWidget {
   final ValueChanged<Employee> onViewDetail;
   final ValueChanged<Employee> onEditEmployee;
   final ValueChanged<Employee> onCreateAccount;
+  final ValueChanged<Employee> onDeactivateEmployee;
 
   const EmployeeDataTab({
     super.key,
@@ -39,7 +39,6 @@ class EmployeeDataTab extends StatefulWidget {
     required this.selectedDepartment,
     required this.selectedStatus,
     required this.selectedCompensation,
-    this.linkedAccountKeys = const {},
     required this.onSearchChanged,
     required this.onMobileFilterChanged,
     required this.onDepartmentChanged,
@@ -49,6 +48,7 @@ class EmployeeDataTab extends StatefulWidget {
     required this.onViewDetail,
     required this.onEditEmployee,
     required this.onCreateAccount,
+    required this.onDeactivateEmployee,
   });
 
   @override
@@ -61,7 +61,10 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<EmployeeProvider>().getEmployees(page: 1);
+      final provider = context.read<EmployeeProvider>();
+      if (!provider.hasLoadedEmployees && !provider.isLoadingEmployees) {
+        provider.getEmployees(page: 1);
+      }
     });
   }
 
@@ -90,11 +93,6 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
     return source
         .where((emp) => emp.compensationType == widget.selectedCompensation)
         .toList();
-  }
-
-  bool _hasLinkedAccount(Employee emp) {
-    return widget.linkedAccountKeys.contains(emp.email.toLowerCase()) ||
-        widget.linkedAccountKeys.contains(emp.nik.toLowerCase());
   }
 
   @override
@@ -386,7 +384,7 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
                       final primaryTextColor = isEmpActive
                           ? AppColors.onSurface
                           : AppColors.onSurfaceVariant;
-                      final hasAccount = _hasLinkedAccount(emp);
+                      final hasAccount = emp.hasUser;
                       final salaryLabel =
                           emp.compensationType == CompensationType.performance
                           ? 'Berdasarkan Hasil'
@@ -545,6 +543,23 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
                                         ),
                                       ),
                                     ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        widget.onDeactivateEmployee(emp),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppColors.error,
+                                      minimumSize: const Size(0, 32),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: AppSpacing.gutterSm,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      'Nonaktifkan',
+                                      style: AppTypography.labelSm.copyWith(
+                                        color: AppColors.error,
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ],
                             ),
@@ -630,8 +645,7 @@ class _EmployeeMobileCard extends StatelessWidget {
     final nameColor = employee.isActive
         ? AppColors.onSurface
         : AppColors.onSurfaceVariant;
-    final salaryText =
-        employee.compensationType == CompensationType.performance
+    final salaryText = employee.compensationType == CompensationType.performance
         ? 'Upah Borongan'
         : CurrencyFormatter.format(employee.baseSalary.toDouble());
 

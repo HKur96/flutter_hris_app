@@ -21,7 +21,6 @@ class EmployeeAccountsTab extends StatefulWidget {
   final ValueChanged<String> onSearchChanged;
   final ValueChanged<Role?> onRoleChanged;
   final ValueChanged<bool?> onAccountStatusChanged;
-  final ValueChanged<EmployeeUser> onEditAccount;
   final ValueChanged<EmployeeUser> onDeactivateAccount;
 
   const EmployeeAccountsTab({
@@ -33,7 +32,6 @@ class EmployeeAccountsTab extends StatefulWidget {
     required this.onSearchChanged,
     required this.onRoleChanged,
     required this.onAccountStatusChanged,
-    required this.onEditAccount,
     required this.onDeactivateAccount,
   });
 
@@ -47,17 +45,20 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final status = widget.selectedAccountActive == null
-          ? null
-          : (widget.selectedAccountActive! ? 'active' : 'inactive');
-      context.read<EmployeeProvider>().getUsers(
-        keyword: widget.searchController.text,
-        role: widget.selectedRole,
-        clearRole: widget.selectedRole == null,
-        status: status,
-        clearStatus: status == null,
-        page: 1,
-      );
+      final provider = context.read<EmployeeProvider>();
+      if (!provider.hasLoadedAccounts && !provider.isLoadingAccounts) {
+        final status = widget.selectedAccountActive == null
+            ? null
+            : (widget.selectedAccountActive! ? 'active' : 'inactive');
+        provider.getUsers(
+          keyword: widget.searchController.text,
+          role: widget.selectedRole,
+          clearRole: widget.selectedRole == null,
+          status: status,
+          clearStatus: status == null,
+          page: 1,
+        );
+      }
     });
   }
 
@@ -144,7 +145,6 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
                   account: accounts[i],
                   isSelf: _isCurrentUser(accounts[i], currentUser),
                   canManage: widget.canManage,
-                  onEdit: () => widget.onEditAccount(accounts[i]),
                   onToggleStatus: () => widget.onDeactivateAccount(accounts[i]),
                 ),
                 if (i < accounts.length - 1)
@@ -398,48 +398,29 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
                             ),
                           ),
                           DataCell(
-                            widget.canManage
+                            widget.canManage && !isSelf
                                 ? Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       TextButton(
                                         onPressed: () =>
-                                            widget.onEditAccount(acc),
+                                            widget.onDeactivateAccount(acc),
                                         style: TextButton.styleFrom(
-                                          foregroundColor: AppColors.primary,
+                                          foregroundColor: AppColors.error,
                                           minimumSize: const Size(0, 32),
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: AppSpacing.gutterSm,
                                           ),
                                         ),
                                         child: Text(
-                                          'Edit',
+                                          acc.isActive
+                                              ? 'Nonaktifkan'
+                                              : 'Aktifkan',
                                           style: AppTypography.labelSm.copyWith(
-                                            color: AppColors.primary,
+                                            color: AppColors.error,
                                           ),
                                         ),
                                       ),
-                                      if (!isSelf)
-                                        TextButton(
-                                          onPressed: () =>
-                                              widget.onDeactivateAccount(acc),
-                                          style: TextButton.styleFrom(
-                                            foregroundColor: AppColors.error,
-                                            minimumSize: const Size(0, 32),
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: AppSpacing.gutterSm,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            acc.isActive
-                                                ? 'Nonaktifkan'
-                                                : 'Aktifkan',
-                                            style: AppTypography.labelSm
-                                                .copyWith(
-                                                  color: AppColors.error,
-                                                ),
-                                          ),
-                                        ),
                                     ],
                                   )
                                 : const SizedBox.shrink(),
@@ -504,14 +485,12 @@ class _AccountMobileCard extends StatelessWidget {
   final EmployeeUser account;
   final bool isSelf;
   final bool canManage;
-  final VoidCallback onEdit;
   final VoidCallback onToggleStatus;
 
   const _AccountMobileCard({
     required this.account,
     required this.isSelf,
     required this.canManage,
-    required this.onEdit,
     required this.onToggleStatus,
   });
 
@@ -577,40 +556,23 @@ class _AccountMobileCard extends StatelessWidget {
             children: [
               EmployeePillBadge.accountStatus(isActive: account.isActive),
               const Spacer(),
-              if (canManage) ...[
+              if (canManage && !isSelf) ...[
                 TextButton(
-                  onPressed: onEdit,
+                  onPressed: onToggleStatus,
                   style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primary,
+                    foregroundColor: AppColors.error,
                     minimumSize: const Size(0, 32),
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.gutterSm,
                     ),
                   ),
                   child: Text(
-                    'Edit',
+                    account.isActive ? 'Nonaktifkan' : 'Aktifkan',
                     style: AppTypography.labelSm.copyWith(
-                      color: AppColors.primary,
+                      color: AppColors.error,
                     ),
                   ),
                 ),
-                if (!isSelf)
-                  TextButton(
-                    onPressed: onToggleStatus,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.error,
-                      minimumSize: const Size(0, 32),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.gutterSm,
-                      ),
-                    ),
-                    child: Text(
-                      account.isActive ? 'Nonaktifkan' : 'Aktifkan',
-                      style: AppTypography.labelSm.copyWith(
-                        color: AppColors.error,
-                      ),
-                    ),
-                  ),
               ],
             ],
           ),

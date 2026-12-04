@@ -30,6 +30,34 @@ class EmployeeUser extends Equatable {
     required this.compensationType,
   });
 
+  EmployeeUser copyWith({
+    String? id,
+    String? name,
+    String? employeeId,
+    String? email,
+    Role? role,
+    bool? isActive,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    String? nik,
+    String? department,
+    String? position,
+    CompensationType? compensationType,
+  }) => EmployeeUser(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    employeeId: employeeId ?? this.employeeId,
+    email: email ?? this.email,
+    role: role ?? this.role,
+    isActive: isActive ?? this.isActive,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    nik: nik ?? this.nik,
+    department: department ?? this.department,
+    position: position,
+    compensationType: compensationType,
+  );
+
   @override
   List<Object?> get props => [
     id,
