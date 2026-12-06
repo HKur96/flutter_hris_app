@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 
+enum DialogType {
+  confirm,
+  alert,
+}
+
 enum Role {
   owner,
   admin,

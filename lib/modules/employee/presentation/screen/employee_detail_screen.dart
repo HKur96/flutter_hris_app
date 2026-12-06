@@ -354,6 +354,22 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (widget.canManage)
+            TextButton(
+              onPressed: () => _handleEditData(),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.gutterSm,
+                ),
+              ),
+              child: Text(
+                'Edit Data',
+                style: AppTypography.labelLg.copyWith(
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -406,6 +422,7 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
 
   Widget _buildWebActionBar() {
     return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         TextButton.icon(
           onPressed: widget.onBack,
@@ -424,6 +441,35 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
             ),
           ),
         ),
+        if (widget.canManage)
+          ElevatedButton.icon(
+            onPressed: () => _handleEditData(),
+            icon: const Icon(Icons.edit, size: 18),
+            label: Text(
+              'Edit Data',
+              style: AppTypography.labelLg.copyWith(
+                color: AppColors.onPrimary,
+              ),
+            ),
+            style: ButtonStyle(
+              backgroundColor: WidgetStateProperty.all(AppColors.primary),
+              foregroundColor: WidgetStateProperty.all(AppColors.onPrimary),
+              elevation: WidgetStateProperty.all(0),
+              padding: WidgetStateProperty.all(
+                const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.gutterLg,
+                  vertical: AppSpacing.gutterSm,
+                ),
+              ),
+              shape: WidgetStateProperty.all(
+                RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(
+                    AppSpacing.radiusDefault,
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
   }

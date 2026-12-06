@@ -1,6 +1,7 @@
 // ignore_for_file: use_build_context_synchronously
 
 import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/core/components/app_text_field.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
 import 'package:flutter_hris_app/core/config/extension.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
@@ -161,13 +162,31 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
     );
   }
 
+  void _handleResetPassword(EmployeeUser emp) async {
+    final newPassword = await showChangePasswordForm(context, emp);
+    if (newPassword == null) return;
+
+    final reset = await context.read<EmployeeProvider>().resetPassword(
+      emp,
+      newPassword,
+    );
+
+    if (reset.$1 != null && !reset.$2) {
+      _showMessage(reset.$1!);
+      return;
+    }
+
+    _showMessage('Password ${emp.email} direset');
+  }
+
   bool _onScrollNotification(
     ScrollNotification notification, {
     required bool isMobile,
   }) {
     if (!isMobile) return false;
-    if (notification.metrics.pixels >=
-        notification.metrics.maxScrollExtent - 160) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+    if (notification.metrics.extentAfter <=
+        notification.metrics.viewportDimension) {
       final provider = context.read<EmployeeProvider>();
       if (_activeTab == EmployeeAccountTab.employees) {
         provider.loadMoreEmployees();
@@ -344,6 +363,8 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
                               },
                               onDeactivateAccount: (emp) =>
                                   _handleToggleAccountStatus(emp),
+                              onResetPassword: (emp) =>
+                                  _handleResetPassword(emp),
                             ),
                         ],
                       ),
@@ -469,6 +490,188 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
               : AppTypography.bodyMd.copyWith(
                   color: AppColors.onSurfaceVariant,
                 ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<String?> showChangePasswordForm(BuildContext context, EmployeeUser emp) {
+  return showDialog<String?>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _ChangePasswordDialog(emp: emp),
+  );
+}
+
+class _ChangePasswordDialog extends StatefulWidget {
+  final EmployeeUser emp;
+  const _ChangePasswordDialog({required this.emp});
+
+  @override
+  State<_ChangePasswordDialog> createState() => __ChangePasswordDialogState();
+}
+
+class __ChangePasswordDialogState extends State<_ChangePasswordDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _passwordController = TextEditingController();
+
+  void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    Navigator.of(context).pop(_passwordController.text.trim());
+  }
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: AppColors.surface,
+      insetPadding: const EdgeInsets.all(AppSpacing.gutterLg),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        side: const BorderSide(color: AppColors.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gutterXl,
+                vertical: AppSpacing.gutterLg,
+              ),
+              decoration: const BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: AppColors.outlineVariant),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Reset Password', style: AppTypography.titleMd),
+                        const SizedBox(height: AppSpacing.gutterXs),
+                        Text(
+                          'Reset kata sandi untuk ${widget.emp.name}.',
+                          style: AppTypography.bodyMd.copyWith(
+                            color: AppColors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 20),
+                    tooltip: 'Tutup',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSpacing.gutterXl),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      AppTextField(
+                        label: 'Kata Sandi Baru',
+                        controller: _passwordController,
+                        hintText: 'Min. 6 karakter',
+                        isRequired: true,
+                        isPassword: true,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _submit(),
+                        validator: (val) {
+                          if (val == null || val.trim().length < 6) {
+                            return 'Kata sandi minimal 6 karakter';
+                          }
+                          return null;
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gutterXl,
+                vertical: AppSpacing.gutterMd,
+              ),
+              decoration: const BoxDecoration(
+                color: AppColors.surfaceContainerLow,
+                border: Border(
+                  top: BorderSide(color: AppColors.outlineVariant),
+                ),
+              ),
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: AppSpacing.gutterSm,
+                runSpacing: AppSpacing.gutterSm,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      backgroundColor: AppColors.surface,
+                      side: const BorderSide(color: AppColors.outlineVariant),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gutterLg,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusDefault,
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      'Batal',
+                      style: AppTypography.labelLg.copyWith(
+                        color: AppColors.onSurface,
+                      ),
+                    ),
+                  ),
+                  ElevatedButton(
+                    onPressed: _submit,
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      elevation: 0,
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.onPrimary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gutterLg,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusDefault,
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      'Ganti Password',
+                      style: AppTypography.labelLg.copyWith(
+                        color: AppColors.onPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

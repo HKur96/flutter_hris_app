@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hris_app/core/config/enum.dart';
+import 'package:flutter_hris_app/core/theme/app_colors.dart';
+import 'package:flutter_hris_app/core/theme/app_spacing.dart';
+import 'package:flutter_hris_app/core/theme/app_typography.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
 import 'package:flutter_hris_app/core/config/app_constants.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -189,4 +193,134 @@ void showLogoutConfirmationDialog(BuildContext context) {
       ],
     ),
   );
+}
+
+Future<bool> showCustomDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required DialogType type,
+  required String confirmButtonText,
+  required Function() onConfirm,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    barrierDismissible: true,
+    builder: (dialogContext) {
+      return Dialog(
+        backgroundColor: AppColors.surface,
+        insetPadding: const EdgeInsets.all(AppSpacing.gutterLg),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+          side: const BorderSide(color: AppColors.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.gutterXl),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTypography.titleMd.copyWith(
+                        fontSize: 20,
+                        height: 28 / 20,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.gutterMd),
+                    Text.rich(
+                      TextSpan(
+                        style: AppTypography.bodyMd.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: message,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.gutterXl,
+                  vertical: AppSpacing.gutterMd,
+                ),
+                decoration: const BoxDecoration(
+                  color: AppColors.surfaceContainerLow,
+                  border: Border(
+                    top: BorderSide(color: AppColors.outlineVariant),
+                  ),
+                ),
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: AppSpacing.gutterSm,
+                  runSpacing: AppSpacing.gutterSm,
+                  children: [
+                    OutlinedButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(false),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                        backgroundColor: AppColors.surface,
+                        side: const BorderSide(color: AppColors.outlineVariant),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.gutterLg,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusDefault,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        'Batal',
+                        style: AppTypography.labelLg.copyWith(
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                    ),
+                    ElevatedButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                        elevation: 0,
+                        backgroundColor: type == DialogType.confirm
+                            ? AppColors.primary
+                            : AppColors.error,
+                        foregroundColor: AppColors.onPrimary,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.gutterLg,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusDefault,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        confirmButtonText,
+                        style: AppTypography.labelLg.copyWith(
+                          color: AppColors.onPrimary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+
+  return result == true;
 }

@@ -22,6 +22,7 @@ class EmployeeAccountsTab extends StatefulWidget {
   final ValueChanged<Role?> onRoleChanged;
   final ValueChanged<bool?> onAccountStatusChanged;
   final ValueChanged<EmployeeUser> onDeactivateAccount;
+  final ValueChanged<EmployeeUser> onResetPassword;
 
   const EmployeeAccountsTab({
     super.key,
@@ -33,6 +34,7 @@ class EmployeeAccountsTab extends StatefulWidget {
     required this.onRoleChanged,
     required this.onAccountStatusChanged,
     required this.onDeactivateAccount,
+    required this.onResetPassword,
   });
 
   @override
@@ -136,10 +138,12 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
             else ...[
               for (var i = 0; i < accounts.length; i++) ...[
                 _AccountMobileCard(
+                  currentUser: currentUser,
                   account: accounts[i],
                   isSelf: currentUser?.isCurrentUser(accounts[i]) == true,
                   canManage: widget.canManage,
                   onToggleStatus: () => widget.onDeactivateAccount(accounts[i]),
+                  onResetPassword: widget.onResetPassword,
                 ),
                 if (i < accounts.length - 1)
                   const SizedBox(height: AppSpacing.gutterMd),
@@ -328,7 +332,6 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
                       ),
                     ],
                     rows: provider.accounts.map((acc) {
-                      final isSelf = currentUser?.isCurrentUser(acc) == true;
                       return DataRow(
                         cells: [
                           DataCell(
@@ -343,7 +346,8 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
                                       acc.email,
                                       style: AppTypography.labelLg,
                                     ),
-                                    if (isSelf && acc.role != Role.owner) ...[
+                                    if (currentUser?.isCurrentUser(acc) ==
+                                        true) ...[
                                       const SizedBox(
                                         width: AppSpacing.gutterSm,
                                       ),
@@ -392,10 +396,27 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
                             ),
                           ),
                           DataCell(
-                            widget.canManage && !isSelf
+                            currentUser?.canManageAccount(acc) != true
                                 ? Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            widget.onResetPassword(acc),
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: AppColors.onSurface,
+                                          minimumSize: const Size(0, 32),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: AppSpacing.gutterSm,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'Reset Password',
+                                          style: AppTypography.labelSm.copyWith(
+                                            color: AppColors.onSurface,
+                                          ),
+                                        ),
+                                      ),
                                       TextButton(
                                         onPressed: () =>
                                             widget.onDeactivateAccount(acc),
@@ -476,16 +497,20 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
 }
 
 class _AccountMobileCard extends StatelessWidget {
+  final User? currentUser;
   final EmployeeUser account;
   final bool isSelf;
   final bool canManage;
   final VoidCallback onToggleStatus;
+  final ValueChanged<EmployeeUser> onResetPassword;
 
   const _AccountMobileCard({
+    required this.currentUser,
     required this.account,
     required this.isSelf,
     required this.canManage,
     required this.onToggleStatus,
+    required this.onResetPassword,
   });
 
   @override
@@ -547,24 +572,51 @@ class _AccountMobileCard extends StatelessWidget {
           ],
           const SizedBox(height: AppSpacing.gutterMd),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               EmployeePillBadge.accountStatus(isActive: account.isActive),
-              const Spacer(),
-              if (canManage && !isSelf) ...[
-                TextButton(
-                  onPressed: onToggleStatus,
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.error,
-                    minimumSize: const Size(0, 32),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.gutterSm,
-                    ),
-                  ),
-                  child: Text(
-                    account.isActive ? 'Nonaktifkan' : 'Aktifkan',
-                    style: AppTypography.labelSm.copyWith(
-                      color: AppColors.error,
-                    ),
+              if (currentUser?.canManageAccount(account) != true) ...[
+                const SizedBox(width: AppSpacing.gutterSm),
+                Expanded(
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.gutterXs,
+                    runSpacing: AppSpacing.gutterXs,
+                    children: [
+                      TextButton(
+                        onPressed: () => onResetPassword(account),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.onSurface,
+                          minimumSize: const Size(0, 32),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.gutterSm,
+                          ),
+                        ),
+                        child: Text(
+                          'Reset Password',
+                          style: AppTypography.labelSm.copyWith(
+                            color: AppColors.onSurface,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: onToggleStatus,
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                          minimumSize: const Size(0, 32),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.gutterSm,
+                          ),
+                        ),
+                        child: Text(
+                          account.isActive ? 'Nonaktifkan' : 'Aktifkan',
+                          style: AppTypography.labelSm.copyWith(
+                            color: AppColors.error,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

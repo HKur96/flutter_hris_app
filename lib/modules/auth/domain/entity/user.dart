@@ -35,15 +35,19 @@ class User extends Equatable {
     this.department,
   });
 
-  /// [isCurrentUser] checks if the [empUser] is the current user or not owner.
+  /// [canManageAccount] checks if the [empUser] is the current user or not owner.
   /// 
   /// Returns true if the [empUser] is the current user or the owner of the store.
   /// Returns false otherwise.
-  bool isCurrentUser(EmployeeUser empUser) {
+  bool canManageAccount(EmployeeUser empUser) {
+    if (role == Role.admin && empUser.role == Role.manager) return true; 
+
     return empUser.id == id ||
         empUser.email.toLowerCase() == email.toLowerCase() ||
         empUser.role == Role.owner;
   }
+
+  bool isCurrentUser(EmployeeUser empUser) => empUser.id == id;
 
   bool get isOwner => role == Role.owner;
   bool get isAdmin => role == Role.admin;

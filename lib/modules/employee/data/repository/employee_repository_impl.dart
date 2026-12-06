@@ -217,4 +217,22 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
       return Left(DataException(e.toString()));
     }
   }
+
+  @override
+  Future<Either<BaseException, bool>> resetPasswordById(
+    String userId,
+    String newPassword,
+  ) async {
+    try {
+      final response = await _dioHelper.putRequest(
+        '/api/v1/users/$userId',
+        requestBody: {'password': newPassword},
+      );
+      return Right(response.data['success'] == true);
+    } on DioException catch (e) {
+      return Left(NetworkException(DioExceptionHandler.errorFromDio(e)));
+    } catch (e) {
+      return Left(DataException(e.toString()));
+    }
+  }
 }

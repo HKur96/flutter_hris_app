@@ -505,6 +505,15 @@ class FakeEmployeeRepository implements EmployeeRepository {
   }
 
   @override
+  Future<Either<BaseException, bool>> resetPasswordById(
+    String userId,
+    String newPassword,
+  ) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    return const Right(true);
+  }
+
+  @override
   Future<Either<BaseException, BasePagination<EmployeeUser>>> getUsers({
     required String keyword,
     Role? role,

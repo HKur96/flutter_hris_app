@@ -545,4 +545,39 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
       await loadingFuture?.catchError((_) => null);
     }
   }
+
+  Future<(String?, bool)> resetPassword(
+    EmployeeUser emp,
+    String newPassword,
+  ) async {
+    final completer = Completer<void>();
+    Future<dynamic>? loadingFuture;
+    try {
+      final navContext = gNavigatorKey.currentContext;
+      if (navContext != null && navContext.mounted) {
+        loadingFuture = navContext.showLoadingDialog(
+          dismissCompleter: completer,
+          text: 'Reset password...',
+        );
+      }
+
+      final res = await repository.resetPasswordById(emp.id, newPassword);
+
+      final updated = res.fold<bool>(
+        (l) {
+          throw l.errorMessage;
+        },
+        (r) {
+          return r;
+        },
+      );
+      return (null, updated);
+    } catch (e) {
+      debugPrint('EmployeeProvider.resetPassword error: $e');
+      return (e.toString(), false);
+    } finally {
+      if (!completer.isCompleted) completer.complete();
+      await loadingFuture?.catchError((_) => null);
+    }
+  }
 }
