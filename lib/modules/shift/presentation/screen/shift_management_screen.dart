@@ -70,9 +70,6 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
     false,
   );
 
-  final ValueNotifier<List<AttendanceRecord>> _attendanceRecordsNotifier =
-      ValueNotifier(AttendanceSampleData.initialRecords());
-
   // Filter Data Presensi
   final ValueNotifier<DateTime> _attMobileDateNotifier = ValueNotifier(
     DateTime(2026, 12, 3),
@@ -151,7 +148,6 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
     _isShiftNotifier.dispose();
     _activeTabNotifier.dispose();
     _simulateEmptyAttendanceNotifier.dispose();
-    _attendanceRecordsNotifier.dispose();
     _attMobileDateNotifier.dispose();
     _attStartDateNotifier.dispose();
     _attEndDateNotifier.dispose();
@@ -190,21 +186,16 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
     );
     if (result == null || !mounted) return;
 
-    final current = List<AttendanceRecord>.from(
-      _attendanceRecordsNotifier.value,
-    );
     if (existing != null) {
-      final idx = current.indexWhere((r) => r.id == existing.id);
-      if (idx >= 0) {
-        current[idx] = result;
-      } else {
-        current.insert(0, result);
-      }
-      _attendanceRecordsNotifier.value = current;
-      _showSnack('Presensi ${result.employeeName} diperbarui');
+      final ok = await _shiftProvider.adjustAttendanceRecord(result);
+      if (!mounted) return;
+      _showSnack(
+        ok
+            ? 'Presensi ${result.employeeName} diperbarui'
+            : _shiftProvider.attRecordsError ?? 'Gagal memperbarui presensi',
+      );
     } else {
-      current.insert(0, result);
-      _attendanceRecordsNotifier.value = current;
+      _shiftProvider.upsertAttendanceRecord(result);
       _simulateEmptyAttendanceNotifier.value = false;
       _showSnack('Presensi manual ${result.employeeName} dicatat');
     }
@@ -313,7 +304,6 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
                   switch (activeTab) {
                     ShiftSubTab.attendance => AttendanceTab(
                       canManage: widget.canManage,
-                      recordsNotifier: _attendanceRecordsNotifier,
                       isShiftNotifier: _isShiftNotifier,
                       simulateEmptyNotifier: _simulateEmptyAttendanceNotifier,
                       mobileDateNotifier: _attMobileDateNotifier,

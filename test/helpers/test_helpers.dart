@@ -15,8 +15,10 @@ import 'package:flutter_hris_app/modules/employee/domain/entity/employee_record.
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee_user.dart';
 import 'package:flutter_hris_app/modules/employee/domain/repository/employee_repository.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
+import 'package:flutter_hris_app/modules/shift/domain/entity/attendance_record.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift_assignment.dart';
+import 'package:flutter_hris_app/modules/shift/domain/entity/shift_enums.dart';
 import 'package:flutter_hris_app/modules/shift/domain/repository/shift_repository.dart';
 import 'package:flutter_hris_app/modules/shift/presentation/provider/shift_provider.dart';
 import 'package:flutter_hris_app/core/config/base_exception.dart';
@@ -332,6 +334,7 @@ class FakeEmployeeRepository implements EmployeeRepository {
       updatedAt: DateTime(2026, 1, 10),
       hasUser: true,
       userId: 'usr-3',
+      role: Role.employee,
     ),
     Employee(
       id: 'emp-2',
@@ -349,6 +352,7 @@ class FakeEmployeeRepository implements EmployeeRepository {
       updatedAt: DateTime(2026, 2, 1),
       hasUser: false,
       userId: null,
+      role: Role.employee,
     ),
     Employee(
       id: 'emp-3',
@@ -366,6 +370,7 @@ class FakeEmployeeRepository implements EmployeeRepository {
       updatedAt: DateTime(2026, 3, 5),
       hasUser: false,
       userId: null,
+      role: Role.employee,
     ),
     Employee(
       id: 'emp-4',
@@ -383,6 +388,7 @@ class FakeEmployeeRepository implements EmployeeRepository {
       updatedAt: DateTime(2025, 11, 20),
       hasUser: false,
       userId: null,
+      role: Role.employee,
     ),
   ];
 
@@ -451,6 +457,7 @@ class FakeEmployeeRepository implements EmployeeRepository {
         updatedAt: DateTime.now(),
         hasUser: false,
         userId: null,
+        role: dto.role,
       ),
     );
     return Right({
@@ -477,9 +484,23 @@ class FakeEmployeeRepository implements EmployeeRepository {
 
   @override
   Future<Either<BaseException, bool>> deactivateUserById(
-    EmployeeUser emp,
+    String? userId,
+    bool isActive,
   ) async {
     if (shouldFail) return Left(NetworkException(failMessage));
+    return const Right(true);
+  }
+
+  @override
+  Future<Either<BaseException, bool>> updateUserRoleById(
+    String userId,
+    Role role,
+  ) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    final index = users.indexWhere((user) => user.id == userId);
+    if (index != -1) {
+      users[index] = users[index].copyWith(role: role);
+    }
     return const Right(true);
   }
 
@@ -560,6 +581,7 @@ class FakeEmployeeRepository implements EmployeeRepository {
 class FakeShiftRepository implements ShiftRepository {
   final List<Shift> shifts;
   final List<ShiftAssignment> assignments;
+  final List<AttendanceRecord> attendanceRecords;
   bool shouldFail = false;
   bool throwOnMutate = false;
   String failMessage = 'Gagal memproses data shift';
@@ -579,13 +601,26 @@ class FakeShiftRepository implements ShiftRepository {
   DateTime? lastAssignmentEndDate;
   int? lastAssignmentLimit;
   int? lastAssignmentOffset;
+  int getAttendanceRecordsCallCount = 0;
+  int getAttendanceDetailByIdCallCount = 0;
+  int adjustAttendanceRecordCallCount = 0;
+  String? lastAttendanceEmployeeId;
+  AttendanceStatus? lastAttendanceStatus;
+  DateTime? lastAttendanceStartDate;
+  DateTime? lastAttendanceEndDate;
+  int? lastAttendanceLimit;
+  int? lastAttendanceOffset;
 
   FakeShiftRepository({
     List<Shift>? initialShifts,
     List<ShiftAssignment>? initialAssignments,
+    List<AttendanceRecord>? initialAttendanceRecords,
   }) : shifts = List<Shift>.from(initialShifts ?? defaultShifts),
        assignments = List<ShiftAssignment>.from(
          initialAssignments ?? defaultAssignments,
+       ),
+       attendanceRecords = List<AttendanceRecord>.from(
+         initialAttendanceRecords ?? defaultAttendanceRecords,
        );
 
   static final List<Shift> defaultShifts = [
@@ -642,6 +677,48 @@ class FakeShiftRepository implements ShiftRepository {
       employeeId: 'emp-2',
       employeeName: 'Siti Aminah',
       employeeNik: 'SBX-0018',
+    ),
+  ];
+
+  static final List<AttendanceRecord> defaultAttendanceRecords = [
+    AttendanceRecord(
+      id: 'att-1',
+      employeeId: 'emp-1',
+      employeeName: 'Budi Santoso',
+      employeeNik: 'SBX-0014',
+      date: DateTime(2026, 12, 3),
+      shiftName: 'Shift Malam',
+      shiftHours: '22:00 – 06:00',
+      clockIn: '21:58',
+      clockOut: '06:02',
+      durationLabel: '8j 4m',
+      source: 'Manual',
+      status: AttendanceStatus.present,
+    ),
+    AttendanceRecord(
+      id: 'att-2',
+      employeeId: 'emp-2',
+      employeeName: 'Siti Aminah',
+      employeeNik: 'SBX-0018',
+      date: DateTime(2026, 12, 3),
+      shiftName: 'Shift Pagi',
+      shiftHours: '08:00 – 16:00',
+      clockIn: '08:12',
+      clockOut: '16:05',
+      durationLabel: '7j 53m',
+      source: 'Manual',
+      status: AttendanceStatus.late,
+    ),
+    AttendanceRecord(
+      id: 'att-3',
+      employeeId: 'emp-3',
+      employeeName: 'Dewi Kartika',
+      employeeNik: 'SBX-0021',
+      date: DateTime(2026, 12, 3),
+      shiftName: 'Shift Pagi',
+      shiftHours: '08:00 – 16:00',
+      source: 'Manual',
+      status: AttendanceStatus.absent,
     ),
   ];
 
@@ -807,6 +884,88 @@ class FakeShiftRepository implements ShiftRepository {
     if (shouldFail) return Left(NetworkException(failMessage));
 
     assignments.removeWhere((item) => item.id == dto.id);
+    return const Right(true);
+  }
+
+  @override
+  Future<Either<BaseException, BasePagination<AttendanceRecord>>>
+  getAttendanceRecords({
+    required String? employeeId,
+    required AttendanceStatus? status,
+    required DateTime? startDate,
+    required DateTime? endDate,
+    required int? limit,
+    required int? offset,
+  }) async {
+    getAttendanceRecordsCallCount++;
+    lastAttendanceEmployeeId = employeeId;
+    lastAttendanceStatus = status;
+    lastAttendanceStartDate = startDate;
+    lastAttendanceEndDate = endDate;
+    lastAttendanceLimit = limit;
+    lastAttendanceOffset = offset;
+
+    if (shouldFail) return Left(NetworkException(failMessage));
+
+    DateTime? toDay(DateTime? d) =>
+        d == null ? null : DateTime(d.year, d.month, d.day);
+    final startDay = toDay(startDate);
+    final endDay = toDay(endDate);
+
+    final filtered = attendanceRecords.where((item) {
+      if (employeeId != null &&
+          employeeId.isNotEmpty &&
+          item.employeeId != employeeId) {
+        return false;
+      }
+      if (status != null && item.status != status) return false;
+      final itemDay = DateTime(item.date.year, item.date.month, item.date.day);
+      if (startDay != null && itemDay.isBefore(startDay)) return false;
+      if (endDay != null && itemDay.isAfter(endDay)) return false;
+      return true;
+    }).toList();
+
+    final safeOffset = (offset ?? 0) < 0 ? 0 : (offset ?? 0);
+    final safeLimit = (limit ?? 10) <= 0 ? 10 : (limit ?? 10);
+    final paged = filtered.skip(safeOffset).take(safeLimit).toList();
+
+    return Right(
+      BasePagination(
+        data: paged,
+        total: filtered.length,
+        limit: safeLimit,
+        offset: safeOffset,
+      ),
+    );
+  }
+
+  @override
+  Future<Either<BaseException, AttendanceRecord>> getAttendanceDetailById(
+    AttendanceRecord att,
+  ) async {
+    getAttendanceDetailByIdCallCount++;
+    if (shouldFail) return Left(NetworkException(failMessage));
+    final found = attendanceRecords.firstWhere(
+      (item) => item.id == att.id,
+      orElse: () => att,
+    );
+    return Right(found);
+  }
+
+  @override
+  Future<Either<BaseException, bool>> adjustAttendanceRecord(
+    AttendanceRecord att,
+  ) async {
+    adjustAttendanceRecordCallCount++;
+    if (throwOnMutate) throw Exception('Unexpected adjust error');
+    if (shouldFail) return Left(NetworkException(failMessage));
+
+    final idx = attendanceRecords.indexWhere((item) => item.id == att.id);
+    if (idx >= 0) {
+      attendanceRecords[idx] = att;
+    } else {
+      attendanceRecords.insert(0, att);
+    }
     return const Right(true);
   }
 }

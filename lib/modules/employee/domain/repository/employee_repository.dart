@@ -33,7 +33,7 @@ abstract class EmployeeRepository {
 
   Future<Either<BaseException, bool>> deactivateEmployeeById(Employee emp);
 
-  Future<Either<BaseException, bool>> deactivateUserById(EmployeeUser emp);
+  Future<Either<BaseException, bool>> deactivateUserById(String? userId, bool isActive);
 
   Future<Either<BaseException, Map<String, dynamic>>> createUser({
     required String email,
@@ -41,4 +41,9 @@ abstract class EmployeeRepository {
     required Role role,
     required String employeeId,
   });
+
+  Future<Either<BaseException, bool>> updateUserRoleById(
+    String userId,
+    Role role,
+  );
 }

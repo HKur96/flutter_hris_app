@@ -17,6 +17,19 @@ enum AttendanceStatus {
 
   final String label;
   const AttendanceStatus(this.label);
+
+  static AttendanceStatus fromValue(String val) {
+    switch (val.toUpperCase()) {
+      case 'PRESENT':
+        return present;
+      case 'LATE':
+        return late;
+      case 'ABSENT':
+        return absent;
+      default:
+        return leave;
+    }
+  }
 }
 
 /// Filter status untuk Master Shift.

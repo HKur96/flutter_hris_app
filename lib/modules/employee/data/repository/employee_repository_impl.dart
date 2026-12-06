@@ -177,20 +177,39 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
 
   @override
   Future<Either<BaseException, bool>> deactivateUserById(
-    EmployeeUser emp,
+    String? userId,
+    bool isActive,
   ) async {
     try {
       final Response response;
 
-      if (emp.isActive) {
-        response = await _dioHelper.deleteRequest('/api/v1/users/${emp.id}');
+      if (isActive) {
+        response = await _dioHelper.deleteRequest('/api/v1/users/$userId');
       } else {
         response = await _dioHelper.putRequest(
-          '/api/v1/users/${emp.id}',
-          requestBody: {'is_active': !emp.isActive},
+          '/api/v1/users/$userId',
+          requestBody: {'is_active': !isActive},
         );
       }
 
+      return Right(response.data['success'] == true);
+    } on DioException catch (e) {
+      return Left(NetworkException(DioExceptionHandler.errorFromDio(e)));
+    } catch (e) {
+      return Left(DataException(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<BaseException, bool>> updateUserRoleById(
+    String userId,
+    Role role,
+  ) async {
+    try {
+      final response = await _dioHelper.putRequest(
+        '/api/v1/users/$userId',
+        requestBody: {'role': role.name.toUpperCase()},
+      );
       return Right(response.data['success'] == true);
     } on DioException catch (e) {
       return Left(NetworkException(DioExceptionHandler.errorFromDio(e)));

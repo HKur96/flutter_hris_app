@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/core/config/global.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 
@@ -383,7 +384,7 @@ class _EmployeeSheelState extends State<EmployeeShell> {
                 ),
                 const SizedBox(height: AppSpacing.gutterSm),
                 InkWell(
-                  onTap: widget.onLogout,
+                  onTap: _handleLogout,
                   borderRadius: BorderRadius.circular(
                     AppSpacing.radiusDefault,
                   ),
@@ -832,6 +833,10 @@ class _EmployeeSheelState extends State<EmployeeShell> {
         ],
       ),
     );
+  }
+
+  void _handleLogout() async {
+    showLogoutConfirmationDialog(context);
   }
 }
 

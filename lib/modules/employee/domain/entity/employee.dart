@@ -17,6 +17,7 @@ class Employee extends Equatable {
   final CompensationType compensationType;
   final bool hasUser;
   final String? userId;
+  final Role role;
 
   const Employee({
     required this.id,
@@ -34,6 +35,7 @@ class Employee extends Equatable {
     required this.updatedAt,
     required this.hasUser,
     required this.userId,
+    required this.role,
   });
 
   bool get isActive => status == EmploymentStatus.active;
@@ -54,6 +56,7 @@ class Employee extends Equatable {
     DateTime? updatedAt,
     bool? hasUser,
     String? userId,
+    Role? role,
   }) => Employee(
     id: id ?? this.id,
     nik: nik ?? this.nik,
@@ -70,6 +73,7 @@ class Employee extends Equatable {
     updatedAt: updatedAt ?? this.updatedAt,
     hasUser: hasUser ?? this.hasUser,
     userId: userId ?? this.userId,
+    role: role ?? this.role,
   );
 
   String get displayWithNIK => '$name ($nik)';
@@ -91,5 +95,6 @@ class Employee extends Equatable {
     updatedAt,
     hasUser,
     userId,
+    role,
   ];
 }

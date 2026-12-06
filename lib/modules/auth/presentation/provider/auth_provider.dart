@@ -278,11 +278,15 @@ class AuthProvider extends BaseProvider<AuthRepository> {
     }
   }
 
-  Future<void> logout() async {
+  Future<bool> logout() async {
     try {
       await AppSecureStorage().clearAll();
-    } catch (_) {}
-    _user = null;
-    notifyListeners();
+      _user = null;
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      notifyListeners();
+    }
   }
 }

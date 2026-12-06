@@ -7,7 +7,6 @@ import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee_record.dart';
-import 'package:flutter_hris_app/modules/employee/domain/entity/employee_user.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/screen/employee_form_screen.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_detail_sections.dart';
@@ -18,21 +17,11 @@ import 'package:provider/provider.dart';
 class EmployeeDetailScreen extends StatelessWidget {
   final Employee employee;
   final bool canManage;
-  final ValueChanged<Employee>? onEditEmployee;
-  final ValueChanged<Employee>? onCreateEmployeeAccount;
-  final ValueChanged<EmployeeUser>? onEditUserAccount;
-  final ValueChanged<EmployeeUser>? onToggleUserAccountStatus;
-  final ValueChanged<Employee>? onToggleEmployeeStatus;
 
   const EmployeeDetailScreen({
     super.key,
     required this.employee,
     this.canManage = true,
-    this.onEditEmployee,
-    this.onCreateEmployeeAccount,
-    this.onEditUserAccount,
-    this.onToggleUserAccountStatus,
-    this.onToggleEmployeeStatus,
   });
 
   @override
@@ -44,11 +33,6 @@ class EmployeeDetailScreen extends StatelessWidget {
           employee: employee,
           canManage: canManage,
           onBack: () => Navigator.of(context).maybePop(),
-          onEditEmployee: onEditEmployee,
-          onCreateEmployeeAccount: onCreateEmployeeAccount,
-          onEditUserAccount: onEditUserAccount,
-          onToggleUserAccountStatus: onToggleUserAccountStatus,
-          onToggleEmployeeStatus: onToggleEmployeeStatus,
         ),
       ),
     );
@@ -62,22 +46,12 @@ class EmployeeDetailView extends StatefulWidget {
   final Employee employee;
   final bool canManage;
   final VoidCallback onBack;
-  final ValueChanged<Employee>? onEditEmployee;
-  final ValueChanged<Employee>? onCreateEmployeeAccount;
-  final ValueChanged<EmployeeUser>? onEditUserAccount;
-  final ValueChanged<EmployeeUser>? onToggleUserAccountStatus;
-  final ValueChanged<Employee>? onToggleEmployeeStatus;
 
   const EmployeeDetailView({
     super.key,
     required this.employee,
     this.canManage = true,
     required this.onBack,
-    this.onEditEmployee,
-    this.onCreateEmployeeAccount,
-    this.onEditUserAccount,
-    this.onToggleUserAccountStatus,
-    this.onToggleEmployeeStatus,
   });
 
   @override
@@ -86,13 +60,11 @@ class EmployeeDetailView extends StatefulWidget {
 
 class _EmployeeDetailViewState extends State<EmployeeDetailView> {
   late Employee _employee;
-  bool _hasRequestedLinkedUsers = false;
 
   @override
   void initState() {
     super.initState();
     _employee = widget.employee;
-    _maybeLoadLinkedUsers();
   }
 
   @override
@@ -100,36 +72,11 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.employee != widget.employee) {
       _employee = widget.employee;
-      _hasRequestedLinkedUsers = false;
-      _maybeLoadLinkedUsers();
     }
   }
 
-  void _maybeLoadLinkedUsers() {
-    if (!_employee.hasUser || _hasRequestedLinkedUsers) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final provider = context.read<EmployeeProvider>();
-      if (_findLinkedUser(provider.accounts) == null &&
-          !provider.isLoadingAccounts) {
-        _hasRequestedLinkedUsers = true;
-        provider.getUsers(page: 1);
-      }
-    });
-  }
-
-  EmployeeUser? _findLinkedUser(List<EmployeeUser> accounts) {
-    for (final acc in accounts) {
-      if (_employee.userId != null && acc.id == _employee.userId) return acc;
-      if (acc.employeeId == _employee.id) return acc;
-      if (acc.email.toLowerCase() == _employee.email.toLowerCase()) return acc;
-    }
-    return null;
-  }
-
-  bool _isSelfAccount(EmployeeUser? linkedUser, User? currentUser) {
+  bool _isSelfAccount(User? currentUser) {
     if (currentUser == null) return false;
-    if (linkedUser != null && linkedUser.id == currentUser.id) return true;
     if (_employee.userId != null && _employee.userId == currentUser.id) {
       return true;
     }
@@ -153,6 +100,8 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
       isActive: emp.isActive,
       hasLoginAccount: emp.hasUser,
       accountActive: emp.hasUser && emp.isActive,
+      userId: emp.userId,
+      role: emp.role,
     );
   }
 
@@ -163,11 +112,6 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
   }
 
   Future<void> _handleEditData() async {
-    if (widget.onEditEmployee != null) {
-      widget.onEditEmployee!(_employee);
-      return;
-    }
-
     final provider = context.read<EmployeeProvider>();
     final existingNiks = provider.employees.map((e) => e.nik).toSet();
     final result = await showEmployeeForm(
@@ -197,6 +141,7 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
         updatedAt: DateTime.now(),
         hasUser: _employee.hasUser,
         userId: _employee.userId,
+        role: updated.role,
       );
     });
     await provider.getEmployees(page: provider.currentPage);
@@ -210,11 +155,6 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
       employee: _employee,
     );
     if (!mounted || !confirmed) return;
-
-    if (widget.onToggleEmployeeStatus != null) {
-      widget.onToggleEmployeeStatus!(_employee);
-      return;
-    }
 
     final willBeActive = !_employee.isActive;
     setState(() {
@@ -236,6 +176,7 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
         updatedAt: DateTime.now(),
         hasUser: _employee.hasUser,
         userId: _employee.userId,
+        role: _employee.role,
       );
     });
 
@@ -255,11 +196,6 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
   }
 
   Future<void> _handleCreateAccount() async {
-    if (widget.onCreateEmployeeAccount != null) {
-      widget.onCreateEmployeeAccount!(_employee);
-      return;
-    }
-
     final form = await showCreateUserForm(context);
     if (form == null || !mounted) {
       return;
@@ -286,51 +222,44 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
     }
   }
 
-  void _handleEditOrResetAccount(EmployeeUser? linkedUser) {
-    if (linkedUser != null && widget.onEditUserAccount != null) {
-      widget.onEditUserAccount!(linkedUser);
+  Future<void> _handleToggleAccountStatus() async {
+    final wasActive = _employee.isActive;
+    final (message, deactivated) = await context
+        .read<EmployeeProvider>()
+        .deactivateUser(_employee.userId, wasActive);
+    if (!mounted) return;
+    if (message != null && !deactivated) {
+      _showMessage(message);
       return;
     }
-    _showMessage('Edit / reset password akun ${_employee.email}');
-  }
 
-  void _handleToggleAccountStatus(EmployeeUser? linkedUser) {
-    if (linkedUser != null) {
-      if (widget.onToggleUserAccountStatus != null) {
-        widget.onToggleUserAccountStatus!(linkedUser);
-        return;
-      }
-      context.read<EmployeeProvider>().toggleAccountStatusLocally(linkedUser);
-      _showMessage(
-        linkedUser.isActive
-            ? 'Akun ${linkedUser.email} dinonaktifkan'
-            : 'Akun ${linkedUser.email} diaktifkan',
+    setState(() {
+      _employee = _employee.copyWith(
+        status: wasActive ? EmploymentStatus.inactive : EmploymentStatus.active,
+        updatedAt: DateTime.now(),
       );
-      return;
-    }
-    _showMessage('Status akun ${_employee.email} siap diperbarui.');
+    });
+    _showMessage(
+      wasActive
+          ? 'Akun ${_employee.email} dinonaktifkan'
+          : 'Akun ${_employee.email} diaktifkan',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final currentUser = context.select<AuthProvider, User?>((p) => p.user);
-    final accounts = context.select<EmployeeProvider, List<EmployeeUser>>(
-      (p) => p.accounts,
-    );
-    final linkedUser = _findLinkedUser(accounts);
-    final isSelf = _isSelfAccount(linkedUser, currentUser);
+
+    final isSelf = _isSelfAccount(currentUser);
 
     return ResponsiveBuilder(
-      mobile: _buildMobileLayout(linkedUser: linkedUser, isSelf: isSelf),
-      tablet: _buildWebLayout(linkedUser: linkedUser, isSelf: isSelf),
-      desktop: _buildWebLayout(linkedUser: linkedUser, isSelf: isSelf),
+      mobile: _buildMobileLayout(isSelf: isSelf),
+      tablet: _buildWebLayout(isSelf: isSelf),
+      desktop: _buildWebLayout(isSelf: isSelf),
     );
   }
 
-  Widget _buildMobileLayout({
-    required EmployeeUser? linkedUser,
-    required bool isSelf,
-  }) {
+  Widget _buildMobileLayout({required bool isSelf}) {
     return Column(
       children: [
         _buildMobileTopBar(),
@@ -349,15 +278,12 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
                 const SizedBox(height: AppSpacing.gutterLg),
                 EmployeeAccessAccountCard(
                   employee: _employee,
-                  linkedUser: linkedUser,
                   isSelf: isSelf,
                   canManage: widget.canManage,
                   isMobile: true,
                   onCreateAccount: _handleCreateAccount,
-                  onEditOrResetAccount: () =>
-                      _handleEditOrResetAccount(linkedUser),
-                  onToggleAccountStatus: () =>
-                      _handleToggleAccountStatus(linkedUser),
+                  onEditOrResetAccount: () => _handleEditData(),
+                  onToggleAccountStatus: () => _handleToggleAccountStatus(),
                 ),
                 if (widget.canManage) ...[
                   const SizedBox(height: AppSpacing.gutterLg),
@@ -428,36 +354,12 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (widget.canManage)
-            OutlinedButton(
-              onPressed: _handleEditData,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 44),
-                backgroundColor: AppColors.surface,
-                side: const BorderSide(color: AppColors.outlineVariant),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.gutterMd,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-                ),
-              ),
-              child: Text(
-                'Edit Data',
-                style: AppTypography.labelSm.copyWith(
-                  color: AppColors.onSurface,
-                ),
-              ),
-            ),
         ],
       ),
     );
   }
 
-  Widget _buildWebLayout({
-    required EmployeeUser? linkedUser,
-    required bool isSelf,
-  }) {
+  Widget _buildWebLayout({required bool isSelf}) {
     final leftColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -469,13 +371,12 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
 
     final rightColumn = EmployeeAccessAccountCard(
       employee: _employee,
-      linkedUser: linkedUser,
       isSelf: isSelf,
       canManage: widget.canManage,
       isMobile: false,
       onCreateAccount: _handleCreateAccount,
-      onEditOrResetAccount: () => _handleEditOrResetAccount(linkedUser),
-      onToggleAccountStatus: () => _handleToggleAccountStatus(linkedUser),
+      onEditOrResetAccount: () => _handleEditData(),
+      onToggleAccountStatus: () => _handleToggleAccountStatus(),
     );
 
     return SingleChildScrollView(

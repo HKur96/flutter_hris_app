@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/components/app_navigation_bar.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
+import 'package:flutter_hris_app/modules/employee/domain/entity/employee_user.dart';
 
 class User extends Equatable {
   final String id;
@@ -33,6 +34,16 @@ class User extends Equatable {
     this.position,
     this.department,
   });
+
+  /// [isCurrentUser] checks if the [empUser] is the current user or not owner.
+  /// 
+  /// Returns true if the [empUser] is the current user or the owner of the store.
+  /// Returns false otherwise.
+  bool isCurrentUser(EmployeeUser empUser) {
+    return empUser.id == id ||
+        empUser.email.toLowerCase() == email.toLowerCase() ||
+        empUser.role == Role.owner;
+  }
 
   bool get isOwner => role == Role.owner;
   bool get isAdmin => role == Role.admin;
@@ -148,19 +159,18 @@ class User extends Equatable {
 
   @override
   List<Object?> get props => [
-        id,
-        name,
-        employeeId,
-        email,
-        role,
-        isActive,
-        storeName,
-        isShift,
-        createdAt,
-        updatedAt,
-        nik,
-        position,
-        department,
-      ];
+    id,
+    name,
+    employeeId,
+    email,
+    role,
+    isActive,
+    storeName,
+    isShift,
+    createdAt,
+    updatedAt,
+    nik,
+    position,
+    department,
+  ];
 }
-

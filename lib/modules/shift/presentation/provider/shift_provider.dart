@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/config/base_provider.dart';
 import 'package:flutter_hris_app/core/config/extension.dart';
 import 'package:flutter_hris_app/core/config/global.dart';
+import 'package:flutter_hris_app/modules/shift/domain/entity/attendance_record.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift_assignment.dart';
+import 'package:flutter_hris_app/modules/shift/domain/entity/shift_enums.dart';
 import 'package:flutter_hris_app/modules/shift/domain/repository/shift_repository.dart';
 
 class ShiftProvider extends BaseProvider<ShiftRepository> {
@@ -14,18 +16,28 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
   bool _isLoadingShifts = false;
   bool _isLoadingShiftOptions = false;
   bool _isLoadingShiftAssignments = false;
+  bool _isLoadingAttRecords = false;
+
   bool _isLoadingMoreShifts = false;
   bool _isLoadingMoreShiftAssignments = false;
+  bool _isLoadingMoreAttRecords = false;
+
   bool _hasLoadedShifts = false;
   bool _hasLoadedShiftOptions = false;
   bool _hasLoadedShiftAssignments = false;
+  bool _hasLoadedAttRecords = false;
 
   int _shiftCurrentPage = 1;
   int _shiftAssignmentCurrentPage = 1;
+  int _attRecordCurrentPage = 1;
+
   int _shiftLimit = 10;
   int _shiftAssignmentLimit = 10;
+  final int _attRecordLimit = 10;
+
   int _shiftsTotal = 0;
   int _shiftAssignmentTotal = 0;
+  int _attRecordTotal = 0;
 
   String _shiftKeyword = '';
   String _shiftStatus = '';
@@ -36,30 +48,49 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
   String? _shiftsError;
   String? _shiftOptionsError;
   String? _shiftAssignmentError;
+  DateTime? _attRecordStartDate;
+  DateTime? _attRecordEndDate;
+  String _attRecordEmployeeId = '';
+  AttendanceStatus? _attStatus;
+  String? _attRecordsError;
 
   List<Shift> _shifts = [];
   List<Shift> _activeShiftOptions = [];
   List<ShiftAssignment> _shiftAssignment = [];
+  List<AttendanceRecord> _attRecords = [];
 
   // Getter
   bool get isLoadingShifts => _isLoadingShifts;
   bool get isLoadingShiftOptions => _isLoadingShiftOptions;
   bool get isLoadingShiftAssignments => _isLoadingShiftAssignments;
+  bool get isLoadingAttRecords => _isLoadingAttRecords;
+
   bool get isLoadingMoreShifts => _isLoadingMoreShifts;
   bool get isLoadingMoreShiftAssignments => _isLoadingMoreShiftAssignments;
+  bool get isLoadingMoreAttRecords => _isLoadingMoreAttRecords;
+
   bool get hasLoadedShifts => _hasLoadedShifts;
   bool get hasLoadedShiftOptions => _hasLoadedShiftOptions;
   bool get hasLoadedShiftAssignments => _hasLoadedShiftAssignments;
+  bool get hasLoadedAttRecords => _hasLoadedAttRecords;
+
   bool get hasShiftNextPage => _shiftCurrentPage < totalShiftPages;
   bool get hasShiftAssignmentNextPage =>
       _shiftAssignmentCurrentPage < totalShiftAssignmentPages;
+  bool get hasAttRecordNextPage => _attRecordCurrentPage < totalAttRecordPages;
+
   bool get hasShiftPreviousPage => _shiftCurrentPage > 1;
   bool get hasShiftAssignmentPreviousPage => _shiftAssignmentCurrentPage > 1;
+  bool get hasAttRecordPreviousPage => _attRecordCurrentPage > 1;
+
   bool get hasMoreShifts =>
       _shifts.length < _shiftsTotal && _shiftCurrentPage < totalShiftPages;
   bool get hasMoreShiftAssignments =>
       _shiftAssignment.length < _shiftAssignmentTotal &&
       _shiftAssignmentCurrentPage < totalShiftAssignmentPages;
+  bool get hasMoreAttRecords =>
+      _attRecords.length < _attRecordTotal &&
+      _attRecordCurrentPage < totalAttRecordPages;
 
   String get shiftKeyword => _shiftKeyword;
   String get shiftStatus => _shiftStatus;
@@ -70,19 +101,30 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
   DateTime? get shiftAssignmentStartDate => _shiftAssignmentStartDate;
   DateTime? get shiftAssignmentEndDate => _shiftAssignmentEndDate;
   String? get shiftAssignmentError => _shiftAssignmentError;
+  DateTime? get attRecordStartDate => _attRecordStartDate;
+  DateTime? get attRecordEndDate => _attRecordEndDate;
+  String get attRecordEmployeeId => _attRecordEmployeeId;
+  AttendanceStatus? get attStatus => _attStatus;
+  String? get attRecordsError => _attRecordsError;
 
   int get shiftCurrentPage => _shiftCurrentPage;
   int get shiftAssignmentCurrentPage => _shiftAssignmentCurrentPage;
+  int get attRecordCurrentPage => _attRecordCurrentPage;
+
   int get shiftLimit => _shiftLimit;
   int get shiftAssignmentLimit => _shiftAssignmentLimit;
+  int get attRecordLimit => _attRecordLimit;
+
   int get shiftTotal => _shiftsTotal;
   int get shiftAssignmentTotal => _shiftAssignmentTotal;
+  int get attRecordTotal => _attRecordTotal;
 
   List<Shift> get shifts => _shifts;
   List<Shift> get activeShiftOptions => _hasLoadedShiftOptions
       ? _activeShiftOptions
       : _shifts.where((s) => s.isActive).toList();
   List<ShiftAssignment> get shiftAssignments => _shiftAssignment;
+  List<AttendanceRecord> get attRecords => _attRecords;
 
   int _calcTotalPages(int total, int limit) =>
       total == 0 ? 1 : ((total - 1) ~/ limit) + 1;
@@ -90,9 +132,14 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
   int get totalShiftPages => _calcTotalPages(_shiftsTotal, _shiftLimit);
   int get totalShiftAssignmentPages =>
       _calcTotalPages(_shiftAssignmentTotal, _shiftAssignmentLimit);
+  int get totalAttRecordPages =>
+      _calcTotalPages(_attRecordTotal, _attRecordLimit);
 
-  List<DateTime> get weekDates =>
-      List.generate(7, (index) => DateTime(2026, 12, 1 + index));
+  List<DateTime> weekDatesAround(DateTime anchor) {
+    final base = DateTime(anchor.year, anchor.month, anchor.day);
+    final monday = base.subtract(Duration(days: base.weekday - 1));
+    return List.generate(7, (index) => monday.add(Duration(days: index)));
+  }
 
   Future<T> _runWithLoadingDialog<T>(
     String text,
@@ -502,5 +549,123 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
     } finally {
       notifyListeners();
     }
+  }
+
+  Future<void> getAttRecords({
+    DateTime? startDate,
+    DateTime? endDate,
+    String? employeeId,
+    AttendanceStatus? status,
+    int page = 1,
+    int? limit,
+    bool append = false,
+  }) async {
+    if (append) {
+      if (_isLoadingAttRecords ||
+          _isLoadingMoreAttRecords ||
+          !hasMoreAttRecords) {
+        return;
+      }
+      _isLoadingMoreAttRecords = true;
+    } else {
+      if (startDate != null) _attRecordStartDate = startDate;
+      if (endDate != null) _attRecordEndDate = endDate;
+      if (employeeId != null) _attRecordEmployeeId = employeeId;
+      if (status != null) _attStatus = status;
+      _isLoadingAttRecords = true;
+    }
+
+    _attRecordsError = null;
+    notifyListeners();
+
+    final targetPage = page < 1 ? 1 : page;
+    final offset = (targetPage - 1) * _attRecordLimit;
+
+    final result = await repository.getAttendanceRecords(
+      employeeId: _attRecordEmployeeId.isEmpty ? null : _attRecordEmployeeId,
+      status: _attStatus,
+      startDate: _attRecordStartDate,
+      endDate: _attRecordEndDate,
+      limit: _attRecordLimit,
+      offset: offset,
+    );
+
+    result.fold(
+      (l) {
+        _attRecordsError = l.errorMessage;
+        debugPrint('ShiftProvider.getAttRecords error: ${l.errorMessage}');
+      },
+      (r) {
+        _hasLoadedAttRecords = true;
+        _attRecordTotal = r.total;
+        _attRecordCurrentPage = targetPage;
+        if (append) {
+          final existingIds = _attRecords.map((x) => x.id).toSet();
+          final newItems = r.data.where((x) => !existingIds.contains(x.id));
+          _attRecords = [..._attRecords, ...newItems];
+        } else {
+          _attRecords = List<AttendanceRecord>.from(r.data);
+        }
+      },
+    );
+
+    _isLoadingAttRecords = false;
+    _isLoadingMoreAttRecords = false;
+    notifyListeners();
+  }
+
+  Future<void> goToPageAttRecord(int page) {
+    final target = page.clamp(1, totalAttRecordPages);
+    return getAttRecords(page: target, append: false);
+  }
+
+  Future<void> nextAttRecordPage() {
+    if (!hasAttRecordNextPage) return Future.value();
+    return goToPageAttRecord(_attRecordCurrentPage + 1);
+  }
+
+  Future<void> previousAttRecordPage() {
+    if (!hasAttRecordPreviousPage) return Future.value();
+    return goToPageAttRecord(_attRecordCurrentPage - 1);
+  }
+
+  Future<void> loadMoreAttRecords() {
+    if (!hasMoreAttRecords) return Future.value();
+    return getAttRecords(page: _attRecordCurrentPage + 1, append: true);
+  }
+
+  void upsertAttendanceRecord(AttendanceRecord record) {
+    final next = List<AttendanceRecord>.from(_attRecords);
+    final idx = next.indexWhere((r) => r.id == record.id);
+    if (idx >= 0) {
+      next[idx] = record;
+    } else {
+      next.insert(0, record);
+    }
+    _attRecords = next;
+    _attRecordTotal = next.length;
+    _hasLoadedAttRecords = true;
+    notifyListeners();
+  }
+
+  Future<bool> adjustAttendanceRecord(AttendanceRecord record) async {
+    _attRecordsError = null;
+    final result = await repository.adjustAttendanceRecord(record);
+    final ok = result.fold<bool>(
+      (l) {
+        _attRecordsError = l.errorMessage;
+        debugPrint(
+          'ShiftProvider.adjustAttendanceRecord error: ${l.errorMessage}',
+        );
+        return false;
+      },
+      (r) => r,
+    );
+    if (ok) {
+      upsertAttendanceRecord(record);
+    } else {
+      notifyListeners();
+    }
+    return ok;
   }
 }

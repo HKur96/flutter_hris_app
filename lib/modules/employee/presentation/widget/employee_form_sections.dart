@@ -416,6 +416,7 @@ class EmployeeQuickAccountSection extends StatelessWidget {
   final ValueChanged<bool> onToggleChanged;
   final ValueChanged<Role> onRoleChanged;
   final VoidCallback onTogglePasswordVisibility;
+  final bool isEditMode;
 
   const EmployeeQuickAccountSection({
     super.key,
@@ -427,6 +428,7 @@ class EmployeeQuickAccountSection extends StatelessWidget {
     required this.onToggleChanged,
     required this.onRoleChanged,
     required this.onTogglePasswordVisibility,
+    required this.isEditMode,
   });
 
   @override
@@ -460,6 +462,10 @@ class EmployeeQuickAccountSection extends StatelessWidget {
         return null;
       },
     );
+
+    if (isEditMode) {
+      return roleField;
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

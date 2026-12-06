@@ -4,7 +4,6 @@ import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/core/utils/currency_formatter.dart';
 import 'package:flutter_hris_app/core/utils/date_formatter.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee.dart';
-import 'package:flutter_hris_app/modules/employee/domain/entity/employee_user.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_status_badges.dart';
 
 /// Card 1: Profil & Kepegawaian untuk tampilan Detail Karyawan (Mobile & Web).
@@ -334,7 +333,6 @@ class EmployeeCompensationDetailCard extends StatelessWidget {
 /// Card 3: Akun Akses Aplikasi (State A belum ada akun / State B sudah ada akun).
 class EmployeeAccessAccountCard extends StatelessWidget {
   final Employee employee;
-  final EmployeeUser? linkedUser;
   final bool isSelf;
   final bool canManage;
   final bool isMobile;
@@ -345,7 +343,6 @@ class EmployeeAccessAccountCard extends StatelessWidget {
   const EmployeeAccessAccountCard({
     super.key,
     required this.employee,
-    this.linkedUser,
     this.isSelf = false,
     this.canManage = true,
     required this.isMobile,
@@ -356,10 +353,10 @@ class EmployeeAccessAccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasAccount = employee.hasUser || linkedUser != null;
-    final accountEmail = linkedUser?.email ?? employee.email;
-    final accountRole = linkedUser?.role ?? Role.employee;
-    final accountActive = linkedUser?.isActive ?? employee.isActive;
+    final hasAccount = employee.hasUser;
+    final accountEmail = employee.email;
+    final accountRole = employee.role;
+    final accountActive = employee.isActive;
 
     return Container(
       padding: EdgeInsets.all(

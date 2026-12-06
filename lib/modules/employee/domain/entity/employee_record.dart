@@ -15,6 +15,8 @@ class EmployeeRecord {
   final bool isActive;
   final bool hasLoginAccount;
   final bool accountActive;
+  final String? userId;
+  final Role role;
 
   const EmployeeRecord({
     required this.id,
@@ -30,6 +32,8 @@ class EmployeeRecord {
     required this.isActive,
     required this.hasLoginAccount,
     required this.accountActive,
+    this.userId,
+    required this.role,
   });
 
   String get accountStatusLabel {
@@ -52,6 +56,8 @@ class EmployeeRecord {
     bool? isActive,
     bool? hasLoginAccount,
     bool? accountActive,
+    String? userId,
+    Role? role,
   }) {
     return EmployeeRecord(
       id: id ?? this.id,
@@ -67,6 +73,8 @@ class EmployeeRecord {
       isActive: isActive ?? this.isActive,
       hasLoginAccount: hasLoginAccount ?? this.hasLoginAccount,
       accountActive: accountActive ?? this.accountActive,
+      userId: userId ?? this.userId,
+      role: role ?? this.role,
     );
   }
 

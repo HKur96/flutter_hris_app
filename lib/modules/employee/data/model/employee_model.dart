@@ -19,6 +19,7 @@ class EmployeeModel extends Employee {
     required super.updatedAt,
     required super.hasUser,
     required super.userId,
+    required super.role,
   });
 
   factory EmployeeModel.fromJson(Map<String, dynamic> json) {
@@ -37,7 +38,8 @@ class EmployeeModel extends Employee {
       createdAt: DateTime.parse(json['created_at']),
       updatedAt: DateTime.parse(json['updated_at']),
       hasUser: json['has_user'] == true,
-      userId: json['user_id']
+      userId: json['user_id'],
+      role: Role.fromValue(json['role']),
     );
   }
 }

@@ -12,9 +12,8 @@ import 'package:provider/provider.dart';
 
 /// Tab "Data Presensi" hasil konversi `shift_presensi_data_presensi_mobile` dan `_web`.
 /// Seluruh reaktivitas state dikelola dengan [ValueNotifier] tanpa `setState`.
-class AttendanceTab extends StatelessWidget {
+class AttendanceTab extends StatefulWidget {
   final bool canManage;
-  final ValueNotifier<List<AttendanceRecord>> recordsNotifier;
   final ValueNotifier<bool> isShiftNotifier;
   final ValueNotifier<bool> simulateEmptyNotifier;
   final ValueNotifier<DateTime> mobileDateNotifier;
@@ -28,7 +27,6 @@ class AttendanceTab extends StatelessWidget {
   const AttendanceTab({
     super.key,
     required this.canManage,
-    required this.recordsNotifier,
     required this.isShiftNotifier,
     required this.simulateEmptyNotifier,
     required this.mobileDateNotifier,
@@ -40,30 +38,82 @@ class AttendanceTab extends StatelessWidget {
     required this.onCorrectRecord,
   });
 
-  List<AttendanceRecord> _filterRecords({required bool isMobile}) {
-    if (simulateEmptyNotifier.value) return const [];
+  @override
+  State<AttendanceTab> createState() => _AttendanceTabState();
+}
 
-    final employeeFilter = selectedEmployeeIdNotifier.value;
-    final statusFilter = selectedStatusNotifier.value;
-    final mobileDate = ShiftDateHelper.dateOnly(mobileDateNotifier.value);
-    final rangeStart = ShiftDateHelper.dateOnly(startDateNotifier.value);
-    final rangeEnd = ShiftDateHelper.dateOnly(endDateNotifier.value);
+class _AttendanceTabState extends State<AttendanceTab> {
+  late final ShiftProvider _shiftProvider = context.read<ShiftProvider>();
 
-    return recordsNotifier.value.where((rec) {
-      final recDate = ShiftDateHelper.dateOnly(rec.date);
-      if (isMobile) {
-        if (!ShiftDateHelper.isSameDay(recDate, mobileDate)) return false;
-      } else {
-        if (recDate.isBefore(rangeStart) || recDate.isAfter(rangeEnd)) {
-          return false;
-        }
-        if (employeeFilter.isNotEmpty && rec.employeeId != employeeFilter) {
-          return false;
-        }
+  @override
+  void initState() {
+    super.initState();
+    widget.mobileDateNotifier.addListener(_mobileDateListener);
+    widget.startDateNotifier.addListener(_startDateListener);
+    widget.endDateNotifier.addListener(_endDateListener);
+    widget.selectedEmployeeIdNotifier.addListener(_employeeListener);
+    widget.selectedStatusNotifier.addListener(_statusListener);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final shiftProvider = context.read<ShiftProvider>();
+      if (!shiftProvider.hasLoadedAttRecords &&
+          !shiftProvider.isLoadingAttRecords) {
+        shiftProvider.getAttRecords(
+          startDate: widget.startDateNotifier.value,
+          endDate: widget.endDateNotifier.value,
+          page: 1,
+        );
       }
-      if (statusFilter != null && rec.status != statusFilter) return false;
-      return true;
-    }).toList();
+
+      final employeeProvider = context.read<EmployeeProvider>();
+      if (!employeeProvider.hasLoadedEmployeeOptions &&
+          !employeeProvider.isLoadingEmployeeOptions) {
+        employeeProvider.getActiveEmployeeOptions();
+      }
+    });
+  }
+
+  void _mobileDateListener() {
+    final day = widget.mobileDateNotifier.value;
+    _shiftProvider.getAttRecords(startDate: day, endDate: day, page: 1);
+  }
+
+  void _startDateListener() {
+    _shiftProvider.getAttRecords(
+      startDate: widget.startDateNotifier.value,
+      page: 1,
+    );
+  }
+
+  void _endDateListener() {
+    _shiftProvider.getAttRecords(
+      endDate: widget.endDateNotifier.value,
+      page: 1,
+    );
+  }
+
+  void _employeeListener() {
+    _shiftProvider.getAttRecords(
+      employeeId: widget.selectedEmployeeIdNotifier.value,
+      page: 1,
+    );
+  }
+
+  void _statusListener() {
+    _shiftProvider.getAttRecords(
+      status: widget.selectedStatusNotifier.value,
+      page: 1,
+    );
+  }
+
+  @override
+  void dispose() {
+    widget.mobileDateNotifier.removeListener(_mobileDateListener);
+    widget.startDateNotifier.removeListener(_startDateListener);
+    widget.endDateNotifier.removeListener(_endDateListener);
+    widget.selectedEmployeeIdNotifier.removeListener(_employeeListener);
+    widget.selectedStatusNotifier.removeListener(_statusListener);
+    super.dispose();
   }
 
   @override
@@ -76,62 +126,104 @@ class AttendanceTab extends StatelessWidget {
   }
 
   Widget _buildMobileView() {
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        recordsNotifier,
-        isShiftNotifier,
-        simulateEmptyNotifier,
-        mobileDateNotifier,
-        selectedStatusNotifier,
-      ]),
-      builder: (context, _) {
-        final isShift = isShiftNotifier.value;
-        final visible = _filterRecords(isMobile: true);
+    return Selector<
+      ShiftProvider,
+      ({List<AttendanceRecord> attRecords, bool isLoading, String? error})
+    >(
+      selector: (context, p) => (
+        attRecords: p.attRecords,
+        isLoading: p.isLoadingAttRecords,
+        error: p.attRecordsError,
+      ),
+      builder: (context, state, _) {
+        return ListenableBuilder(
+          listenable: Listenable.merge([
+            widget.isShiftNotifier,
+            widget.simulateEmptyNotifier,
+            widget.mobileDateNotifier,
+            widget.selectedStatusNotifier,
+          ]),
+          builder: (context, _) {
+            final isShift = widget.isShiftNotifier.value;
+            final simulateEmpty = widget.simulateEmptyNotifier.value;
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!isShift) ...[
-              _buildRegularModeBanner(),
-              const SizedBox(height: AppSpacing.gutterMd),
-            ],
-            Row(
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: ShiftDatePickerField(
-                    date: mobileDateNotifier.value,
-                    height: 44,
-                    semanticsLabel: 'Tanggal',
-                    onDateSelected: (picked) =>
-                        mobileDateNotifier.value = picked,
-                  ),
+                if (!isShift) ...[
+                  _buildRegularModeBanner(),
+                  const SizedBox(height: AppSpacing.gutterMd),
+                ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: ShiftDatePickerField(
+                        date: widget.mobileDateNotifier.value,
+                        height: 44,
+                        semanticsLabel: 'Tanggal',
+                        onDateSelected: (picked) =>
+                            widget.mobileDateNotifier.value = picked,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.gutterSm),
+                    Expanded(
+                      child: ShiftFilterDropdown<AttendanceStatus?>(
+                        value: widget.selectedStatusNotifier.value,
+                        height: 44,
+                        items: _statusMenuItems(),
+                        onChanged: (val) =>
+                            widget.selectedStatusNotifier.value = val,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.gutterSm),
-                Expanded(
-                  child: ShiftFilterDropdown<AttendanceStatus?>(
-                    value: selectedStatusNotifier.value,
-                    height: 44,
-                    items: _statusMenuItems(),
-                    onChanged: (val) => selectedStatusNotifier.value = val,
+                const SizedBox(height: AppSpacing.gutterLg),
+                if (simulateEmpty)
+                  ShiftEmptyStateCard(
+                    message:
+                        'Belum ada catatan presensi pada tanggal/filter ini.',
+                    actionLabel: widget.canManage
+                        ? 'Catat Presensi Manual'
+                        : null,
+                    onAction: widget.canManage ? widget.onAddManual : null,
+                  )
+                else if (state.isLoading && state.attRecords.isEmpty)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(AppSpacing.gutterXl),
+                      child: CircularProgressIndicator(),
+                    ),
+                  )
+                else if (state.error != null && state.attRecords.isEmpty)
+                  ShiftEmptyStateCard(
+                    message:
+                        'Belum ada catatan presensi pada tanggal/filter ini.',
+                    actionLabel: widget.canManage
+                        ? 'Catat Presensi Manual'
+                        : null,
+                    onAction: widget.canManage ? widget.onAddManual : null,
+                  )
+                else if (state.attRecords.isEmpty)
+                  ShiftEmptyStateCard(
+                    message:
+                        'Belum ada karyawan yang ditugaskan pada tanggal ini.',
+                    actionLabel: widget.canManage
+                        ? 'Catat Presensi Manual'
+                        : null,
+                    onAction: widget.canManage ? widget.onAddManual : null,
+                  )
+                else
+                  ...state.attRecords.map(
+                    (record) => Padding(
+                      padding: const EdgeInsets.only(
+                        bottom: AppSpacing.gutterMd,
+                      ),
+                      child: _buildMobileCard(record, isShift: isShift),
+                    ),
                   ),
-                ),
               ],
-            ),
-            const SizedBox(height: AppSpacing.gutterLg),
-            if (visible.isEmpty)
-              ShiftEmptyStateCard(
-                message: 'Belum ada catatan presensi pada tanggal/filter ini.',
-                actionLabel: canManage ? 'Catat Presensi Manual' : null,
-                onAction: canManage ? onAddManual : null,
-              )
-            else
-              ...visible.map(
-                (record) => Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.gutterMd),
-                  child: _buildMobileCard(record, isShift: isShift),
-                ),
-              ),
-          ],
+            );
+          },
         );
       },
     );
@@ -203,10 +295,10 @@ class AttendanceTab extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (canManage) ...[
+                if (widget.canManage) ...[
                   const SizedBox(width: AppSpacing.gutterSm),
                   TextButton(
-                    onPressed: () => onCorrectRecord(record),
+                    onPressed: () => widget.onCorrectRecord(record),
                     style: TextButton.styleFrom(
                       minimumSize: const Size(0, 36),
                       padding: const EdgeInsets.symmetric(
@@ -233,68 +325,109 @@ class AttendanceTab extends StatelessWidget {
   Widget _buildWebView({required bool isDesktop}) {
     return ListenableBuilder(
       listenable: Listenable.merge([
-        recordsNotifier,
-        isShiftNotifier,
-        simulateEmptyNotifier,
-        startDateNotifier,
-        endDateNotifier,
-        selectedEmployeeIdNotifier,
-        selectedStatusNotifier,
+        widget.isShiftNotifier,
+        widget.simulateEmptyNotifier,
+        widget.startDateNotifier,
+        widget.endDateNotifier,
+        widget.selectedEmployeeIdNotifier,
+        widget.selectedStatusNotifier,
       ]),
       builder: (context, _) {
-        final isShift = isShiftNotifier.value;
-        final visible = _filterRecords(isMobile: false);
+        final isShift = widget.isShiftNotifier.value;
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!isShift) ...[
-              _buildRegularModeBanner(),
-              const SizedBox(height: AppSpacing.gutterLg),
-            ],
-            _buildWebFilterBar(context, isDesktop: isDesktop),
-            const SizedBox(height: AppSpacing.gutterLg),
-            if (visible.isEmpty)
-              ShiftEmptyStateCard(
-                message: 'Belum ada catatan presensi pada tanggal/filter ini.',
-                actionLabel: canManage ? 'Catat Presensi Manual' : null,
-                onAction: canManage ? onAddManual : null,
-              )
-            else
-              ShiftDataTableCard(
-                columns: [
-                  DataColumn(
-                    label: Text('Karyawan', style: AppTypography.labelSm),
-                  ),
-                  DataColumn(
-                    label: Text('Tanggal', style: AppTypography.labelSm),
-                  ),
-                  DataColumn(
-                    label: Text('Jadwal / Shift', style: AppTypography.labelSm),
-                  ),
-                  DataColumn(
-                    label: Text('Masuk', style: AppTypography.labelSm),
-                  ),
-                  DataColumn(
-                    label: Text('Pulang', style: AppTypography.labelSm),
-                  ),
-                  DataColumn(
-                    label: Text('Durasi', style: AppTypography.labelSm),
-                  ),
-                  DataColumn(
-                    label: Text('Status', style: AppTypography.labelSm),
-                  ),
-                  if (canManage)
-                    DataColumn(
-                      numeric: true,
-                      label: Text('Aksi', style: AppTypography.labelSm),
-                    ),
+        return Selector<
+          ShiftProvider,
+          ({List<AttendanceRecord> attRecords, bool isLoading, String? error})
+        >(
+          selector: (_, p) => (
+            attRecords: p.attRecords,
+            isLoading: p.isLoadingAttRecords,
+            error: p.attRecordsError,
+          ),
+          builder: (context, state, _) {
+            final simulateEmpty = widget.simulateEmptyNotifier.value;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!isShift) ...[
+                  _buildRegularModeBanner(),
+                  const SizedBox(height: AppSpacing.gutterLg),
                 ],
-                rows: visible
-                    .map((record) => _buildWebRow(record, isShift: isShift))
-                    .toList(),
-              ),
-          ],
+                _buildWebFilterBar(context, isDesktop: isDesktop),
+                const SizedBox(height: AppSpacing.gutterLg),
+                if (simulateEmpty)
+                  ShiftEmptyStateCard(
+                    message:
+                        'Belum ada catatan presensi pada tanggal/filter ini.',
+                    actionLabel: widget.canManage
+                        ? 'Catat Presensi Manual'
+                        : null,
+                    onAction: widget.canManage ? widget.onAddManual : null,
+                  )
+                else if (state.isLoading && state.attRecords.isEmpty)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(AppSpacing.gutterXl),
+                      child: CircularProgressIndicator(),
+                    ),
+                  )
+                else if (state.error != null && state.attRecords.isEmpty)
+                  ShiftEmptyStateCard(
+                    message: state.error!,
+                    actionLabel: widget.canManage
+                        ? 'Catat Presensi Manual'
+                        : null,
+                    onAction: widget.canManage ? widget.onAddManual : null,
+                  )
+                else if (state.attRecords.isEmpty)
+                  ShiftEmptyStateCard(
+                    message:
+                        'Belum ada catatan presensi pada tanggal/filter ini.',
+                    actionLabel: widget.canManage
+                        ? 'Catat Presensi Manual'
+                        : null,
+                    onAction: widget.canManage ? widget.onAddManual : null,
+                  )
+                else
+                  ShiftDataTableCard(
+                    columns: [
+                      DataColumn(
+                        label: Text('Karyawan', style: AppTypography.labelSm),
+                      ),
+                      DataColumn(
+                        label: Text('Tanggal', style: AppTypography.labelSm),
+                      ),
+                      DataColumn(
+                        label: Text(
+                          'Jadwal / Shift',
+                          style: AppTypography.labelSm,
+                        ),
+                      ),
+                      DataColumn(
+                        label: Text('Masuk', style: AppTypography.labelSm),
+                      ),
+                      DataColumn(
+                        label: Text('Pulang', style: AppTypography.labelSm),
+                      ),
+                      DataColumn(
+                        label: Text('Durasi', style: AppTypography.labelSm),
+                      ),
+                      DataColumn(
+                        label: Text('Status', style: AppTypography.labelSm),
+                      ),
+                      if (widget.canManage)
+                        DataColumn(
+                          numeric: true,
+                          label: Text('Aksi', style: AppTypography.labelSm),
+                        ),
+                    ],
+                    rows: state.attRecords
+                        .map((record) => _buildWebRow(record, isShift: isShift))
+                        .toList(),
+                  ),
+              ],
+            );
+          },
         );
       },
     );
@@ -335,9 +468,9 @@ class AttendanceTab extends StatelessWidget {
       children: [
         Expanded(
           child: ShiftDatePickerField(
-            date: startDateNotifier.value,
+            date: widget.startDateNotifier.value,
             semanticsLabel: 'Tanggal mulai',
-            onDateSelected: (picked) => startDateNotifier.value = picked,
+            onDateSelected: (picked) => widget.startDateNotifier.value = picked,
           ),
         ),
         Padding(
@@ -351,9 +484,9 @@ class AttendanceTab extends StatelessWidget {
         ),
         Expanded(
           child: ShiftDatePickerField(
-            date: endDateNotifier.value,
+            date: widget.endDateNotifier.value,
             semanticsLabel: 'Tanggal akhir',
-            onDateSelected: (picked) => endDateNotifier.value = picked,
+            onDateSelected: (picked) => widget.endDateNotifier.value = picked,
           ),
         ),
       ],
@@ -361,8 +494,8 @@ class AttendanceTab extends StatelessWidget {
 
     final employees = context.watch<EmployeeProvider>().activeEmployeeOptions;
     final validEmployeeId =
-        employees.any((e) => e.id == selectedEmployeeIdNotifier.value)
-        ? selectedEmployeeIdNotifier.value
+        employees.any((e) => e.id == widget.selectedEmployeeIdNotifier.value)
+        ? widget.selectedEmployeeIdNotifier.value
         : '';
 
     final employeeDropdown = ShiftFilterDropdown<String>(
@@ -377,13 +510,13 @@ class AttendanceTab extends StatelessWidget {
               DropdownMenuItem(value: emp.id, child: Text(emp.displayWithNIK)),
         ),
       ],
-      onChanged: (val) => selectedEmployeeIdNotifier.value = val ?? '',
+      onChanged: (val) => widget.selectedEmployeeIdNotifier.value = val ?? '',
     );
 
     final statusDropdown = ShiftFilterDropdown<AttendanceStatus?>(
-      value: selectedStatusNotifier.value,
+      value: widget.selectedStatusNotifier.value,
       items: _statusMenuItems(),
-      onChanged: (val) => selectedStatusNotifier.value = val,
+      onChanged: (val) => widget.selectedStatusNotifier.value = val,
     );
 
     return Container(
@@ -495,10 +628,10 @@ class AttendanceTab extends StatelessWidget {
           ),
         ),
         DataCell(ShiftPillBadge.attendanceStatus(record.status)),
-        if (canManage)
+        if (widget.canManage)
           DataCell(
             TextButton(
-              onPressed: () => onCorrectRecord(record),
+              onPressed: () => widget.onCorrectRecord(record),
               style: TextButton.styleFrom(
                 minimumSize: const Size(0, 32),
                 padding: const EdgeInsets.symmetric(
@@ -773,8 +906,7 @@ class _AttendanceFormDialogState extends State<_AttendanceFormDialog> {
                             );
                           }
 
-                          final validEmpId =
-                              employees.any((e) => e.id == empId)
+                          final validEmpId = employees.any((e) => e.id == empId)
                               ? empId
                               : (employees.isNotEmpty
                                     ? employees.first.id
@@ -790,8 +922,7 @@ class _AttendanceFormDialogState extends State<_AttendanceFormDialog> {
                                     )
                                     .toList()
                               : [
-                                  if (isEdit &&
-                                      widget.initialRecord != null)
+                                  if (isEdit && widget.initialRecord != null)
                                     DropdownMenuItem(
                                       value: widget.initialRecord!.employeeId,
                                       child: Text(

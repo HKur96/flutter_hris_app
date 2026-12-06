@@ -37,23 +37,8 @@ class EmployeeManagementScreen extends StatelessWidget {
 /// (`karyawan_akun_mobile` dan `karyawan_akun_web`) yang adaptif dengan [ResponsiveBuilder].
 class EmployeeManagementView extends StatefulWidget {
   final bool canManage;
-  final VoidCallback? onAddEmployee;
-  final ValueChanged<Employee>? onViewEmployeeDetail;
-  final ValueChanged<Employee>? onEditEmployee;
-  final ValueChanged<Employee>? onCreateEmployeeAccount;
-  final ValueChanged<EmployeeUser>? onEditUserAccount;
-  final ValueChanged<EmployeeUser>? onToggleUserAccountStatus;
 
-  const EmployeeManagementView({
-    super.key,
-    this.canManage = true,
-    this.onAddEmployee,
-    this.onViewEmployeeDetail,
-    this.onEditEmployee,
-    this.onCreateEmployeeAccount,
-    this.onEditUserAccount,
-    this.onToggleUserAccountStatus,
-  });
+  const EmployeeManagementView({super.key, this.canManage = true});
 
   @override
   State<EmployeeManagementView> createState() => _EmployeeManagementViewState();
@@ -99,6 +84,8 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
       isActive: emp.isActive,
       hasLoginAccount: emp.hasUser,
       accountActive: emp.hasUser && emp.isActive,
+      userId: emp.userId,
+      role: emp.role,
     );
   }
 
@@ -109,11 +96,6 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
   }
 
   Future<void> _openAddEmployee() async {
-    if (widget.onAddEmployee != null) {
-      widget.onAddEmployee!();
-      return;
-    }
-
     final provider = context.read<EmployeeProvider>();
     final existingNiks = provider.employees.map((e) => e.nik).toSet();
     final result = await showEmployeeForm(context, existingNiks: existingNiks);
@@ -130,11 +112,6 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
   }
 
   Future<void> _openEditEmployee(Employee employee) async {
-    if (widget.onEditEmployee != null) {
-      widget.onEditEmployee!(employee);
-      return;
-    }
-
     final provider = context.read<EmployeeProvider>();
     final existingNiks = provider.employees.map((e) => e.nik).toSet();
     final result = await showEmployeeForm(
@@ -151,20 +128,12 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
   }
 
   Future<void> _handleViewDetail(Employee employee) async {
-    if (widget.onViewEmployeeDetail != null) {
-      widget.onViewEmployeeDetail!(employee);
-      return;
-    }
-
     if (context.isMobile) {
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (_) => EmployeeDetailScreen(
             employee: employee,
             canManage: widget.canManage,
-            onCreateEmployeeAccount: widget.onCreateEmployeeAccount,
-            onEditUserAccount: widget.onEditUserAccount,
-            onToggleUserAccountStatus: widget.onToggleUserAccountStatus,
           ),
         ),
       );
@@ -174,25 +143,21 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
     _detailEmployee.value = employee;
   }
 
-  void _handleToggleAccountStatus(EmployeeUser account) async {
-    if (widget.onToggleUserAccountStatus != null) {
-      widget.onToggleUserAccountStatus!(account);
-      return;
-    }
-
+  void _handleToggleAccountStatus(EmployeeUser emp) async {
     final deactivate = await context.read<EmployeeProvider>().deactivateUser(
-      account,
+      emp.id,
+      emp.isActive,
     );
 
     if (deactivate.$1 != null && !deactivate.$2) {
       _showMessage(deactivate.$1!);
       return;
     }
-    
+
     _showMessage(
-      account.isActive
-          ? 'Akun ${account.email} dinonaktifkan'
-          : 'Akun ${account.email} diaktifkan',
+      emp.isActive
+          ? 'Akun ${emp.email} dinonaktifkan'
+          : 'Akun ${emp.email} diaktifkan',
     );
   }
 
@@ -300,11 +265,6 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
                               onViewDetail: _handleViewDetail,
                               onEditEmployee: _openEditEmployee,
                               onCreateAccount: (emp) async {
-                                if (widget.onCreateEmployeeAccount != null) {
-                                  widget.onCreateEmployeeAccount!(emp);
-                                  return;
-                                }
-
                                 final form = await showCreateUserForm(context);
                                 if (form == null || !mounted) {
                                   return;
@@ -382,7 +342,8 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
                                   page: 1,
                                 );
                               },
-                              onDeactivateAccount: _handleToggleAccountStatus,
+                              onDeactivateAccount: (emp) =>
+                                  _handleToggleAccountStatus(emp),
                             ),
                         ],
                       ),
@@ -396,9 +357,6 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
                 employee: detailEmployee,
                 canManage: widget.canManage,
                 onBack: () => _detailEmployee.value = null,
-                onCreateEmployeeAccount: widget.onCreateEmployeeAccount,
-                onEditUserAccount: widget.onEditUserAccount,
-                onToggleUserAccountStatus: widget.onToggleUserAccountStatus,
               ),
           ],
         );

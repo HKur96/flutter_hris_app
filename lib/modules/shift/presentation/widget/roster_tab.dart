@@ -179,13 +179,14 @@ class _RosterTabState extends State<RosterTab> {
         return Semantics(
           label: 'Pilih tanggal',
           child: Row(
-            children: List.generate(_shiftProvider.weekDates.length, (index) {
-              final day = _shiftProvider.weekDates[index];
+            children: List.generate(7, (index) {
+              final weekDays = _shiftProvider.weekDatesAround(selectedDate);
+              final day = weekDays[index];
               final isSelected = ShiftDateHelper.isSameDay(day, selectedDate);
               return Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(
-                    right: index == _shiftProvider.weekDates.length - 1
+                    right: index == weekDays.length - 1
                         ? 0
                         : AppSpacing.gutterXs,
                   ),

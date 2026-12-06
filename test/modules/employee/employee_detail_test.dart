@@ -43,6 +43,7 @@ void main() {
       updatedAt: DateTime(2024, 3, 14),
       hasUser: hasUser,
       userId: userId,
+      role: Role.employee,
     );
   }
 
@@ -89,18 +90,16 @@ void main() {
     );
 
     testWidgets(
-      'Mobile merender State A (belum ada akun) dan memanggil callback buat akun',
+      'Mobile merender State A (belum ada akun) dan membuka dialog buat akun',
       (tester) async {
         const mobileSize = Size(390, 844);
         await setViewport(tester, mobileSize);
-        Employee? createdForEmployee;
 
         await tester.pumpWidget(
           createTestApp(
             screenSize: mobileSize,
             child: EmployeeDetailScreen(
               employee: sampleEmployee(hasUser: false, userId: null),
-              onCreateEmployeeAccount: (emp) => createdForEmployee = emp,
             ),
           ),
         );
@@ -116,7 +115,7 @@ void main() {
         await tester.tap(find.text('+ Buatkan Akun Login'));
         await tester.pumpAndSettle();
 
-        expect(createdForEmployee?.nik, 'SBX-0014');
+        expect(find.text('Buat Akun Login'), findsOneWidget);
       },
     );
 

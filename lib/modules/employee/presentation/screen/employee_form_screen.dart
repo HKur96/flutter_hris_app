@@ -403,7 +403,7 @@ class _EmployeeFormBodyState extends State<_EmployeeFormBody> {
   late bool _isActive;
   late CompensationType _compensationType;
   bool _createQuickAccount = true;
-  Role _quickRole = Role.employee;
+  late Role _quickRole;
   bool _obscurePassword = true;
 
   bool get _isEditMode => widget.initialEmployee != null;
@@ -436,6 +436,7 @@ class _EmployeeFormBodyState extends State<_EmployeeFormBody> {
         : _departments.first;
     _isActive = emp?.isActive ?? true;
     _compensationType = emp?.compensationType ?? CompensationType.fixed;
+    _quickRole = emp?.role ?? Role.employee;
   }
 
   @override
@@ -501,6 +502,8 @@ class _EmployeeFormBodyState extends State<_EmployeeFormBody> {
       accountActive: _isEditMode
           ? (_isActive && (previous?.accountActive ?? false))
           : _createQuickAccount,
+      userId: previous?.userId,
+      role: _quickRole,
     );
 
     final provider = context.read<EmployeeProvider>();
@@ -521,7 +524,13 @@ class _EmployeeFormBodyState extends State<_EmployeeFormBody> {
       }
     }
 
-    await provider.updateEmployeeById(record);
+    if (_isEditMode) {
+      await provider.updateEmployeeById(record);
+    }
+    
+    if (record.userId != null) {
+      await provider.updateUserRole(record.userId!, _quickRole);
+    }
 
     return EmployeeFormResult(
       employee: record,
@@ -766,29 +775,28 @@ class _EmployeeFormBodyState extends State<_EmployeeFormBody> {
               child: Divider(height: 1, color: AppColors.outlineVariant),
             ),
           _wrapMobileCard(compensationSection),
-          if (!_isEditMode) ...[
-            if (widget.isMobile)
-              const SizedBox(height: AppSpacing.gutterLg)
-            else
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: AppSpacing.gutterXl),
-                child: Divider(height: 1, color: AppColors.outlineVariant),
-              ),
-            _wrapMobileCard(
-              EmployeeQuickAccountSection(
-                enabled: _createQuickAccount,
-                selectedRole: _quickRole,
-                passwordController: _passwordController,
-                obscurePassword: _obscurePassword,
-                isMobile: widget.isMobile,
-                onToggleChanged: (val) =>
-                    setState(() => _createQuickAccount = val),
-                onRoleChanged: (role) => setState(() => _quickRole = role),
-                onTogglePasswordVisibility: () =>
-                    setState(() => _obscurePassword = !_obscurePassword),
-              ),
+          if (widget.isMobile)
+            const SizedBox(height: AppSpacing.gutterLg)
+          else
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.gutterXl),
+              child: Divider(height: 1, color: AppColors.outlineVariant),
             ),
-          ],
+          _wrapMobileCard(
+            EmployeeQuickAccountSection(
+              isEditMode: _isEditMode,
+              enabled: _createQuickAccount,
+              selectedRole: _quickRole,
+              passwordController: _passwordController,
+              obscurePassword: _obscurePassword,
+              isMobile: widget.isMobile,
+              onToggleChanged: (val) =>
+                  setState(() => _createQuickAccount = val),
+              onRoleChanged: (role) => setState(() => _quickRole = role),
+              onTogglePasswordVisibility: () =>
+                  setState(() => _obscurePassword = !_obscurePassword),
+            ),
+          ),
         ],
       ),
     );

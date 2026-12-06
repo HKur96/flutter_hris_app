@@ -62,12 +62,6 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
     });
   }
 
-  bool _isCurrentUser(EmployeeUser account, User? currentUser) {
-    if (currentUser == null) return false;
-    return account.id == currentUser.id ||
-        account.email.toLowerCase() == currentUser.email.toLowerCase();
-  }
-
   @override
   Widget build(BuildContext context) {
     final currentUser = context.select<AuthProvider, User?>((p) => p.user);
@@ -143,7 +137,7 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
               for (var i = 0; i < accounts.length; i++) ...[
                 _AccountMobileCard(
                   account: accounts[i],
-                  isSelf: _isCurrentUser(accounts[i], currentUser),
+                  isSelf: currentUser?.isCurrentUser(accounts[i]) == true,
                   canManage: widget.canManage,
                   onToggleStatus: () => widget.onDeactivateAccount(accounts[i]),
                 ),
@@ -334,7 +328,7 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
                       ),
                     ],
                     rows: provider.accounts.map((acc) {
-                      final isSelf = _isCurrentUser(acc, currentUser);
+                      final isSelf = currentUser?.isCurrentUser(acc) == true;
                       return DataRow(
                         cells: [
                           DataCell(
@@ -349,7 +343,7 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
                                       acc.email,
                                       style: AppTypography.labelLg,
                                     ),
-                                    if (isSelf) ...[
+                                    if (isSelf && acc.role != Role.owner) ...[
                                       const SizedBox(
                                         width: AppSpacing.gutterSm,
                                       ),

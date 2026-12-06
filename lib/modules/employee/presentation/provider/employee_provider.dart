@@ -466,7 +466,7 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
     }
   }
 
-  Future<(String?, bool)> deactivateUser(EmployeeUser emp) async {
+  Future<(String?, bool)> deactivateUser(String? userId, bool isActive) async {
     final completer = Completer<void>();
     Future<dynamic>? loadingFuture;
     try {
@@ -478,7 +478,7 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
         );
       }
 
-      final res = await repository.deactivateUserById(emp);
+      final res = await repository.deactivateUserById(userId, isActive);
 
       final deactivated = res.fold<bool>(
         (l) {
@@ -490,7 +490,7 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
       );
 
       _accounts = _accounts.map((e) {
-        if (e.id == emp.id) {
+        if (e.id == userId) {
           return e.copyWith(isActive: !e.isActive, updatedAt: DateTime.now());
         }
         return e;
@@ -499,6 +499,46 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
       return (null, deactivated);
     } catch (e) {
       debugPrint('EmployeeProvider.deactivateUser error: $e');
+      return (e.toString(), false);
+    } finally {
+      if (!completer.isCompleted) completer.complete();
+      await loadingFuture?.catchError((_) => null);
+    }
+  }
+
+  Future<(String?, bool)> updateUserRole(String userId, Role role) async {
+    final completer = Completer<void>();
+    Future<dynamic>? loadingFuture;
+    try {
+      final navContext = gNavigatorKey.currentContext;
+      if (navContext != null && navContext.mounted) {
+        loadingFuture = navContext.showLoadingDialog(
+          dismissCompleter: completer,
+          text: 'Memperbarui data user...',
+        );
+      }
+
+      final res = await repository.updateUserRoleById(userId, role);
+
+      final updated = res.fold<bool>(
+        (l) {
+          throw l.errorMessage;
+        },
+        (r) {
+          return r;
+        },
+      );
+
+      _accounts = _accounts.map((e) {
+        if (e.id == userId) {
+          return e.copyWith(role: role, updatedAt: DateTime.now());
+        }
+        return e;
+      }).toList();
+      notifyListeners();
+      return (null, updated);
+    } catch (e) {
+      debugPrint('EmployeeProvider.updateUser error: $e');
       return (e.toString(), false);
     } finally {
       if (!completer.isCompleted) completer.complete();

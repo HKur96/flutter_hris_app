@@ -173,6 +173,7 @@ void main() {
           updatedAt: DateTime(2026, 1, 1),
           hasUser: false,
           userId: null,
+          role: Role.employee,
         );
       });
     }

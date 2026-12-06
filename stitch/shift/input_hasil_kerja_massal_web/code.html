@@ -1,0 +1,298 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Input Hasil Kerja Massal — Sixbox HRIS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15803D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-container': '#F0FDF4',
+        'on-primary-container': '#166534',
+        'accent': '#15803D',
+        'on-accent': '#FFFFFF',
+        'accent-container': '#F0FDF4',
+        'on-accent-container': '#166534',
+        'surface': '#FFFFFF',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'on-surface': '#0F172A',
+        'on-surface-variant': '#64748B',
+        'outline': '#94A3B8',
+        'outline-focus': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#B91C1C',
+        'error-border': '#FECACA',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#B45309',
+        'warning-border': '#FDE68A',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#F0FDF4',
+        'on-success-container': '#166534',
+        'success-border': '#BBF7D0',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#F0F9FF',
+        'on-info-container': '#0369A1',
+        'info-border': '#BAE6FD',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'card-pad': '40px',
+        'page-margin': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.015em', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.005em', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-container-low text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-30 h-[56px] bg-surface border-b border-outline-variant px-gutter-xl flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <a href="#borongan" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+          <span>Kembali ke Borongan</span>
+        </a>
+        <span class="text-outline-variant" aria-hidden="true">|</span>
+        <h1 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Input Hasil Kerja Massal</h1>
+      </div>
+      
+    </header>
+
+    <main class="flex-1 p-gutter-xl max-w-[1280px] w-full mx-auto flex flex-col gap-gutter-lg">
+
+      <!-- Top Quick-Fill Bar -->
+      <section class="bg-surface border border-outline-variant rounded p-gutter-lg flex flex-wrap items-end justify-between gap-gutter-md">
+        <div class="flex flex-wrap items-end gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="bk_def_date" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Tanggal Default</label>
+            <input id="bk_def_date" type="date" value="2026-12-04" class="min-h-[40px] px-3 rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface tabular-nums focus:border-on-surface focus:ring-0">
+          </div>
+          <div class="flex flex-col gap-gutter-xs min-w-[260px]">
+            <label for="bk_def_item" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Item Default</label>
+            <select id="bk_def_item" class="min-h-[40px] rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface focus:border-on-surface focus:ring-0">
+              <option value="15000" selected>[KRM-001] Jahit Kemeja Lengan Panjang — Rp 15.000</option>
+              <option value="6000">[CLN-004] Obras Celana Chino Slim — Rp 6.000</option>
+            </select>
+          </div>
+        </div>
+        <label class="min-h-[40px] inline-flex items-center gap-gutter-sm cursor-pointer">
+          <input type="checkbox" checked class="rounded border-outline-variant text-primary focus:ring-primary">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Terapkan ke Baris Baru</span>
+        </label>
+      </section>
+
+      <!-- Editable Bulk Entry Table -->
+      <section class="bg-surface border border-outline-variant rounded overflow-hidden flex flex-col">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-surface-container-low border-b border-outline-variant">
+                <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-variant w-[40px]">#</th>
+                <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-variant">Karyawan</th>
+                <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-variant">Item Borongan</th>
+                <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-variant">Tanggal</th>
+                <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-variant w-[96px]">Qty</th>
+                <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-variant w-[124px]">Tarif (Rp)</th>
+                <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-variant text-right">Subtotal</th>
+                <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-variant">Catatan (opsional)</th>
+                <th scope="col" class="px-gutter-md py-gutter-md font-label text-label-sm text-on-surface-variant text-right w-[48px]"></th>
+              </tr>
+            </thead>
+            <tbody id="bk-tbody" class="divide-y divide-outline-variant">
+              <!-- Row 1 -->
+              <tr>
+                <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface-variant tabular-nums">1</td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <select aria-label="Karyawan baris 1" class="w-full min-h-[36px] rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface focus:border-on-surface focus:ring-0">
+                    <option selected>Budi Santoso (SBX-0014)</option>
+                    <option>Siti Aminah (SBX-0018)</option>
+                    <option>Agus Salim (SBX-0024)</option>
+                  </select>
+                </td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <select aria-label="Item baris 1" class="w-full min-h-[36px] rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface focus:border-on-surface focus:ring-0">
+                    <option selected>KRM-001 · Jahit Kemeja</option>
+                    <option>CLN-004 · Obras Celana</option>
+                  </select>
+                </td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <input type="date" aria-label="Tanggal baris 1" value="2026-12-04" class="min-h-[36px] px-2 rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface tabular-nums focus:border-on-surface focus:ring-0">
+                </td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <input type="number" aria-label="Qty baris 1" value="24" min="1" class="w-full min-h-[36px] px-2 rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface text-right tabular-nums focus:border-on-surface focus:ring-0">
+                </td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <input type="number" aria-label="Tarif baris 1" value="15000" min="0" class="w-full min-h-[36px] px-2 rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface text-right tabular-nums focus:border-on-surface focus:ring-0">
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right font-label text-label-lg text-on-surface tabular-nums whitespace-nowrap">Rp 360.000</td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <input type="text" aria-label="Catatan baris 1" value="Batch pagi" placeholder="Opsional..." class="w-full min-h-[36px] px-2 rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface placeholder:text-outline focus:border-on-surface focus:ring-0">
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right">
+                  <button type="button" aria-label="Hapus baris 1" class="p-1 text-on-surface-variant hover:text-error"><span class="material-symbols-outlined text-[18px]">close</span></button>
+                </td>
+              </tr>
+
+              <!-- Row 2 -->
+              <tr>
+                <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface-variant tabular-nums">2</td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <select aria-label="Karyawan baris 2" class="w-full min-h-[36px] rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface focus:border-on-surface focus:ring-0">
+                    <option>Budi Santoso (SBX-0014)</option>
+                    <option selected>Siti Aminah (SBX-0018)</option>
+                    <option>Agus Salim (SBX-0024)</option>
+                  </select>
+                </td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <select aria-label="Item baris 2" class="w-full min-h-[36px] rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface focus:border-on-surface focus:ring-0">
+                    <option selected>KRM-001 · Jahit Kemeja</option>
+                    <option>CLN-004 · Obras Celana</option>
+                  </select>
+                </td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <input type="date" aria-label="Tanggal baris 2" value="2026-12-04" class="min-h-[36px] px-2 rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface tabular-nums focus:border-on-surface focus:ring-0">
+                </td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <input type="number" aria-label="Qty baris 2" value="30" min="1" class="w-full min-h-[36px] px-2 rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface text-right tabular-nums focus:border-on-surface focus:ring-0">
+                </td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <input type="number" aria-label="Tarif baris 2" value="15000" min="0" class="w-full min-h-[36px] px-2 rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface text-right tabular-nums focus:border-on-surface focus:ring-0">
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right font-label text-label-lg text-on-surface tabular-nums whitespace-nowrap">Rp 450.000</td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <input type="text" aria-label="Catatan baris 2" placeholder="Opsional..." class="w-full min-h-[36px] px-2 rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface placeholder:text-outline focus:border-on-surface focus:ring-0">
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right">
+                  <button type="button" aria-label="Hapus baris 2" class="p-1 text-on-surface-variant hover:text-error"><span class="material-symbols-outlined text-[18px]">close</span></button>
+                </td>
+              </tr>
+
+              <!-- Row 3 -->
+              <tr>
+                <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-on-surface-variant tabular-nums">3</td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <select aria-label="Karyawan baris 3" class="w-full min-h-[36px] rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface focus:border-on-surface focus:ring-0">
+                    <option>Budi Santoso (SBX-0014)</option>
+                    <option>Siti Aminah (SBX-0018)</option>
+                    <option selected>Agus Salim (SBX-0024)</option>
+                  </select>
+                </td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <select aria-label="Item baris 3" class="w-full min-h-[36px] rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface focus:border-on-surface focus:ring-0">
+                    <option selected>KRM-001 · Jahit Kemeja</option>
+                    <option>CLN-004 · Obras Celana</option>
+                  </select>
+                </td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <input type="date" aria-label="Tanggal baris 3" value="2026-12-04" class="min-h-[36px] px-2 rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface tabular-nums focus:border-on-surface focus:ring-0">
+                </td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <input type="number" aria-label="Qty baris 3" value="24" min="1" class="w-full min-h-[36px] px-2 rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface text-right tabular-nums focus:border-on-surface focus:ring-0">
+                </td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <input type="number" aria-label="Tarif baris 3" value="15000" min="0" class="w-full min-h-[36px] px-2 rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface text-right tabular-nums focus:border-on-surface focus:ring-0">
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right font-label text-label-lg text-on-surface tabular-nums whitespace-nowrap">Rp 360.000</td>
+                <td class="px-gutter-md py-gutter-sm">
+                  <input type="text" aria-label="Catatan baris 3" placeholder="Opsional..." class="w-full min-h-[36px] px-2 rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface placeholder:text-outline focus:border-on-surface focus:ring-0">
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right">
+                  <button type="button" aria-label="Hapus baris 3" class="p-1 text-on-surface-variant hover:text-error"><span class="material-symbols-outlined text-[18px]">close</span></button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Add Row Bar -->
+        <div class="px-gutter-lg py-gutter-md border-t border-outline-variant bg-surface flex items-center justify-between gap-gutter-md">
+          <button type="button" class="min-h-[36px] px-gutter-md rounded border border-outline-variant bg-surface hover:bg-surface-container-low font-label text-label-lg text-primary flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span>Tambah Baris</span>
+          </button>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">3 / 100 baris</span>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Summary Bar -->
+    <footer class="bg-surface border-t border-outline-variant px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+      <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">
+        Total: 3 baris · 78 unit · <span class="text-primary">Rp 1.170.000</span>
+      </span>
+      <div class="flex items-center gap-gutter-sm">
+        <button type="button" class="min-h-[40px] px-gutter-lg rounded border border-outline-variant bg-surface font-label text-label-lg text-on-surface">Batal</button>
+        <button type="button" class="min-h-[40px] px-gutter-lg rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-lg">Simpan 3 Catatan</button>
+      </div>
+    </footer>
+
+  </div>
+
+
+</body></html>

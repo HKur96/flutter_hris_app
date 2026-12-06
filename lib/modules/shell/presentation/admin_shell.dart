@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
+import 'package:flutter_hris_app/core/config/global.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
@@ -469,7 +470,9 @@ class _AdminShellState extends State<AdminShell> {
     );
   }
 
-  void _handleLogout() {}
+  void _handleLogout() async {
+    showLogoutConfirmationDialog(context);
+  }
 }
 
 // =============================================================================
