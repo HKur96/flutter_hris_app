@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/core/components/app_data_table.dart';
 import 'package:flutter_hris_app/core/components/app_dropdown.dart';
+import 'package:flutter_hris_app/core/components/app_empty_card.dart';
+import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
@@ -124,48 +127,55 @@ class _RosterTabState extends State<RosterTab> {
   }
 
   Widget _buildMobileView() {
-    return Selector<
-      ShiftProvider,
-      ({List<ShiftAssignment> shiftAssignments, bool isLoading, String? error})
-    >(
-      selector: (_, p) => (
-        shiftAssignments: p.shiftAssignments,
-        isLoading: p.isLoadingShiftAssignments,
-        error: p.shiftAssignmentError,
-      ),
-      builder: (context, state, _) {
+    return Consumer<ShiftProvider>(
+      builder: (context, provider, _) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildSevenDayStrip(),
             const SizedBox(height: AppSpacing.gutterLg),
-            if (state.isLoading && state.shiftAssignments.isEmpty)
+            if (provider.isLoadingShiftAssignments &&
+                provider.shiftAssignments.isEmpty)
               const Center(
                 child: Padding(
                   padding: EdgeInsets.all(AppSpacing.gutterXl),
                   child: CircularProgressIndicator(),
                 ),
               )
-            else if (state.error != null && state.shiftAssignments.isEmpty)
-              ShiftEmptyStateCard(
-                message: state.error!,
+            else if (provider.shiftAssignmentError != null &&
+                provider.shiftAssignments.isEmpty)
+              AppEmptyCard(
+                message: provider.shiftAssignmentError!,
                 actionLabel: 'Coba Lagi',
                 onAction: () =>
                     context.read<ShiftProvider>().getShiftAssignments(page: 1),
               )
-            else if (state.shiftAssignments.isEmpty)
-              ShiftEmptyStateCard(
+            else if (provider.shiftAssignments.isEmpty)
+              AppEmptyCard(
                 message: 'Belum ada karyawan yang ditugaskan pada tanggal ini.',
                 actionLabel: widget.canManage ? 'Bulk Shift' : null,
                 onAction: widget.canManage ? widget.onOpenBulkShift : null,
               )
-            else
-              ...state.shiftAssignments.map(
-                (item) => Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.gutterMd),
-                  child: _buildMobileRosterCard(item),
+            else ...[
+              for (var i = 0; i < provider.shiftAssignments.length; i++) ...[
+                _RoasterMobileCard(
+                  provider.shiftAssignments[i],
+                  widget.canManage,
+                  widget.onDeleteAssignment,
                 ),
+                if (i < provider.shiftAssignments.length - 1)
+                  const SizedBox(height: AppSpacing.gutterMd),
+              ],
+              const SizedBox(height: AppSpacing.gutterMd),
+              MobileInfinitePaginationFooter(
+                isLoadingMore: provider.isLoadingMoreShiftAssignments,
+                hasMore: provider.hasMoreShiftAssignments,
+                visibleCount: provider.shiftAssignments.length,
+                totalCount: provider.shiftAssignmentTotal,
+                loadingText: 'Memuat shift berikutnya...',
+                onLoadMore: provider.loadMoreShiftAssignments,
               ),
+            ],
           ],
         );
       },
@@ -245,70 +255,6 @@ class _RosterTabState extends State<RosterTab> {
     );
   }
 
-  Widget _buildMobileRosterCard(ShiftAssignment item) {
-    final pillText = item.isOvernight
-        ? '${item.shiftName} · ${item.compactHours} · Lintas Hari'
-        : '${item.shiftName} · ${item.compactHours}';
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.gutterLg),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: AppSpacing.gutterSm,
-                  runSpacing: AppSpacing.gutterXs,
-                  children: [
-                    Text(item.employeeName, style: AppTypography.titleMd),
-                    Text(
-                      item.employeeNik,
-                      style: AppTypography.monoSm.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.gutterXs),
-                ShiftPillBadge(
-                  label: pillText,
-                  tone: item.isOvernight
-                      ? ShiftPillTone.warning
-                      : ShiftPillTone.success,
-                ),
-              ],
-            ),
-          ),
-          if (widget.canManage) ...[
-            const SizedBox(width: AppSpacing.gutterSm),
-            TextButton(
-              onPressed: () => widget.onDeleteAssignment(item),
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 44),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.gutterSm,
-                ),
-              ),
-              child: Text(
-                'Hapus',
-                style: AppTypography.labelSm.copyWith(color: AppColors.error),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   Widget _buildWebView({required bool isDesktop}) {
     return ListenableBuilder(
       listenable: Listenable.merge([
@@ -318,73 +264,39 @@ class _RosterTabState extends State<RosterTab> {
         widget.selectedShiftIdNotifier,
       ]),
       builder: (context, _) {
-        return Selector<
-          ShiftProvider,
-          ({
-            List<ShiftAssignment> shiftAssignments,
-            bool isLoading,
-            String? error,
-          })
-        >(
-          selector: (_, p) => (
-            shiftAssignments: p.shiftAssignments,
-            isLoading: p.isLoadingShiftAssignments,
-            error: p.shiftAssignmentError,
-          ),
-          builder: (context, state, _) {
+        return Consumer<ShiftProvider>(
+          builder: (context, provider, _) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _buildWebFilterBar(context, isDesktop: isDesktop),
                 const SizedBox(height: AppSpacing.gutterLg),
-                if (state.isLoading && state.shiftAssignments.isEmpty)
+                if (provider.isLoadingShiftAssignments &&
+                    provider.shiftAssignments.isEmpty)
                   const Center(
                     child: Padding(
                       padding: EdgeInsets.all(AppSpacing.gutterXl),
                       child: CircularProgressIndicator(),
                     ),
                   )
-                else if (state.error != null && state.shiftAssignments.isEmpty)
-                  ShiftEmptyStateCard(
-                    message: state.error!,
+                else if (provider.shiftAssignmentError != null &&
+                    provider.shiftAssignments.isEmpty)
+                  AppEmptyCard(
+                    message: provider.shiftAssignmentError!,
                     actionLabel: 'Coba Lagi',
                     onAction: () => context
                         .read<ShiftProvider>()
                         .getShiftAssignments(page: 1),
                   )
-                else if (state.shiftAssignments.isEmpty)
-                  ShiftEmptyStateCard(
+                else if (provider.shiftAssignments.isEmpty)
+                  AppEmptyCard(
                     message:
                         'Belum ada penugasan shift pada rentang/filter ini.',
                     actionLabel: widget.canManage ? 'Bulk Shift' : null,
                     onAction: widget.canManage ? widget.onOpenBulkShift : null,
                   )
                 else
-                  ShiftDataTableCard(
-                    columns: [
-                      DataColumn(
-                        label: Text('Tanggal', style: AppTypography.labelSm),
-                      ),
-                      DataColumn(
-                        label: Text(
-                          'Shift (Jam)',
-                          style: AppTypography.labelSm,
-                        ),
-                      ),
-                      DataColumn(
-                        label: Text(
-                          'Karyawan (NIK)',
-                          style: AppTypography.labelSm,
-                        ),
-                      ),
-                      if (widget.canManage)
-                        DataColumn(
-                          numeric: true,
-                          label: Text('Aksi', style: AppTypography.labelSm),
-                        ),
-                    ],
-                    rows: state.shiftAssignments.map(_buildWebRow).toList(),
-                  ),
+                  _buildWebTableCard(provider),
               ],
             );
           },
@@ -553,6 +465,52 @@ class _RosterTabState extends State<RosterTab> {
             ),
           ),
       ],
+    );
+  }
+
+  Widget _buildWebTableCard(ShiftProvider provider) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppDataTable(
+            columns: [
+              DataColumn(label: Text('Tanggal', style: AppTypography.labelSm)),
+              DataColumn(
+                label: Text('Shift (Jam)', style: AppTypography.labelSm),
+              ),
+              DataColumn(
+                label: Text('Karyawan (NIK)', style: AppTypography.labelSm),
+              ),
+              if (widget.canManage)
+                DataColumn(
+                  numeric: true,
+                  label: Text('Aksi', style: AppTypography.labelSm),
+                ),
+            ],
+            rows: provider.shiftAssignments.map(_buildWebRow).toList(),
+          ),
+          WebPaginationFooter(
+            currentPage: provider.shiftAssignmentCurrentPage,
+            totalPages: provider.totalShiftAssignmentPages,
+            visibleCount: provider.shiftAssignments.length,
+            totalCount: provider.shiftAssignmentTotal,
+            limit: provider.shiftAssignmentLimit,
+            isLoading: provider.isLoadingShiftAssignments,
+            hasPreviousPage: provider.hasShiftAssignmentPreviousPage,
+            hasNextPage: provider.hasShiftAssignmentNextPage,
+            onPreviousPage: provider.previousShiftAssignmentPage,
+            onNextPage: provider.nextShiftAssignmentPage,
+            onGoToPage: provider.goToPageShiftAssignment,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1223,6 +1181,79 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _RoasterMobileCard extends StatelessWidget {
+  final ShiftAssignment item;
+  final bool canManage;
+  final ValueChanged<ShiftAssignment> onDeleteAssignment;
+
+  const _RoasterMobileCard(this.item, this.canManage, this.onDeleteAssignment);
+
+  @override
+  Widget build(BuildContext context) {
+    final pillText = item.isOvernight
+        ? '${item.shiftName} · ${item.compactHours} · Lintas Hari'
+        : '${item.shiftName} · ${item.compactHours}';
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.gutterLg),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.gutterSm,
+                  runSpacing: AppSpacing.gutterXs,
+                  children: [
+                    Text(item.employeeName, style: AppTypography.titleMd),
+                    Text(
+                      item.employeeNik,
+                      style: AppTypography.monoSm.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.gutterXs),
+                ShiftPillBadge(
+                  label: pillText,
+                  tone: item.isOvernight
+                      ? ShiftPillTone.warning
+                      : ShiftPillTone.success,
+                ),
+              ],
+            ),
+          ),
+          if (canManage) ...[
+            const SizedBox(width: AppSpacing.gutterSm),
+            TextButton(
+              onPressed: () => onDeleteAssignment(item),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.gutterSm,
+                ),
+              ),
+              child: Text(
+                'Hapus',
+                style: AppTypography.labelSm.copyWith(color: AppColors.error),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

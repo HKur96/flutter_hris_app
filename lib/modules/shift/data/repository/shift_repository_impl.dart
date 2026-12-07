@@ -123,14 +123,15 @@ class ShiftRepositoryImpl implements ShiftRepository {
 
       final rawList = res.data['data'] as List? ?? const [];
       final data = rawList.map<Shift>((x) => ShiftModel.fromJson(x)).toList();
-      final meta = res.data['meta'] as Map<String, dynamic>? ?? const {};
 
       return Right(
         BasePagination(
           data: data,
-          total: (meta['total'] as num?)?.toInt() ?? data.length,
-          limit: (meta['limit'] as num?)?.toInt() ?? limit,
-          offset: (meta['offset'] as num?)?.toInt() ?? offset,
+          total: res.data['meta']['total'],
+          limit: res.data['meta']['limit'],
+          currentPage: res.data['meta']['page'],
+          totalPage: res.data['meta']['total_pages'],
+          count: res.data['meta']['count'],
         ),
       );
     } on DioException catch (e) {
@@ -218,15 +219,15 @@ class ShiftRepositoryImpl implements ShiftRepository {
       final data = rawList
           .map<ShiftAssignment>((x) => ShiftAssignmentModel.fromJson(x))
           .toList();
-      final meta = res.data['meta'] as Map<String, dynamic>? ?? const {};
-      final rawTotal = meta['total'] ?? meta['count'];
 
       return Right(
         BasePagination(
           data: data,
-          total: (rawTotal as num?)?.toInt() ?? data.length,
-          limit: (meta['limit'] as num?)?.toInt() ?? (limit ?? 10),
-          offset: (meta['offset'] as num?)?.toInt() ?? (offset ?? 0),
+          total: res.data['meta']['total'],
+          limit: res.data['meta']['limit'],
+          currentPage: res.data['meta']['page'],
+          totalPage: res.data['meta']['total_pages'],
+          count: res.data['meta']['count'],
         ),
       );
     } on DioException catch (e) {
@@ -299,15 +300,15 @@ class ShiftRepositoryImpl implements ShiftRepository {
       final data = rawList
           .map<AttendanceRecord>((x) => AttendanceRecordModel.fromJson(x))
           .toList();
-      final meta = res.data['meta'] as Map<String, dynamic>? ?? const {};
-      final rawTotal = meta['total'] ?? meta['count'];
 
       return Right(
         BasePagination(
           data: data,
-          total: (rawTotal as num?)?.toInt() ?? data.length,
-          limit: (meta['limit'] as num?)?.toInt() ?? (limit ?? 10),
-          offset: (meta['offset'] as num?)?.toInt() ?? (offset ?? 0),
+         total: res.data['meta']['total'],
+          limit: res.data['meta']['limit'],
+          currentPage: res.data['meta']['page'],
+          totalPage: res.data['meta']['total_pages'],
+          count: res.data['meta']['count'],
         ),
       );
     } on DioException catch (e) {

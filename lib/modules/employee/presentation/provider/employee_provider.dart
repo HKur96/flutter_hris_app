@@ -102,7 +102,7 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
       status: 'ACTIVE',
       page: 1,
       limit: 100,
-      offset: 0,
+      offset: 1,
     );
 
     result.fold(
@@ -146,7 +146,6 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
     notifyListeners();
 
     final targetPage = page < 1 ? 1 : page;
-    final offset = (targetPage - 1) * _limit;
 
     final result = await repository.getEmployees(
       keyword: _keyword,
@@ -154,7 +153,7 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
       status: _status,
       page: targetPage,
       limit: _limit,
-      offset: offset,
+      offset: targetPage,
     );
 
     result.fold(
@@ -235,7 +234,6 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
     notifyListeners();
 
     final targetPage = page < 1 ? 1 : page;
-    final offset = (targetPage - 1) * _accountsLimit;
 
     final result = await repository.getUsers(
       keyword: _accountsKeyword,
@@ -243,7 +241,7 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
       status: _accountsStatus,
       page: targetPage,
       limit: _accountsLimit,
-      offset: offset,
+      offset: targetPage,
     );
 
     result.fold(

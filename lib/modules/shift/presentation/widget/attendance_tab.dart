@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/core/components/app_data_table.dart';
 import 'package:flutter_hris_app/core/components/app_dropdown.dart';
+import 'package:flutter_hris_app/core/components/app_empty_card.dart';
 import 'package:flutter_hris_app/core/components/app_text_field.dart';
+import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
@@ -126,16 +129,8 @@ class _AttendanceTabState extends State<AttendanceTab> {
   }
 
   Widget _buildMobileView() {
-    return Selector<
-      ShiftProvider,
-      ({List<AttendanceRecord> attRecords, bool isLoading, String? error})
-    >(
-      selector: (context, p) => (
-        attRecords: p.attRecords,
-        isLoading: p.isLoadingAttRecords,
-        error: p.attRecordsError,
-      ),
-      builder: (context, state, _) {
+    return Consumer<ShiftProvider>(
+      builder: (context, provider, _) {
         return ListenableBuilder(
           listenable: Listenable.merge([
             widget.isShiftNotifier,
@@ -179,7 +174,7 @@ class _AttendanceTabState extends State<AttendanceTab> {
                 ),
                 const SizedBox(height: AppSpacing.gutterLg),
                 if (simulateEmpty)
-                  ShiftEmptyStateCard(
+                  AppEmptyCard(
                     message:
                         'Belum ada catatan presensi pada tanggal/filter ini.',
                     actionLabel: widget.canManage
@@ -187,24 +182,25 @@ class _AttendanceTabState extends State<AttendanceTab> {
                         : null,
                     onAction: widget.canManage ? widget.onAddManual : null,
                   )
-                else if (state.isLoading && state.attRecords.isEmpty)
+                else if (provider.isLoadingAttRecords &&
+                    provider.attRecords.isEmpty)
                   const Center(
                     child: Padding(
                       padding: EdgeInsets.all(AppSpacing.gutterXl),
                       child: CircularProgressIndicator(),
                     ),
                   )
-                else if (state.error != null && state.attRecords.isEmpty)
-                  ShiftEmptyStateCard(
-                    message:
-                        'Belum ada catatan presensi pada tanggal/filter ini.',
+                else if (provider.attRecordsError != null &&
+                    provider.attRecords.isEmpty)
+                  AppEmptyCard(
+                    message: provider.attRecordsError!,
                     actionLabel: widget.canManage
                         ? 'Catat Presensi Manual'
                         : null,
                     onAction: widget.canManage ? widget.onAddManual : null,
                   )
-                else if (state.attRecords.isEmpty)
-                  ShiftEmptyStateCard(
+                else if (provider.attRecords.isEmpty)
+                  AppEmptyCard(
                     message:
                         'Belum ada karyawan yang ditugaskan pada tanggal ini.',
                     actionLabel: widget.canManage
@@ -212,113 +208,32 @@ class _AttendanceTabState extends State<AttendanceTab> {
                         : null,
                     onAction: widget.canManage ? widget.onAddManual : null,
                   )
-                else
-                  ...state.attRecords.map(
-                    (record) => Padding(
-                      padding: const EdgeInsets.only(
-                        bottom: AppSpacing.gutterMd,
-                      ),
-                      child: _buildMobileCard(record, isShift: isShift),
+                else ...[
+                  for (var i = 0; i < provider.attRecords.length; i++) ...[
+                    _AttendanceMobileCard(
+                      record: provider.attRecords[i],
+                      isShift: isShift,
+                      canManage: widget.canManage,
+                      onCorrectRecord: widget.onCorrectRecord,
                     ),
+                    if (i < provider.attRecords.length - 1)
+                      const SizedBox(height: AppSpacing.gutterMd),
+                  ],
+                  const SizedBox(height: AppSpacing.gutterMd),
+                  MobileInfinitePaginationFooter(
+                    isLoadingMore: provider.isLoadingMoreAttRecords,
+                    hasMore: provider.hasMoreAttRecords,
+                    visibleCount: provider.attRecords.length,
+                    totalCount: provider.attRecordTotal,
+                    loadingText: 'Memuat catatan presensi berikutnya...',
+                    onLoadMore: provider.loadMoreAttRecords,
                   ),
+                ],
               ],
             );
           },
         );
       },
-    );
-  }
-
-  Widget _buildMobileCard(AttendanceRecord record, {required bool isShift}) {
-    final scheduleLabel = isShift ? record.shiftName : 'Jam Reguler';
-    final metaParts = [
-      ShiftDateHelper.formatShortDate(record.date),
-      scheduleLabel,
-      if (record.source != null && record.source!.isNotEmpty) record.source!,
-    ];
-
-    final hasTimes = record.clockIn != null && record.clockIn!.isNotEmpty;
-    final bottomSummary = hasTimes
-        ? 'Masuk ${record.clockIn} · Pulang ${record.clockOut ?? '—'}'
-              '${record.durationLabel != null ? ' · ${record.durationLabel}' : ''}'
-        : 'Belum ada catatan masuk';
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.gutterLg),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(record.employeeName, style: AppTypography.titleMd),
-                    const SizedBox(height: 2),
-                    Text(
-                      metaParts.join(' · '),
-                      style: AppTypography.labelSm.copyWith(
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.gutterSm),
-              ShiftPillBadge.attendanceStatus(record.status),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.gutterSm),
-          Container(
-            padding: const EdgeInsets.only(top: AppSpacing.gutterSm),
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: AppColors.outlineVariant)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    bottomSummary,
-                    style: AppTypography.labelSm.copyWith(
-                      color: hasTimes
-                          ? AppColors.onSurface
-                          : AppColors.onSurfaceVariant,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-                if (widget.canManage) ...[
-                  const SizedBox(width: AppSpacing.gutterSm),
-                  TextButton(
-                    onPressed: () => widget.onCorrectRecord(record),
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(0, 36),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.gutterXs,
-                      ),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    child: Text(
-                      'Koreksi',
-                      style: AppTypography.labelSm.copyWith(
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -335,16 +250,8 @@ class _AttendanceTabState extends State<AttendanceTab> {
       builder: (context, _) {
         final isShift = widget.isShiftNotifier.value;
 
-        return Selector<
-          ShiftProvider,
-          ({List<AttendanceRecord> attRecords, bool isLoading, String? error})
-        >(
-          selector: (_, p) => (
-            attRecords: p.attRecords,
-            isLoading: p.isLoadingAttRecords,
-            error: p.attRecordsError,
-          ),
-          builder: (context, state, _) {
+        return Consumer<ShiftProvider>(
+          builder: (context, provider, _) {
             final simulateEmpty = widget.simulateEmptyNotifier.value;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -356,7 +263,7 @@ class _AttendanceTabState extends State<AttendanceTab> {
                 _buildWebFilterBar(context, isDesktop: isDesktop),
                 const SizedBox(height: AppSpacing.gutterLg),
                 if (simulateEmpty)
-                  ShiftEmptyStateCard(
+                  AppEmptyCard(
                     message:
                         'Belum ada catatan presensi pada tanggal/filter ini.',
                     actionLabel: widget.canManage
@@ -364,23 +271,25 @@ class _AttendanceTabState extends State<AttendanceTab> {
                         : null,
                     onAction: widget.canManage ? widget.onAddManual : null,
                   )
-                else if (state.isLoading && state.attRecords.isEmpty)
+                else if (provider.isLoadingAttRecords &&
+                    provider.attRecords.isEmpty)
                   const Center(
                     child: Padding(
                       padding: EdgeInsets.all(AppSpacing.gutterXl),
                       child: CircularProgressIndicator(),
                     ),
                   )
-                else if (state.error != null && state.attRecords.isEmpty)
-                  ShiftEmptyStateCard(
-                    message: state.error!,
+                else if (provider.attRecordsError != null &&
+                    provider.attRecords.isEmpty)
+                  AppEmptyCard(
+                    message: provider.attRecordsError!,
                     actionLabel: widget.canManage
                         ? 'Catat Presensi Manual'
                         : null,
                     onAction: widget.canManage ? widget.onAddManual : null,
                   )
-                else if (state.attRecords.isEmpty)
-                  ShiftEmptyStateCard(
+                else if (provider.attRecords.isEmpty)
+                  AppEmptyCard(
                     message:
                         'Belum ada catatan presensi pada tanggal/filter ini.',
                     actionLabel: widget.canManage
@@ -389,42 +298,7 @@ class _AttendanceTabState extends State<AttendanceTab> {
                     onAction: widget.canManage ? widget.onAddManual : null,
                   )
                 else
-                  ShiftDataTableCard(
-                    columns: [
-                      DataColumn(
-                        label: Text('Karyawan', style: AppTypography.labelSm),
-                      ),
-                      DataColumn(
-                        label: Text('Tanggal', style: AppTypography.labelSm),
-                      ),
-                      DataColumn(
-                        label: Text(
-                          'Jadwal / Shift',
-                          style: AppTypography.labelSm,
-                        ),
-                      ),
-                      DataColumn(
-                        label: Text('Masuk', style: AppTypography.labelSm),
-                      ),
-                      DataColumn(
-                        label: Text('Pulang', style: AppTypography.labelSm),
-                      ),
-                      DataColumn(
-                        label: Text('Durasi', style: AppTypography.labelSm),
-                      ),
-                      DataColumn(
-                        label: Text('Status', style: AppTypography.labelSm),
-                      ),
-                      if (widget.canManage)
-                        DataColumn(
-                          numeric: true,
-                          label: Text('Aksi', style: AppTypography.labelSm),
-                        ),
-                    ],
-                    rows: state.attRecords
-                        .map((record) => _buildWebRow(record, isShift: isShift))
-                        .toList(),
-                  ),
+                  _buildWebTableCard(provider, isShift),
               ],
             );
           },
@@ -655,6 +529,56 @@ class _AttendanceTabState extends State<AttendanceTab> {
         (status) => DropdownMenuItem(value: status, child: Text(status.label)),
       ),
     ];
+  }
+
+  Widget _buildWebTableCard(ShiftProvider provider, bool isShift) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppDataTable(
+            columns: [
+              DataColumn(label: Text('Karyawan', style: AppTypography.labelSm)),
+              DataColumn(label: Text('Tanggal', style: AppTypography.labelSm)),
+              DataColumn(
+                label: Text('Jadwal / Shift', style: AppTypography.labelSm),
+              ),
+              DataColumn(label: Text('Masuk', style: AppTypography.labelSm)),
+              DataColumn(label: Text('Pulang', style: AppTypography.labelSm)),
+              DataColumn(label: Text('Durasi', style: AppTypography.labelSm)),
+              DataColumn(label: Text('Status', style: AppTypography.labelSm)),
+              if (widget.canManage)
+                DataColumn(
+                  numeric: true,
+                  label: Text('Aksi', style: AppTypography.labelSm),
+                ),
+            ],
+            rows: provider.attRecords
+                .map((record) => _buildWebRow(record, isShift: isShift))
+                .toList(),
+          ),
+          WebPaginationFooter(
+            currentPage: provider.attRecordCurrentPage,
+            totalPages: provider.totalAttRecordPages,
+            visibleCount: provider.attRecords.length,
+            totalCount: provider.attRecordTotal,
+            limit: provider.attRecordLimit,
+            isLoading: provider.isLoadingAttRecords,
+            hasPreviousPage: provider.hasAttRecordPreviousPage,
+            hasNextPage: provider.hasAttRecordNextPage,
+            onPreviousPage: provider.previousAttRecordPage,
+            onNextPage: provider.nextAttRecordPage,
+            onGoToPage: provider.goToPageAttRecord,
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -1097,5 +1021,113 @@ class _AttendanceFormDialogState extends State<_AttendanceFormDialog> {
       return 'Format HH:mm';
     }
     return null;
+  }
+}
+
+class _AttendanceMobileCard extends StatelessWidget {
+  final AttendanceRecord record;
+  final bool isShift;
+  final bool canManage;
+  final Function(AttendanceRecord) onCorrectRecord;
+
+  const _AttendanceMobileCard({
+    required this.record,
+    required this.isShift,
+    required this.canManage,
+    required this.onCorrectRecord,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheduleLabel = isShift ? record.shiftName : 'Jam Reguler';
+    final metaParts = [
+      ShiftDateHelper.formatShortDate(record.date),
+      scheduleLabel,
+      if (record.source != null && record.source!.isNotEmpty) record.source!,
+    ];
+
+    final hasTimes = record.clockIn != null && record.clockIn!.isNotEmpty;
+    final bottomSummary = hasTimes
+        ? 'Masuk ${record.clockIn} · Pulang ${record.clockOut ?? '—'}'
+              '${record.durationLabel != null ? ' · ${record.durationLabel}' : ''}'
+        : 'Belum ada catatan masuk';
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.gutterLg),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(record.employeeName, style: AppTypography.titleMd),
+                    const SizedBox(height: 2),
+                    Text(
+                      metaParts.join(' · '),
+                      style: AppTypography.labelSm.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.gutterSm),
+              ShiftPillBadge.attendanceStatus(record.status),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.gutterSm),
+          Container(
+            padding: const EdgeInsets.only(top: AppSpacing.gutterSm),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.outlineVariant)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    bottomSummary,
+                    style: AppTypography.labelSm.copyWith(
+                      color: hasTimes
+                          ? AppColors.onSurface
+                          : AppColors.onSurfaceVariant,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                if (canManage) ...[
+                  const SizedBox(width: AppSpacing.gutterSm),
+                  TextButton(
+                    onPressed: () => onCorrectRecord(record),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 36),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gutterXs,
+                      ),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text(
+                      'Koreksi',
+                      style: AppTypography.labelSm.copyWith(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

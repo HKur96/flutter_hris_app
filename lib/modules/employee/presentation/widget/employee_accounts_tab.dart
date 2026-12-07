@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/core/components/app_search_field.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
+import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee_user.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
-import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_pagination_footer.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_status_badges.dart';
 import 'package:provider/provider.dart';
 
@@ -85,7 +86,7 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            EmployeeSearchField(
+            AppSearchField(
               controller: widget.searchController,
               hintText: 'Cari email, nama, atau NIK...',
               minHeight: 44,
@@ -98,7 +99,7 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
               child: Row(
                 children: [
                   _buildMobileFilterChip(
-                    label: 'Semua (${provider.totalAccounts})',
+                    label: 'Semua',
                     isSelected: isAllSelected,
                     onTap: () {
                       widget.onAccountStatusChanged(null);
@@ -149,7 +150,7 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
                   const SizedBox(height: AppSpacing.gutterMd),
               ],
               const SizedBox(height: AppSpacing.gutterMd),
-              EmployeeMobileInfiniteFooter(
+              MobileInfinitePaginationFooter(
                 isLoadingMore: provider.isLoadingMoreAccounts,
                 hasMore: provider.hasMoreAccounts,
                 visibleCount: accounts.length,
@@ -201,7 +202,7 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
   }
 
   Widget _buildWebView({required bool isDesktop, required User? currentUser}) {
-    final searchField = EmployeeSearchField(
+    final searchField = AppSearchField(
       controller: widget.searchController,
       hintText: 'Cari email, nama, atau NIK...',
       onChanged: widget.onSearchChanged,
@@ -448,7 +449,7 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
               );
             },
           ),
-          EmployeeWebPaginationFooter(
+          WebPaginationFooter(
             currentPage: provider.accountsCurrentPage,
             totalPages: provider.totalAccountsPages,
             visibleCount: provider.accounts.length,
@@ -457,8 +458,8 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
             isLoading: provider.isLoadingAccounts,
             hasPreviousPage: provider.hasPreviousAccountsPage,
             hasNextPage: provider.hasNextAccountsPage,
-            onPreviousPage: provider.previousUsersPage,
-            onNextPage: provider.nextUsersPage,
+            onPreviousPage: (p) => provider.previousUsersPage(),
+            onNextPage: (p) => provider.nextUsersPage(),
             onGoToPage: provider.goToUsersPage,
           ),
         ],

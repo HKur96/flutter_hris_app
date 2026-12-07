@@ -31,6 +31,10 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
   int _shiftAssignmentCurrentPage = 1;
   int _attRecordCurrentPage = 1;
 
+  int _shiftTotalPages = 0;
+  int _shiftAssignmentTotalPages = 0;
+  int _attRecordTotalPages = 0;
+
   int _shiftLimit = 10;
   int _shiftAssignmentLimit = 10;
   final int _attRecordLimit = 10;
@@ -126,14 +130,9 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
   List<ShiftAssignment> get shiftAssignments => _shiftAssignment;
   List<AttendanceRecord> get attRecords => _attRecords;
 
-  int _calcTotalPages(int total, int limit) =>
-      total == 0 ? 1 : ((total - 1) ~/ limit) + 1;
-
-  int get totalShiftPages => _calcTotalPages(_shiftsTotal, _shiftLimit);
-  int get totalShiftAssignmentPages =>
-      _calcTotalPages(_shiftAssignmentTotal, _shiftAssignmentLimit);
-  int get totalAttRecordPages =>
-      _calcTotalPages(_attRecordTotal, _attRecordLimit);
+  int get totalShiftPages => _shiftTotalPages;
+  int get totalShiftAssignmentPages => _shiftAssignmentTotalPages;
+  int get totalAttRecordPages => _attRecordTotalPages;
 
   List<DateTime> weekDatesAround(DateTime anchor) {
     final base = DateTime(anchor.year, anchor.month, anchor.day);
@@ -189,7 +188,7 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
       keyword: '',
       status: 'active',
       limit: 100,
-      offset: 0,
+      offset: 1,
     );
 
     result.fold(
@@ -230,13 +229,12 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
     notifyListeners();
 
     final targetPage = page < 1 ? 1 : page;
-    final offset = (targetPage - 1) * _shiftLimit;
 
     final result = await repository.getShifts(
       keyword: _shiftKeyword,
       status: _shiftStatus,
       limit: _shiftLimit,
-      offset: offset,
+      offset: targetPage,
     );
 
     result.fold(
@@ -247,7 +245,8 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
       (r) {
         _hasLoadedShifts = true;
         _shiftsTotal = r.total;
-        _shiftCurrentPage = targetPage;
+        _shiftCurrentPage = r.currentPage;
+        _shiftTotalPages = r.totalPage;
         if (append) {
           final existingIds = _shifts.map((e) => e.id).toSet();
           final newItems = r.data.where((e) => !existingIds.contains(e.id));
@@ -268,14 +267,16 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
     return getShifts(page: target, append: false);
   }
 
-  Future<void> nextPage() {
+  Future<void> nextPage(int page) {
     if (!hasShiftNextPage) return Future.value();
-    return goToPage(_shiftCurrentPage + 1);
+    final target = page.clamp(1, totalShiftPages);
+    return goToPage(target);
   }
 
-  Future<void> previousPage() {
+  Future<void> previousPage(int page) {
     if (!hasShiftPreviousPage) return Future.value();
-    return goToPage(_shiftCurrentPage - 1);
+    final target = page.clamp(1, totalShiftPages);
+    return goToPage(target);
   }
 
   Future<void> loadMoreShifts() {
@@ -376,7 +377,6 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
     notifyListeners();
 
     final targetPage = page < 1 ? 1 : page;
-    final offset = (targetPage - 1) * _shiftAssignmentLimit;
 
     final result = await repository.getShiftAssignments(
       employeeId: _shiftAssignmentEmployeeId.isEmpty
@@ -386,7 +386,7 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
       startDate: _shiftAssignmentStartDate,
       endDate: _shiftAssignmentEndDate,
       limit: _shiftAssignmentLimit,
-      offset: offset,
+      offset: targetPage,
     );
 
     result.fold(
@@ -399,7 +399,8 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
       (r) {
         _hasLoadedShiftAssignments = true;
         _shiftAssignmentTotal = r.total;
-        _shiftAssignmentCurrentPage = targetPage;
+        _shiftAssignmentCurrentPage = r.currentPage;
+        _shiftAssignmentTotalPages = r.totalPage;
         if (append) {
           final existingIds = _shiftAssignment.map((e) => e.id).toSet();
           final newItems = r.data.where((e) => !existingIds.contains(e.id));
@@ -435,14 +436,14 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
     return getShiftAssignments(page: target, append: false);
   }
 
-  Future<void> nextShiftAssignmentPage() {
+  Future<void> nextShiftAssignmentPage(int page) {
     if (!hasShiftAssignmentNextPage) return Future.value();
-    return goToPageShiftAssignment(_shiftAssignmentCurrentPage + 1);
+    return goToPageShiftAssignment(page);
   }
 
-  Future<void> previousShiftAssignmentPage() {
+  Future<void> previousShiftAssignmentPage(int page) {
     if (!hasShiftAssignmentPreviousPage) return Future.value();
-    return goToPageShiftAssignment(_shiftAssignmentCurrentPage - 1);
+    return goToPageShiftAssignment(page);
   }
 
   Future<void> loadMoreShiftAssignments() {
@@ -485,7 +486,7 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
           startDate: _shiftAssignmentStartDate,
           endDate: _shiftAssignmentEndDate,
           limit: _shiftAssignmentLimit,
-          offset: 0,
+          offset: 1,
         );
 
         refreshed.fold(
@@ -579,7 +580,6 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
     notifyListeners();
 
     final targetPage = page < 1 ? 1 : page;
-    final offset = (targetPage - 1) * _attRecordLimit;
 
     final result = await repository.getAttendanceRecords(
       employeeId: _attRecordEmployeeId.isEmpty ? null : _attRecordEmployeeId,
@@ -587,7 +587,7 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
       startDate: _attRecordStartDate,
       endDate: _attRecordEndDate,
       limit: _attRecordLimit,
-      offset: offset,
+      offset: targetPage,
     );
 
     result.fold(
@@ -598,7 +598,8 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
       (r) {
         _hasLoadedAttRecords = true;
         _attRecordTotal = r.total;
-        _attRecordCurrentPage = targetPage;
+        _attRecordCurrentPage = r.currentPage;
+        _attRecordTotalPages = r.totalPage;
         if (append) {
           final existingIds = _attRecords.map((x) => x.id).toSet();
           final newItems = r.data.where((x) => !existingIds.contains(x.id));
@@ -619,12 +620,12 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
     return getAttRecords(page: target, append: false);
   }
 
-  Future<void> nextAttRecordPage() {
+  Future<void> nextAttRecordPage(int page) {
     if (!hasAttRecordNextPage) return Future.value();
     return goToPageAttRecord(_attRecordCurrentPage + 1);
   }
 
-  Future<void> previousAttRecordPage() {
+  Future<void> previousAttRecordPage(int page) {
     if (!hasAttRecordPreviousPage) return Future.value();
     return goToPageAttRecord(_attRecordCurrentPage - 1);
   }

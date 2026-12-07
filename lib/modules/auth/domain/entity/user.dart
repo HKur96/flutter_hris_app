@@ -36,11 +36,11 @@ class User extends Equatable {
   });
 
   /// [canManageAccount] checks if the [empUser] is the current user or not owner.
-  /// 
+  ///
   /// Returns true if the [empUser] is the current user or the owner of the store.
   /// Returns false otherwise.
   bool canManageAccount(EmployeeUser empUser) {
-    if (role == Role.admin && empUser.role == Role.manager) return true; 
+    if (role == Role.admin && empUser.role == Role.manager) return true;
 
     return empUser.id == id ||
         empUser.email.toLowerCase() == email.toLowerCase() ||
@@ -70,7 +70,8 @@ class User extends Equatable {
     return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
   }
 
-  bool get canManage => role == Role.admin || role == Role.owner;
+  bool get canManage =>
+      role == Role.admin || role == Role.owner || role == Role.manager;
 
   List<AppNavItem> get navItems => role == Role.employee
       ? [

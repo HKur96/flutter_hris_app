@@ -163,17 +163,17 @@ void main() {
       expect(provider.hasShiftNextPage, isTrue);
 
       final callsBeforePrev = repo.getShiftsCallCount;
-      await provider.previousPage();
+      await provider.previousPage(provider.shiftCurrentPage - 1);
       expect(repo.getShiftsCallCount, callsBeforePrev);
 
-      await provider.nextPage();
+      await provider.nextPage(provider.shiftCurrentPage + 1);
       expect(provider.shiftCurrentPage, 2);
       expect(provider.shifts.length, 1);
       expect(provider.hasShiftPreviousPage, isTrue);
       expect(provider.hasShiftNextPage, isFalse);
 
       final callsBeforeNext = repo.getShiftsCallCount;
-      await provider.nextPage();
+      await provider.nextPage(provider.shiftCurrentPage + 1);
       expect(repo.getShiftsCallCount, callsBeforeNext);
     });
 
@@ -263,7 +263,7 @@ void main() {
         limit: 2,
       );
 
-      expect(manyRepo.lastAssignmentOffset, 0);
+      expect(manyRepo.lastAssignmentOffset, 1);
       expect(manyRepo.lastAssignmentLimit, 2);
       expect(manyRepo.lastAssignmentEmployeeId, 'emp-1');
       expect(manyRepo.lastAssignmentShiftId, 'shift-pagi');
@@ -272,7 +272,7 @@ void main() {
       expect(p.totalShiftAssignmentPages, 3);
       expect(p.hasShiftAssignmentNextPage, isTrue);
 
-      await p.nextShiftAssignmentPage();
+      await p.nextShiftAssignmentPage(p.shiftAssignmentCurrentPage + 1);
       expect(p.shiftAssignmentCurrentPage, 2);
       expect(manyRepo.lastAssignmentOffset, 2);
       expect(manyRepo.lastAssignmentLimit, 2);
@@ -282,7 +282,7 @@ void main() {
 
       await p.loadMoreShiftAssignments();
       expect(p.shiftAssignmentCurrentPage, 3);
-      expect(manyRepo.lastAssignmentOffset, 4);
+      expect(manyRepo.lastAssignmentOffset, 3);
       expect(p.shiftAssignments.length, 3);
     });
 

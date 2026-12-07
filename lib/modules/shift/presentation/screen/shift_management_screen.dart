@@ -119,7 +119,8 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
         employeeProvider.getActiveEmployeeOptions();
       }
       if (_isShiftNotifier.value) {
-        if (!_shiftProvider.hasLoadedShifts && !_shiftProvider.isLoadingShifts) {
+        if (!_shiftProvider.hasLoadedShifts &&
+            !_shiftProvider.isLoadingShifts) {
           _shiftProvider.getShifts(page: 1);
         }
         if (!_shiftProvider.hasLoadedShiftOptions &&

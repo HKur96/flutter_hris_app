@@ -10,11 +10,7 @@ class EmployeePillBadge extends StatelessWidget {
   final String label;
   final EmployeePillTone tone;
 
-  const EmployeePillBadge({
-    super.key,
-    required this.label,
-    required this.tone,
-  });
+  const EmployeePillBadge({super.key, required this.label, required this.tone});
 
   factory EmployeePillBadge.activeStatus({required bool isActive}) {
     return EmployeePillBadge(
@@ -100,66 +96,7 @@ class EmployeePillBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.small),
         border: Border.all(color: border),
       ),
-      child: Text(
-        label,
-        style: AppTypography.labelSm.copyWith(color: fg),
-      ),
-    );
-  }
-}
-
-/// Input pencarian konsisten untuk tab Data Karyawan & Akun Login.
-class EmployeeSearchField extends StatelessWidget {
-  final TextEditingController controller;
-  final String hintText;
-  final double minHeight;
-  final ValueChanged<String> onChanged;
-
-  const EmployeeSearchField({
-    super.key,
-    required this.controller,
-    required this.hintText,
-    required this.onChanged,
-    this.minHeight = 40,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: BoxConstraints(minHeight: minHeight),
-      child: TextField(
-        controller: controller,
-        onChanged: onChanged,
-        style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
-        decoration: InputDecoration(
-          hintText: hintText,
-          hintStyle: AppTypography.bodyMd.copyWith(color: AppColors.textMuted),
-          prefixIcon: const Icon(
-            Icons.search,
-            size: 18,
-            color: AppColors.onSurfaceVariant,
-          ),
-          filled: true,
-          fillColor: AppColors.surface,
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.gutterMd,
-            vertical: 10,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-            borderSide: const BorderSide(color: AppColors.outlineVariant),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-            borderSide: const BorderSide(color: AppColors.outlineVariant),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-            borderSide: const BorderSide(color: AppColors.onSurface),
-          ),
-        ),
-      ),
+      child: Text(label, style: AppTypography.labelSm.copyWith(color: fg)),
     );
   }
 }

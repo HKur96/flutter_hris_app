@@ -422,13 +422,15 @@ class FakeEmployeeRepository implements EmployeeRepository {
       return true;
     }).toList();
 
-    final paged = filtered.skip(offset).take(limit).toList();
+    final paged = filtered.skip((offset - 1) * limit).take(limit).toList();
     return Right(
       BasePagination(
         data: paged,
         total: filtered.length,
         limit: limit,
-        offset: offset,
+        currentPage: page,
+        totalPage: (filtered.length / limit).ceil(),
+        count: paged.length,
       ),
     );
   }
@@ -542,13 +544,15 @@ class FakeEmployeeRepository implements EmployeeRepository {
       return true;
     }).toList();
 
-    final paged = filtered.skip(offset).take(limit).toList();
+    final paged = filtered.skip((offset - 1) * limit).take(limit).toList();
     return Right(
       BasePagination(
         data: paged,
         total: filtered.length,
         limit: limit,
-        offset: offset,
+        currentPage: page,
+        totalPage: (filtered.length / limit).ceil(),
+        count: paged.length,
       ),
     );
   }
@@ -761,13 +765,16 @@ class FakeShiftRepository implements ShiftRepository {
       return true;
     }).toList();
 
-    final paged = filtered.skip(offset).take(limit).toList();
+    final safePage = offset < 1 ? 1 : offset;
+    final paged = filtered.skip((safePage - 1) * limit).take(limit).toList();
     return Right(
       BasePagination(
         data: paged,
         total: filtered.length,
         limit: limit,
-        offset: offset,
+        currentPage: safePage,
+        totalPage: (filtered.length / limit).ceil(),
+        count: paged.length,
       ),
     );
   }
@@ -842,16 +849,21 @@ class FakeShiftRepository implements ShiftRepository {
       return true;
     }).toList();
 
-    final safeOffset = (offset ?? 0) < 0 ? 0 : (offset ?? 0);
+    final safePage = (offset ?? 1) < 1 ? 1 : (offset ?? 1);
     final safeLimit = (limit ?? 10) <= 0 ? 10 : (limit ?? 10);
-    final paged = filtered.skip(safeOffset).take(safeLimit).toList();
+    final paged = filtered
+        .skip((safePage - 1) * safeLimit)
+        .take(safeLimit)
+        .toList();
 
     return Right(
       BasePagination(
         data: paged,
         total: filtered.length,
         limit: safeLimit,
-        offset: safeOffset,
+        currentPage: safePage,
+        totalPage: (filtered.length / safeLimit).ceil(),
+        count: paged.length,
       ),
     );
   }
@@ -934,16 +946,21 @@ class FakeShiftRepository implements ShiftRepository {
       return true;
     }).toList();
 
-    final safeOffset = (offset ?? 0) < 0 ? 0 : (offset ?? 0);
+    final safePage = (offset ?? 1) < 1 ? 1 : (offset ?? 1);
     final safeLimit = (limit ?? 10) <= 0 ? 10 : (limit ?? 10);
-    final paged = filtered.skip(safeOffset).take(safeLimit).toList();
+    final paged = filtered
+        .skip((safePage - 1) * safeLimit)
+        .take(safeLimit)
+        .toList();
 
     return Right(
       BasePagination(
         data: paged,
         total: filtered.length,
         limit: safeLimit,
-        offset: safeOffset,
+        currentPage: safePage,
+        totalPage: (filtered.length / safeLimit).ceil(),
+        count: paged.length,
       ),
     );
   }

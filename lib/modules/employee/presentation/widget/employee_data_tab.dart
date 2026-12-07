@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/components/app_primary_button.dart';
+import 'package:flutter_hris_app/core/components/app_search_field.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
+import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/core/utils/currency_formatter.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
-import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_pagination_footer.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_status_badges.dart';
 import 'package:provider/provider.dart';
 
@@ -68,33 +69,6 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
     });
   }
 
-  List<Employee> _applyLocalFilters(
-    List<Employee> source, {
-    required bool isMobile,
-  }) {
-    if (isMobile) {
-      return source.where((emp) {
-        switch (widget.mobileFilter) {
-          case EmployeeMobileFilter.all:
-            return true;
-          case EmployeeMobileFilter.active:
-            return emp.isActive;
-          case EmployeeMobileFilter.fixed:
-            return emp.compensationType == CompensationType.fixed;
-          case EmployeeMobileFilter.performance:
-            return emp.compensationType == CompensationType.performance;
-          case EmployeeMobileFilter.hybrid:
-            return emp.compensationType == CompensationType.hybrid;
-        }
-      }).toList();
-    }
-
-    if (widget.selectedCompensation == null) return source;
-    return source
-        .where((emp) => emp.compensationType == widget.selectedCompensation)
-        .toList();
-  }
-
   @override
   Widget build(BuildContext context) {
     return ResponsiveBuilder(
@@ -107,15 +81,10 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
   Widget _buildMobileView() {
     return Consumer<EmployeeProvider>(
       builder: (context, provider, _) {
-        final visibleEmployees = _applyLocalFilters(
-          provider.employees,
-          isMobile: true,
-        );
-
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            EmployeeSearchField(
+            AppSearchField(
               controller: widget.searchController,
               hintText: 'Cari nama, NIK, atau email...',
               minHeight: 44,
@@ -174,22 +143,22 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
             const SizedBox(height: AppSpacing.gutterMd),
             if (provider.isLoadingEmployees && provider.employees.isEmpty)
               const EmployeeLoadingCard()
-            else if (visibleEmployees.isEmpty)
+            else if (provider.employees.isEmpty)
               _buildEmptyState()
             else ...[
-              for (var i = 0; i < visibleEmployees.length; i++) ...[
+              for (var i = 0; i < provider.employees.length; i++) ...[
                 _EmployeeMobileCard(
-                  employee: visibleEmployees[i],
-                  onTap: () => widget.onViewDetail(visibleEmployees[i]),
+                  employee: provider.employees[i],
+                  onTap: () => widget.onViewDetail(provider.employees[i]),
                 ),
-                if (i < visibleEmployees.length - 1)
+                if (i < provider.employees.length - 1)
                   const SizedBox(height: AppSpacing.gutterMd),
               ],
               const SizedBox(height: AppSpacing.gutterMd),
-              EmployeeMobileInfiniteFooter(
+              MobileInfinitePaginationFooter(
                 isLoadingMore: provider.isLoadingMoreEmployees,
                 hasMore: provider.hasMoreEmployees,
-                visibleCount: visibleEmployees.length,
+                visibleCount: provider.employees.length,
                 totalCount: provider.totalEmployees,
                 loadingText: 'Memuat karyawan berikutnya...',
                 onLoadMore: provider.loadMoreEmployees,
@@ -204,11 +173,6 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
   Widget _buildWebView({required bool isDesktop}) {
     return Consumer<EmployeeProvider>(
       builder: (context, provider, _) {
-        final visibleEmployees = _applyLocalFilters(
-          provider.employees,
-          isMobile: false,
-        );
-
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -216,10 +180,10 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
             const SizedBox(height: AppSpacing.gutterLg),
             if (provider.isLoadingEmployees && provider.employees.isEmpty)
               const EmployeeLoadingCard()
-            else if (visibleEmployees.isEmpty)
+            else if (provider.employees.isEmpty)
               _buildEmptyState()
             else
-              _buildWebTableCard(provider, visibleEmployees),
+              _buildWebTableCard(provider, provider.employees),
           ],
         );
       },
@@ -227,7 +191,7 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
   }
 
   Widget _buildWebFilterBar({required bool isDesktop}) {
-    final searchField = EmployeeSearchField(
+    final searchField = AppSearchField(
       controller: widget.searchController,
       hintText: 'Cari nama, NIK, atau email...',
       onChanged: widget.onSearchChanged,
@@ -572,7 +536,7 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
               );
             },
           ),
-          EmployeeWebPaginationFooter(
+          WebPaginationFooter(
             currentPage: provider.currentPage,
             totalPages: provider.totalPages,
             visibleCount: employees.length,
@@ -581,8 +545,8 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
             isLoading: provider.isLoadingEmployees,
             hasPreviousPage: provider.hasPreviousPage,
             hasNextPage: provider.hasNextPage,
-            onPreviousPage: provider.previousPage,
-            onNextPage: provider.nextPage,
+            onPreviousPage: (p) => provider.previousPage(),
+            onNextPage: (p) => provider.nextPage(),
             onGoToPage: provider.goToPage,
           ),
         ],

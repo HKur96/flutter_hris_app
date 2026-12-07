@@ -45,7 +45,9 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
           data: data,
           total: res.data['meta']['total'],
           limit: res.data['meta']['limit'],
-          offset: res.data['meta']['offset'],
+          currentPage: res.data['meta']['page'],
+          totalPage: res.data['meta']['total_pages'],
+          count: res.data['meta']['count'],
         ),
       );
     } on DioException catch (e) {
@@ -148,7 +150,9 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
           data: data,
           total: res.data['meta']['total'],
           limit: res.data['meta']['limit'],
-          offset: res.data['meta']['offset'],
+          currentPage: res.data['meta']['page'],
+          totalPage: res.data['meta']['total_pages'],
+          count: res.data['meta']['count'],
         ),
       );
     } on DioException catch (e) {

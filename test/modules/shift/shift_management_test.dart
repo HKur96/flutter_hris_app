@@ -5,6 +5,7 @@ import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provide
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
 import 'package:flutter_hris_app/modules/shift/presentation/provider/shift_provider.dart';
 import 'package:flutter_hris_app/modules/shift/presentation/widget/roster_tab.dart';
+import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/modules/shell/presentation/admin_shell.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift_enums.dart';
 import 'package:flutter_hris_app/modules/shift/presentation/screen/shift_management_screen.dart';
@@ -253,6 +254,39 @@ void main() {
         await tester.pumpAndSettle();
         expect(shiftRepo.createShiftCallCount, 1);
         expect(shiftRepo.updateShiftCallCount, 1);
+      },
+    );
+
+    testWidgets(
+      'Mobile Reguler tetap memberi jarak antar kartu presensi walau daftar shift kosong',
+      (tester) async {
+        const mobileSize = Size(390, 844);
+        await setViewport(tester, mobileSize);
+
+        await tester.pumpWidget(
+          createTestApp(
+            screenSize: mobileSize,
+            child: const ShiftManagementScreen(initialIsShift: false),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        Finder borderedCardOf(String name) => find
+            .ancestor(
+              of: find.text(name),
+              matching: find.byWidgetPredicate(
+                (w) =>
+                    w is Container &&
+                    w.decoration is BoxDecoration &&
+                    (w.decoration as BoxDecoration).border != null,
+              ),
+            )
+            .first;
+
+        final budiBottom = tester.getBottomLeft(borderedCardOf('Budi Santoso')).dy;
+        final sitiTop = tester.getTopLeft(borderedCardOf('Siti Aminah')).dy;
+
+        expect(sitiTop - budiBottom, AppSpacing.gutterMd);
       },
     );
 

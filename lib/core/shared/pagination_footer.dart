@@ -21,8 +21,8 @@ class EmployeeLoadingCard extends StatelessWidget {
   }
 }
 
-/// Footer infinite scroll untuk tampilan mobile pada tab Karyawan & Akun Login.
-class EmployeeMobileInfiniteFooter extends StatelessWidget {
+/// Footer infinite scroll untuk tampilan mobile pada semua halaman.
+class MobileInfinitePaginationFooter extends StatelessWidget {
   final bool isLoadingMore;
   final bool hasMore;
   final int visibleCount;
@@ -30,7 +30,7 @@ class EmployeeMobileInfiniteFooter extends StatelessWidget {
   final String loadingText;
   final VoidCallback onLoadMore;
 
-  const EmployeeMobileInfiniteFooter({
+  const MobileInfinitePaginationFooter({
     super.key,
     required this.isLoadingMore,
     required this.hasMore,
@@ -93,14 +93,16 @@ class EmployeeMobileInfiniteFooter extends StatelessWidget {
       child: Text(
         'Menampilkan $visibleCount dari $totalCount',
         textAlign: TextAlign.center,
-        style: AppTypography.labelSm.copyWith(color: AppColors.onSurfaceVariant),
+        style: AppTypography.labelSm.copyWith(
+          color: AppColors.onSurfaceVariant,
+        ),
       ),
     );
   }
 }
 
 /// Footer pagination per halaman untuk tampilan tablet & desktop.
-class EmployeeWebPaginationFooter extends StatelessWidget {
+class WebPaginationFooter extends StatelessWidget {
   final int currentPage;
   final int totalPages;
   final int visibleCount;
@@ -109,11 +111,11 @@ class EmployeeWebPaginationFooter extends StatelessWidget {
   final bool isLoading;
   final bool hasPreviousPage;
   final bool hasNextPage;
-  final VoidCallback onPreviousPage;
-  final VoidCallback onNextPage;
+  final Function(int) onPreviousPage;
+  final Function(int) onNextPage;
   final ValueChanged<int> onGoToPage;
 
-  const EmployeeWebPaginationFooter({
+  const WebPaginationFooter({
     super.key,
     required this.currentPage,
     required this.totalPages,
@@ -132,6 +134,7 @@ class EmployeeWebPaginationFooter extends StatelessWidget {
     if (visibleCount == 0 || totalCount == 0) {
       return 'Menampilkan 0 dari $totalCount';
     }
+
     final start = ((currentPage - 1) * limit) + 1;
     final end = start + visibleCount - 1;
     return 'Menampilkan $start–$end dari $totalCount';
@@ -185,7 +188,9 @@ class EmployeeWebPaginationFooter extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               OutlinedButton(
-                onPressed: canPrev ? onPreviousPage : null,
+                onPressed: canPrev
+                    ? () => onPreviousPage(currentPage - 1)
+                    : null,
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 36),
                   backgroundColor: canPrev
@@ -255,7 +260,7 @@ class EmployeeWebPaginationFooter extends StatelessWidget {
               }),
               const SizedBox(width: AppSpacing.gutterXs),
               OutlinedButton(
-                onPressed: canNext ? onNextPage : null,
+                onPressed: canNext ? () => onNextPage(currentPage + 1) : null,
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 36),
                   backgroundColor: canNext

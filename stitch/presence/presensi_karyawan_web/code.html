@@ -1,0 +1,599 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Presensi Karyawan — Sixbox HRIS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15803D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-container': '#F0FDF4',
+        'on-primary-container': '#166534',
+        'accent': '#15803D',
+        'on-accent': '#FFFFFF',
+        'accent-container': '#F0FDF4',
+        'on-accent-container': '#166534',
+        'surface': '#FFFFFF',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'on-surface': '#0F172A',
+        'on-surface-variant': '#64748B',
+        'outline': '#94A3B8',
+        'outline-focus': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#B91C1C',
+        'error-border': '#FECACA',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#B45309',
+        'warning-border': '#FDE68A',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#F0FDF4',
+        'on-success-container': '#166534',
+        'success-border': '#BBF7D0',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#F0F9FF',
+        'on-info-container': '#0369A1',
+        'info-border': '#BAE6FD',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'card-pad': '40px',
+        'page-margin': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.015em', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.005em', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-container-low text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top App Bar (56px height) -->
+    <header class="sticky top-0 z-30 h-[56px] bg-surface border-b border-outline-variant px-gutter-xl flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="5.5" height="5.5" rx="1.2" class="fill-on-surface"></rect>
+            <rect x="9.25" y="2" width="5.5" height="5.5" rx="1.2" class="fill-on-surface"></rect>
+            <rect x="16.5" y="2" width="5.5" height="5.5" rx="1.2" class="fill-on-surface"></rect>
+            <rect x="2" y="9.25" width="5.5" height="5.5" rx="1.2" class="fill-on-surface"></rect>
+            <rect x="9.25" y="9.25" width="5.5" height="5.5" rx="1.2" class="fill-primary"></rect>
+            <rect x="16.5" y="9.25" width="5.5" height="5.5" rx="1.2" class="fill-on-surface"></rect>
+          </svg>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Sixbox Tailor Studio</span>
+        </div>
+        <span class="hidden sm:inline-block text-outline-variant" aria-hidden="true">|</span>
+        <span data-design-text-token="label-sm" class="hidden sm:inline-block font-label text-label-sm text-on-surface-variant">Konveksi &amp; Garment</span>
+      </div>
+
+      <div class="flex items-center gap-gutter-md">
+        <span data-design-text-token="body-md" class="hidden sm:inline-block font-body text-body-md text-on-surface">Budi Santoso</span>
+        <span data-design-text-token="label-sm" class="px-gutter-sm py-1 rounded-sm bg-surface-container border border-outline-variant font-label text-label-sm text-on-surface">KARYAWAN</span>
+      </div>
+    </header>
+
+    <!-- Body Shell: 220px Fixed Left Sidebar + Main -->
+    <div class="flex-1 flex">
+      <aside class="hidden lg:flex w-[220px] shrink-0 bg-surface border-r border-outline-variant flex-col justify-between p-gutter-md">
+        <nav aria-label="Navigasi karyawan" class="flex flex-col gap-gutter-xs">
+          <a href="#beranda" class="min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-body-md flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">home</span>
+            <span data-design-text-token="body-md">Beranda</span>
+          </a>
+          <a href="#presensi" class="min-h-[40px] px-gutter-md rounded bg-primary-container text-primary font-label text-label-lg flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">schedule</span>
+            <span data-design-text-token="label-lg">Presensi</span>
+          </a>
+          <a href="#cuti" class="min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-body-md flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">event_note</span>
+            <span data-design-text-token="body-md">Cuti &amp; Izin</span>
+          </a>
+          <a href="#slip-gaji" class="min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-body-md flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+            <span data-design-text-token="body-md">Slip Gaji</span>
+          </a>
+          <a href="#profil" class="min-h-[40px] px-gutter-md rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-body-md flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person</span>
+            <span data-design-text-token="body-md">Profil</span>
+          </a>
+        </nav>
+
+        <div class="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+          <span id="sidebar-shift-mode" data-design-text-token="label-sm" class="px-gutter-md font-label text-label-sm text-on-surface-variant">Karyawan Shift</span>
+          <button type="button" class="w-full min-h-[40px] px-gutter-md rounded text-left font-body text-body-md text-on-surface-variant hover:text-error hover:bg-error-container flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+            <span data-design-text-token="body-md">Keluar</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-gutter-xl max-w-[1040px] flex flex-col gap-gutter-xl">
+
+        <!-- Page Header & Interactive State Preview Switcher -->
+        <section class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Presensi</h1>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Catat kehadiran harian, pantau riwayat, dan lihat jadwal kerja Anda.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <div class="flex items-center gap-gutter-xs bg-surface border border-outline-variant rounded p-1">
+              <button type="button" id="btn-shift-true" onclick="setShiftMode(true)" class="px-gutter-sm py-1 rounded-sm bg-primary-container text-primary font-label text-label-sm">Shift</button>
+              <button type="button" id="btn-shift-false" onclick="setShiftMode(false)" class="px-gutter-sm py-1 rounded-sm text-on-surface-variant font-label text-label-sm">Non-Shift</button>
+            </div>
+            <div class="flex items-center gap-gutter-xs bg-surface border border-outline-variant rounded p-1">
+              <button type="button" id="btn-st-a" onclick="setAttState('a')" class="px-gutter-sm py-1 rounded-sm bg-surface-container text-on-surface font-label text-label-sm">A. Belum</button>
+              <button type="button" id="btn-st-b" onclick="setAttState('b')" class="px-gutter-sm py-1 rounded-sm text-on-surface-variant font-label text-label-sm">B. Masuk</button>
+              <button type="button" id="btn-st-b2" onclick="setAttState('b2')" class="px-gutter-sm py-1 rounded-sm text-on-surface-variant font-label text-label-sm">B2. Late</button>
+              <button type="button" id="btn-st-c" onclick="setAttState('c')" class="px-gutter-sm py-1 rounded-sm text-on-surface-variant font-label text-label-sm">C. Selesai</button>
+              <button type="button" id="btn-st-d" onclick="setAttState('d')" class="px-gutter-sm py-1 rounded-sm text-on-surface-variant font-label text-label-sm">D. Error</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 1. Hero Card: Presensi Hari Ini -->
+        <section class="bg-surface border border-outline-variant rounded p-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex flex-wrap items-start justify-between gap-gutter-md pb-gutter-lg border-b border-outline-variant">
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Presensi Hari Ini</span>
+              <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Rabu, 02 Des 2026</h2>
+            </div>
+            <div class="flex flex-col items-end gap-gutter-xs">
+              <span data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface tabular-nums">08:28:14 WIB</span>
+              
+            </div>
+          </div>
+
+          <!-- Conditional Schedule Context Strip -->
+          <div id="schedule-strip-shift" class="px-gutter-md py-gutter-sm rounded bg-surface-container-low border border-outline-variant flex items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">
+              Jadwal Shift Hari Ini: <strong class="font-semibold">Shift Pagi (08:00 – 16:00)</strong> · Toleransi 15 menit
+            </span>
+          </div>
+          <div id="schedule-strip-regular" class="hidden px-gutter-md py-gutter-sm rounded bg-surface-container-low border border-outline-variant items-center justify-between gap-gutter-sm">
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">
+              Jam Kerja Toko: <strong class="font-semibold">09:00 – 17:00</strong> · Istirahat 60 menit
+            </span>
+          </div>
+
+          <!-- GPS Status + Optional Notes Input -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center">
+            <div class="md:col-span-5 flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[16px] text-primary shrink-0" aria-hidden="true">location_on</span>
+              <div class="flex flex-col">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Lokasi GPS Terdeteksi</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums">-6.208800, 106.845600</span>
+              </div>
+            </div>
+            <div class="md:col-span-7">
+              <input type="text" aria-label="Catatan presensi" placeholder="Catatan presensi (opsional, mis. tugas luar kota)" class="w-full min-h-[40px] px-gutter-md rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-on-surface focus:ring-0">
+            </div>
+          </div>
+
+          <!-- State A: Belum Check-In -->
+          <div id="att-state-a" class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-sm border-t border-outline-variant">
+            
+            <button type="button" onclick="setAttState('b')" class="min-h-[48px] min-w-[220px] px-gutter-xl rounded bg-primary hover:bg-primary-hover text-on-primary font-label text-label-lg transition-colors duration-state-change">
+              Check-In Sekarang
+            </button>
+          </div>
+
+          <!-- State B: Sedang Bekerja (PRESENT) -->
+          <div id="att-state-b" class="hidden flex-wrap items-center justify-between gap-gutter-md pt-gutter-sm border-t border-outline-variant">
+            <div class="flex flex-wrap items-center gap-gutter-md">
+              <span data-design-text-token="label-sm" class="px-gutter-md py-1 rounded-sm bg-success-container border border-success-border font-label text-label-sm text-primary tabular-nums">
+                Sudah Check-In · 08:27 WIB · PRESENT
+              </span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">
+                Sedang bekerja · Durasi berjalan 4j 15m
+              </span>
+            </div>
+            <button type="button" onclick="setAttState('c')" class="min-h-[48px] min-w-[220px] px-gutter-xl rounded bg-on-surface text-surface font-label text-label-lg">
+              Check-Out Sekarang
+            </button>
+          </div>
+
+          <!-- State B2: Sedang Bekerja (LATE) -->
+          <div id="att-state-b2" class="hidden flex-wrap items-center justify-between gap-gutter-md pt-gutter-sm border-t border-outline-variant">
+            <div class="flex flex-wrap items-center gap-gutter-md">
+              <span data-design-text-token="label-sm" class="px-gutter-md py-1 rounded-sm bg-warning-container border border-warning-border font-label text-label-sm text-warning tabular-nums">
+                Sudah Check-In · 08:48 WIB · LATE
+              </span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">
+                Sedang bekerja · Durasi berjalan 3j 54m
+              </span>
+            </div>
+            <button type="button" onclick="setAttState('c')" class="min-h-[48px] min-w-[220px] px-gutter-xl rounded bg-on-surface text-surface font-label text-label-lg">
+              Check-Out Sekarang
+            </button>
+          </div>
+
+          <!-- State C: Presensi Selesai -->
+          <div id="att-state-c" class="hidden flex-col gap-gutter-md pt-gutter-sm border-t border-outline-variant">
+            <div class="px-gutter-md py-gutter-sm rounded bg-success-container border border-success-border flex items-center justify-between gap-gutter-sm">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg text-primary">Presensi Hari Ini Selesai</span>
+              <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-sm bg-surface border border-success-border font-label text-label-sm text-primary">PRESENT</span>
+            </div>
+            <div class="grid grid-cols-3 gap-gutter-md">
+              <div class="p-gutter-md rounded border border-outline-variant bg-surface-container-low flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Jam Masuk</span>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">08:27 WIB</span>
+              </div>
+              <div class="p-gutter-md rounded border border-outline-variant bg-surface-container-low flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Jam Pulang</span>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">17:32 WIB</span>
+              </div>
+              <div class="p-gutter-md rounded border border-outline-variant bg-surface-container-low flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Total Durasi</span>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">9j 5m</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- State D: Error / Blocked -->
+          <div id="att-state-d" class="hidden flex-col gap-gutter-md pt-gutter-sm border-t border-outline-variant">
+            <div role="alert" class="px-gutter-md py-gutter-sm rounded bg-error-container border border-error-border flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[16px] text-error shrink-0" aria-hidden="true">error</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-error">
+                Akun Anda belum terhubung ke data karyawan. Hubungi Admin untuk melakukan presensi.
+              </span>
+            </div>
+            <div class="flex items-center justify-end">
+              <button type="button" disabled="" class="min-h-[48px] min-w-[220px] px-gutter-xl rounded bg-surface-container-low border border-outline-variant text-on-surface-variant font-label text-label-lg cursor-not-allowed">
+                Check-In Sekarang
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Ringkasan Kehadiran Periode Ini (3 Compact Flat KPI Cards) -->
+        
+
+        <!-- 3. Sub-Tab Navigation (40px height, 2px solid #15803D active underline) -->
+        <section class="flex flex-col gap-gutter-lg">
+          <div role="tablist" aria-label="Tab presensi karyawan" class="border-b border-outline-variant flex items-center gap-gutter-xl">
+            <button type="button" role="tab" aria-selected="true" id="tab-btn-history" onclick="switchTab('history')" class="h-[40px] border-b-2 border-primary text-primary font-label text-label-lg">
+              Riwayat Presensi
+            </button>
+            <button type="button" role="tab" aria-selected="false" id="tab-btn-shift" onclick="switchTab('shift')" class="h-[40px] border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-body text-body-md">
+              Jadwal Shift Saya
+            </button>
+          </div>
+
+          <!-- TAB PANEL 1: Riwayat Presensi Saya -->
+          <div id="tab-panel-history" class="flex flex-col gap-gutter-md">
+            <!-- Filter Toolbar -->
+            <div class="bg-surface border border-outline-variant rounded p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Periode:</span>
+                <button type="button" class="px-gutter-md py-1.5 rounded-sm bg-primary-container border border-success-border text-primary font-label text-label-sm">Bulan Ini</button>
+                <button type="button" class="px-gutter-md py-1.5 rounded-sm bg-surface border border-outline-variant text-on-surface font-label text-label-sm">7 Hari</button>
+                <button type="button" class="px-gutter-md py-1.5 rounded-sm bg-surface border border-outline-variant text-on-surface font-label text-label-sm">Pilih Tanggal</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-gutter-xs">
+                <button type="button" class="px-gutter-sm py-1 rounded-sm bg-on-surface text-surface font-label text-label-sm">Semua</button>
+                <button type="button" class="px-gutter-sm py-1 rounded-sm bg-surface border border-outline-variant text-on-surface font-label text-label-sm">PRESENT</button>
+                <button type="button" class="px-gutter-sm py-1 rounded-sm bg-surface border border-outline-variant text-on-surface font-label text-label-sm">LATE</button>
+                <button type="button" class="px-gutter-sm py-1 rounded-sm bg-surface border border-outline-variant text-on-surface font-label text-label-sm">ABSENT</button>
+                <button type="button" class="px-gutter-sm py-1 rounded-sm bg-surface border border-outline-variant text-on-surface font-label text-label-sm">LEAVE</button>
+                <button type="button" onclick="toggleHistoryEmpty()" class="ml-gutter-sm px-gutter-sm py-1 rounded-sm border border-outline-variant text-on-surface-variant font-label text-label-sm">Toggle Kosong</button>
+              </div>
+            </div>
+
+            <!-- Table View -->
+            <div id="history-table-wrap" class="bg-surface border border-outline-variant rounded overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-outline-variant bg-surface-container-low">
+                      <th data-design-text-token="label-sm" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Tanggal</th>
+                      <th data-design-text-token="label-sm" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Jadwal / Shift</th>
+                      <th data-design-text-token="label-sm" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Masuk</th>
+                      <th data-design-text-token="label-sm" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Pulang</th>
+                      <th data-design-text-token="label-sm" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Durasi</th>
+                      <th data-design-text-token="label-sm" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Status</th>
+                      <th data-design-text-token="label-sm" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">Catatan</th>
+                      <th data-design-text-token="label-sm" class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-outline-variant">
+                    <tr class="hover:bg-surface-container-low">
+                      <td data-design-text-token="label-lg" class="px-gutter-md py-gutter-md font-label text-label-lg text-on-surface tabular-nums">02 Des 2026</td>
+                      <td data-design-text-token="body-md" class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface">Shift Pagi</td>
+                      <td class="px-gutter-md py-gutter-md">
+                        <div class="flex items-center gap-gutter-xs">
+                          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">07:58</span>
+                          <span data-design-text-token="mono-sm" class="px-1.5 py-0.5 rounded-sm bg-surface-container border border-outline-variant font-mono text-mono-sm text-on-surface">GPS</span>
+                        </div>
+                      </td>
+                      <td data-design-text-token="label-sm" class="px-gutter-md py-gutter-md font-label text-label-sm text-warning">Belum Check-Out</td>
+                      <td data-design-text-token="body-md" class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface-variant tabular-nums">-</td>
+                      <td class="px-gutter-md py-gutter-md">
+                        <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-sm bg-success-container border border-success-border font-label text-label-sm text-primary">PRESENT</span>
+                      </td>
+                      <td data-design-text-token="body-md" class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface-variant">-</td>
+                      <td class="px-gutter-md py-gutter-md text-right">
+                        <button type="button" class="font-label text-label-sm text-primary hover:underline">Detail</button>
+                      </td>
+                    </tr>
+                    <tr class="hover:bg-surface-container-low">
+                      <td data-design-text-token="label-lg" class="px-gutter-md py-gutter-md font-label text-label-lg text-on-surface tabular-nums">01 Des 2026</td>
+                      <td data-design-text-token="body-md" class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface">Shift Pagi</td>
+                      <td class="px-gutter-md py-gutter-md">
+                        <div class="flex items-center gap-gutter-xs">
+                          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">08:48</span>
+                          <span data-design-text-token="mono-sm" class="px-1.5 py-0.5 rounded-sm bg-surface-container border border-outline-variant font-mono text-mono-sm text-on-surface">GPS</span>
+                        </div>
+                      </td>
+                      <td class="px-gutter-md py-gutter-md">
+                        <div class="flex items-center gap-gutter-xs">
+                          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">16:12</span>
+                          <span data-design-text-token="mono-sm" class="px-1.5 py-0.5 rounded-sm bg-surface-container border border-outline-variant font-mono text-mono-sm text-on-surface">GPS</span>
+                        </div>
+                      </td>
+                      <td data-design-text-token="body-md" class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface tabular-nums">7j 24m</td>
+                      <td class="px-gutter-md py-gutter-md">
+                        <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-sm bg-warning-container border border-warning-border font-label text-label-sm text-warning">LATE</span>
+                      </td>
+                      <td data-design-text-token="body-md" class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface-variant">Macet arah studio</td>
+                      <td class="px-gutter-md py-gutter-md text-right">
+                        <button type="button" class="font-label text-label-sm text-primary hover:underline">Detail</button>
+                      </td>
+                    </tr>
+                    <tr class="hover:bg-surface-container-low">
+                      <td data-design-text-token="label-lg" class="px-gutter-md py-gutter-md font-label text-label-lg text-on-surface tabular-nums">30 Nov 2026</td>
+                      <td data-design-text-token="body-md" class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface">Shift Pagi</td>
+                      <td class="px-gutter-md py-gutter-md">
+                        <div class="flex items-center gap-gutter-xs">
+                          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">07:55</span>
+                          <span data-design-text-token="mono-sm" class="px-1.5 py-0.5 rounded-sm bg-surface-container border border-outline-variant font-mono text-mono-sm text-on-surface">GPS</span>
+                        </div>
+                      </td>
+                      <td class="px-gutter-md py-gutter-md">
+                        <div class="flex items-center gap-gutter-xs">
+                          <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">16:04</span>
+                          <span data-design-text-token="mono-sm" class="px-1.5 py-0.5 rounded-sm bg-surface-container border border-outline-variant font-mono text-mono-sm text-on-surface">GPS</span>
+                        </div>
+                      </td>
+                      <td data-design-text-token="body-md" class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface tabular-nums">8j 9m</td>
+                      <td class="px-gutter-md py-gutter-md">
+                        <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-sm bg-success-container border border-success-border font-label text-label-sm text-primary">PRESENT</span>
+                      </td>
+                      <td data-design-text-token="body-md" class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface-variant">-</td>
+                      <td class="px-gutter-md py-gutter-md text-right">
+                        <button type="button" class="font-label text-label-sm text-primary hover:underline">Detail</button>
+                      </td>
+                    </tr>
+                    <tr class="hover:bg-surface-container-low">
+                      <td data-design-text-token="label-lg" class="px-gutter-md py-gutter-md font-label text-label-lg text-on-surface tabular-nums">29 Nov 2026</td>
+                      <td data-design-text-token="body-md" class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface">Shift Pagi</td>
+                      <td data-design-text-token="body-md" class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface-variant">-</td>
+                      <td data-design-text-token="body-md" class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface-variant">-</td>
+                      <td data-design-text-token="body-md" class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface-variant">-</td>
+                      <td class="px-gutter-md py-gutter-md">
+                        <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-sm bg-info-container border border-info-border font-label text-label-sm text-info">LEAVE</span>
+                      </td>
+                      <td data-design-text-token="body-md" class="px-gutter-md py-gutter-md font-body text-body-md text-on-surface-variant">Cuti tahunan disetujui</td>
+                      <td class="px-gutter-md py-gutter-md text-right">
+                        <button type="button" class="font-label text-label-sm text-primary hover:underline">Detail</button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Pagination Footer -->
+              <footer class="px-gutter-md py-gutter-sm border-t border-outline-variant bg-surface flex flex-wrap items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">
+                  Menampilkan 1–20 dari 48 catatan (Halaman 1 dari 3)
+                </span>
+                <div class="flex items-center gap-gutter-sm">
+                  <button type="button" disabled="" class="min-h-[36px] px-gutter-md rounded bg-surface-container-low border border-outline-variant text-on-surface-variant font-label text-label-sm cursor-not-allowed">
+                    Sebelumnya
+                  </button>
+                  <button type="button" class="min-h-[36px] px-gutter-md rounded bg-surface border border-outline-variant hover:bg-surface-container-low text-on-surface font-label text-label-sm">
+                    Berikutnya
+                  </button>
+                </div>
+              </footer>
+            </div>
+
+            <!-- Empty State (Hidden by default) -->
+            <div id="history-empty-state" class="hidden bg-surface border border-outline-variant rounded p-gutter-xl text-center flex-col items-center gap-gutter-xs">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Belum ada riwayat presensi</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Catatan presensi Anda akan muncul di sini setelah melakukan check-in.</span>
+            </div>
+          </div>
+
+          <!-- TAB PANEL 2: Jadwal Shift Saya (Only visible when is_shift === true) -->
+          <div id="tab-panel-shift" class="hidden flex-col gap-gutter-md">
+            <div class="bg-surface border border-outline-variant rounded p-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Rentang:</span>
+                <button type="button" class="px-gutter-md py-1.5 rounded-sm bg-primary-container border border-success-border text-primary font-label text-label-sm">7 Hari Ke Depan</button>
+                <button type="button" class="px-gutter-md py-1.5 rounded-sm bg-surface border border-outline-variant text-on-surface font-label text-label-sm">Bulan Ini</button>
+              </div>
+              <div class="flex items-center gap-gutter-sm">
+                <input type="date" aria-label="Tanggal mulai" value="2026-12-02" class="min-h-[36px] px-gutter-sm rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface tabular-nums">
+                <span class="text-on-surface-variant">–</span>
+                <input type="date" aria-label="Tanggal akhir" value="2026-12-08" class="min-h-[36px] px-gutter-sm rounded border border-outline-variant bg-surface font-body text-body-md text-on-surface tabular-nums">
+                <button type="button" onclick="toggleShiftEmpty()" class="px-gutter-sm py-1 rounded-sm border border-outline-variant text-on-surface-variant font-label text-label-sm">Toggle Kosong</button>
+              </div>
+            </div>
+
+            <div id="shift-list-wrap" class="flex flex-col gap-gutter-sm">
+              <!-- Today's Shift Card (3px left #15803D border + Hari Ini badge) -->
+              <article class="bg-surface border border-outline-variant border-l-[3px] border-l-primary rounded p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">Rabu, 02 Des 2026</span>
+                    <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-sm bg-primary-container border border-success-border font-label text-label-sm text-primary">Hari Ini</span>
+                  </div>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Shift Pagi · Toleransi keterlambatan 15 menit</span>
+                </div>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">08:00 – 16:00 WIB</span>
+              </article>
+
+              <article class="bg-surface border border-outline-variant rounded p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">Kamis, 03 Des 2026</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Shift Siang · Toleransi keterlambatan 15 menit</span>
+                </div>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">14:00 – 22:00 WIB</span>
+              </article>
+
+              <article class="bg-surface border border-outline-variant rounded p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">Jumat, 04 Des 2026</span>
+                    <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-sm bg-warning-container border border-warning-border font-label text-label-sm text-warning">Lintas Hari</span>
+                  </div>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Shift Malam · Selesai keesokan harinya</span>
+                </div>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface tabular-nums">22:00 – 06:00 WIB</span>
+              </article>
+            </div>
+
+            <!-- Shift Empty State -->
+            <div id="shift-empty-state" class="hidden bg-surface border border-outline-variant rounded p-gutter-xl text-center flex-col items-center gap-gutter-xs">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Tidak ada jadwal shift</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Belum ada jadwal shift yang ditugaskan untuk rentang tanggal ini.</span>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function setAttState(state) {
+      ['a', 'b', 'b2', 'c', 'd'].forEach(function (s) {
+        var el = document.getElementById('att-state-' + s);
+        var btn = document.getElementById('btn-st-' + s);
+        if (el) {
+          el.classList.toggle('hidden', s !== state);
+          el.classList.toggle('flex', s === state);
+        }
+        if (btn) {
+          btn.className = s === state
+            ? 'px-gutter-sm py-1 rounded-sm bg-surface-container text-on-surface font-label text-label-sm'
+            : 'px-gutter-sm py-1 rounded-sm text-on-surface-variant font-label text-label-sm';
+        }
+      });
+    }
+
+    function setShiftMode(isShift) {
+      document.getElementById('schedule-strip-shift').classList.toggle('hidden', !isShift);
+      document.getElementById('schedule-strip-shift').classList.toggle('flex', isShift);
+      document.getElementById('schedule-strip-regular').classList.toggle('hidden', isShift);
+      document.getElementById('schedule-strip-regular').classList.toggle('flex', !isShift);
+      document.getElementById('tab-btn-shift').classList.toggle('hidden', !isShift);
+      document.getElementById('sidebar-shift-mode').textContent = isShift ? 'Karyawan Shift' : 'Jam Reguler';
+      document.getElementById('btn-shift-true').className = isShift
+        ? 'px-gutter-sm py-1 rounded-sm bg-primary-container text-primary font-label text-label-sm'
+        : 'px-gutter-sm py-1 rounded-sm text-on-surface-variant font-label text-label-sm';
+      document.getElementById('btn-shift-false').className = !isShift
+        ? 'px-gutter-sm py-1 rounded-sm bg-primary-container text-primary font-label text-label-sm'
+        : 'px-gutter-sm py-1 rounded-sm text-on-surface-variant font-label text-label-sm';
+      if (!isShift) switchTab('history');
+    }
+
+    function switchTab(tab) {
+      var isHistory = tab === 'history';
+      document.getElementById('tab-panel-history').classList.toggle('hidden', !isHistory);
+      document.getElementById('tab-panel-history').classList.toggle('flex', isHistory);
+      document.getElementById('tab-panel-shift').classList.toggle('hidden', isHistory);
+      document.getElementById('tab-panel-shift').classList.toggle('flex', !isHistory);
+      document.getElementById('tab-btn-history').className = isHistory
+        ? 'h-[40px] border-b-2 border-primary text-primary font-label text-label-lg'
+        : 'h-[40px] border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-body text-body-md';
+      document.getElementById('tab-btn-shift').className = !isHistory
+        ? 'h-[40px] border-b-2 border-primary text-primary font-label text-label-lg'
+        : 'h-[40px] border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-body text-body-md';
+    }
+
+    function toggleHistoryEmpty() {
+      var tbl = document.getElementById('history-table-wrap');
+      var emp = document.getElementById('history-empty-state');
+      var showEmpty = emp.classList.contains('hidden');
+      tbl.classList.toggle('hidden', showEmpty);
+      emp.classList.toggle('hidden', !showEmpty);
+      emp.classList.toggle('flex', showEmpty);
+    }
+
+    function toggleShiftEmpty() {
+      var list = document.getElementById('shift-list-wrap');
+      var emp = document.getElementById('shift-empty-state');
+      var showEmpty = emp.classList.contains('hidden');
+      list.classList.toggle('hidden', showEmpty);
+      emp.classList.toggle('hidden', !showEmpty);
+      emp.classList.toggle('flex', showEmpty);
+    }
+  </script>
+
+
+</body></html>
