@@ -25,6 +25,7 @@ class EmployeePresenceHeroCard extends StatelessWidget {
   final String totalDurationLabel;
   final VoidCallback onCheckIn;
   final VoidCallback onCheckOut;
+  final AttendanceStatus attendanceStatus;
 
   const EmployeePresenceHeroCard({
     super.key,
@@ -40,6 +41,7 @@ class EmployeePresenceHeroCard extends StatelessWidget {
     required this.totalDurationLabel,
     required this.onCheckIn,
     required this.onCheckOut,
+    required this.attendanceStatus,
   });
 
   @override
@@ -115,6 +117,7 @@ class EmployeePresenceHeroCard extends StatelessWidget {
   }
 
   Widget _buildHeroStateFooter() {
+    print('aaa $heroState');
     switch (heroState) {
       case EmployeePresenceHeroState.notCheckedIn:
         return Container(
@@ -283,7 +286,7 @@ class EmployeePresenceHeroCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.gutterSm),
-              ShiftPillBadge.attendanceStatus(AttendanceStatus.present),
+              ShiftPillBadge.attendanceStatus(attendanceStatus),
             ],
           ),
         );

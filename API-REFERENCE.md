@@ -1444,7 +1444,7 @@ Memperbarui `shift_id` dan/atau `work_date` pada satu baris penugasan shift tert
     "notes": "Clocking in from mobile app (WFO)"
   }
   ```
-  _(Catatan: Untuk role `OWNER`/`ADMIN`, properti `employee_id` dapat disertakan jika ingin melakukan check-in atas nama karyawan)._
+  _(Catatan: Untuk role `OWNER`/`ADMIN`, properti `employee_id` dapat disertakan jika ingin melakukan check-in atas nama karyawan. Catatan masuk disimpan ke `check_in_note` — kirim sebagai `check_in_note` atau `notes` (legacy).)_
 - **Contoh curl:**
   ```bash
   curl -L -X POST "https://hris-backend-worker.<account>.workers.dev/api/v1/api/v1/attendance/check-in" \
@@ -1474,6 +1474,8 @@ Memperbarui `shift_id` dan/atau `work_date` pada satu baris penugasan shift tert
       "check_out_lng": null,
       "status": "PRESENT",
       "notes": "Clocking in from office",
+      "check_in_note": "Clocking in from office",
+      "check_out_note": null,
       "employee_name": "Budi Santoso",
       "employee_nik": "3201234567890001",
       "shift_name": "Shift Pagi (08:00 - 17:00)",
@@ -1502,7 +1504,7 @@ Memperbarui `shift_id` dan/atau `work_date` pada satu baris penugasan shift tert
 - **Method:** `POST`
 - **Path:** `/api/v1/attendance/check-out`
 - **Role:** `OWNER`, `ADMIN`, `EMPLOYEE`
-- **Aturan Bisnis:** Menemukan sesi aktif karyawan yang masih terbuka (`check_in !== null && check_out === null`), mengisi `check_out` dengan stempel waktu server, dan menghitung `duration_minutes`.
+- **Aturan Bisnis:** Menemukan sesi aktif karyawan yang masih terbuka (`check_in !== null && check_out === null`), mengisi `check_out` dengan stempel waktu server, dan menghitung `duration_minutes`. Catatan pulang disimpan ke `check_out_note` (payload `check_out_note` atau `notes` legacy) **tanpa menghapus** `check_in_note`; kolom legacy `notes` disinkronkan ke note aksi terakhir.
 - **Request Payload:**
   ```json
   {
@@ -1540,7 +1542,9 @@ Memperbarui `shift_id` dan/atau `work_date` pada satu baris penugasan shift tert
       "check_out_lat": -6.2088,
       "check_out_lng": 106.8456,
       "status": "PRESENT",
-      "notes": "Clocking in from office | Check-out: Clocking out",
+      "notes": "Clocking out",
+      "check_in_note": "Clocking in from office",
+      "check_out_note": "Clocking out",
       "employee_name": "Budi Santoso",
       "employee_nik": "3201234567890001",
       "shift_name": "Shift Pagi (08:00 - 17:00)",
@@ -1658,9 +1662,11 @@ Memperbarui `shift_id` dan/atau `work_date` pada satu baris penugasan shift tert
       "check_in_lng": 106.8456,
       "check_out_lat": -6.2088,
       "check_out_lng": 106.8456,
-      "status": "PRESENT",
-      "notes": "Clocking in from office",
-      "created_at": "2026-12-10T01:04:12.345Z",
+        "status": "PRESENT",
+        "notes": "Clocking out tasks completed",
+        "check_in_note": "Clocking in from office",
+        "check_out_note": "Clocking out tasks completed",
+        "created_at": "2026-12-10T01:04:12.345Z",
       "updated_at": "2026-12-10T10:08:45.678Z",
       "employee_name": "Budi Santoso",
       "nik": "3201234567890001",
@@ -1709,6 +1715,8 @@ Memperbarui `shift_id` dan/atau `work_date` pada satu baris penugasan shift tert
       "check_out_lng": null,
       "status": null,
       "notes": null,
+      "check_in_note": null,
+      "check_out_note": null,
       "created_at": null,
       "updated_at": null,
       "employee_name": "Budi Santoso",
@@ -1781,6 +1789,7 @@ Memperbarui `shift_id` dan/atau `work_date` pada satu baris penugasan shift tert
     "notes": "Dispensasi keterlambatan karena banjir (disetujui manajemen)"
   }
   ```
+  _(Catatan: payload juga menerima `check_in_note` dan/atau `check_out_note` untuk memperbarui catatan per-aksi secara terpisah; `notes` tetap memperbarui kolom legacy.)_
 - **Contoh curl:**
   ```bash
   curl -L -X POST "https://hris-backend-worker.<account>.workers.dev/api/v1/api/v1/attendance/77777777-8888-4999-8000-111122223333" \

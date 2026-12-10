@@ -354,12 +354,25 @@ class _ScheduleCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.gutterXs),
-                  Text(
-                    item.shiftName,
-                    style: AppTypography.bodyMd.copyWith(
-                      color: AppColors.onSurface,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          item.shiftName,
+                          style: AppTypography.bodyMd.copyWith(
+                            color: AppColors.onSurface,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      Text(
+                        item.compactHours,
+                        style: AppTypography.bodyMd.copyWith(
+                          color: AppColors.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               )
@@ -389,11 +402,24 @@ class _ScheduleCard extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: AppSpacing.gutterXs),
-                      Text(
-                        item.shiftName,
-                        style: AppTypography.bodyMd.copyWith(
-                          color: AppColors.onSurfaceVariant,
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.shiftName,
+                              style: AppTypography.bodyMd.copyWith(
+                                color: AppColors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            item.compactHours,
+                            style: AppTypography.bodyMd.copyWith(
+                              color: AppColors.onSurfaceVariant,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

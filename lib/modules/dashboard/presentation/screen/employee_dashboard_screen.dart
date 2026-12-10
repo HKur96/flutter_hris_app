@@ -436,6 +436,7 @@ class _EmployeeDashboardScreenState extends State<EmployeeDashboardScreen> {
               totalDurationLabel: totalDurationLabel,
               onCheckIn: _handleCheckIn,
               onCheckOut: _handleCheckOut,
+              attendanceStatus: state.presenceHistory?.status ?? AttendanceStatus.absent,
             );
           },
         );

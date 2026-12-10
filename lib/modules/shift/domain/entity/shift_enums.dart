@@ -30,6 +30,19 @@ enum AttendanceStatus {
         return leave;
     }
   }
+
+  String get display {
+    switch (this) {
+      case present:
+        return 'Hadir';
+      case late:
+        return 'Telat';
+      case absent:
+        return 'Tidak Hadadir';
+      case leave:
+        return 'Izin';
+    }
+  }
 }
 
 /// Filter status untuk Master Shift.

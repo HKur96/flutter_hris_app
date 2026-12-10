@@ -95,7 +95,7 @@ class PresenceRepositoryImpl implements PresenceRepository {
           'check_in_lng': long,
           'is_mock_location': isMockLocation,
           'reject_mock': rejectMock,
-          'notes': ?notes,
+          'check_in_note': ?notes,
         },
       );
       return Right(PresenceHistoryModel.fromJson(res.data['data']));
@@ -122,7 +122,7 @@ class PresenceRepositoryImpl implements PresenceRepository {
           'check_out_lng': long,
           'is_mock_location': isMockLocation,
           'reject_mock': rejectMock,
-          'notes': ?notes,
+          'check_out_note': ?notes,
         },
       );
       return Right(PresenceHistoryModel.fromJson(res.data['data']));

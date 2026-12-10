@@ -37,7 +37,7 @@ class ShiftPillBadge extends StatelessWidget {
       AttendanceStatus.leave => ShiftPillTone.info,
       AttendanceStatus.absent => ShiftPillTone.danger,
     };
-    return ShiftPillBadge(label: status.label, tone: tone);
+    return ShiftPillBadge(label: status.display, tone: tone);
   }
 
   @override
