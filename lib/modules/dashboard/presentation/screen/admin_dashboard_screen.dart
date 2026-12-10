@@ -7,12 +7,12 @@ import 'package:flutter_hris_app/core/theme/app_typography.dart';
 import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:flutter_hris_app/modules/shell/presentation/admin_shell.dart';
 
-class DashboardScreen extends StatefulWidget {
+class AdminDashboardScreen extends StatefulWidget {
   final User? user;
   final ValueNotifier<List<ApprovalItem>> approvalsNotifier;
   final bool twoColumnPanels;
 
-  const DashboardScreen({
+  const AdminDashboardScreen({
     super.key,
     required this.user,
     required this.approvalsNotifier,
@@ -20,10 +20,10 @@ class DashboardScreen extends StatefulWidget {
   });
 
   @override
-  State<DashboardScreen> createState() => _DashboardScreenState();
+  State<AdminDashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<AdminDashboardScreen> {
   void _resolveApproval(String id) {
     widget.approvalsNotifier.value = widget.approvalsNotifier.value
         .where((item) => item.id != id)

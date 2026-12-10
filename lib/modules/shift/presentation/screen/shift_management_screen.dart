@@ -314,6 +314,9 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
                       selectedStatusNotifier: _attStatusNotifier,
                       onAddManual: () => _handleOpenAttendanceModal(),
                       onCorrectRecord: (rec) => _handleOpenAttendanceModal(rec),
+                      onDetailRecord: (rec) {
+                        // TODO: show detail screen like detail employee
+                      },
                     ),
                     ShiftSubTab.roster => RosterTab(
                       canManage: widget.canManage,

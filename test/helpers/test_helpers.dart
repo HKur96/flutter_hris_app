@@ -15,6 +15,9 @@ import 'package:flutter_hris_app/modules/employee/domain/entity/employee_record.
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee_user.dart';
 import 'package:flutter_hris_app/modules/employee/domain/repository/employee_repository.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
+import 'package:flutter_hris_app/modules/presence/domain/entity/presence_history.dart';
+import 'package:flutter_hris_app/modules/presence/domain/repository/presence_repository.dart';
+import 'package:flutter_hris_app/modules/presence/presentation/provider/presence_provider.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/attendance_record.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift_assignment.dart';
@@ -32,6 +35,11 @@ import 'package:geolocator/geolocator.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
 
 class MockGeolocatorPlatform extends GeolocatorPlatform {
+  final double latitude;
+  final double longitude;
+
+  MockGeolocatorPlatform({this.latitude = -6.2088, this.longitude = 106.8456});
+
   @override
   Future<bool> isLocationServiceEnabled() async => true;
 
@@ -48,8 +56,8 @@ class MockGeolocatorPlatform extends GeolocatorPlatform {
     LocationSettings? locationSettings,
   }) async {
     return Position(
-      longitude: 106.8456,
-      latitude: -6.2088,
+      longitude: longitude,
+      latitude: latitude,
       timestamp: DateTime.now(),
       accuracy: 5.0,
       altitude: 10.0,
@@ -93,14 +101,16 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<Either<BaseException, SetupStatus>> checkSetupStatus() async {
     if (shouldFail) return Left(NetworkException(failMessage));
-    return Right(SetupStatus(
-      needsSetup: false,
-      hasOwner: true,
-      totalUsers: 1,
-      activeOwners: 1,
-      isOnboardingCompleted: onboardingCompletedFlag,
-      message: 'Setup complete',
-    ));
+    return Right(
+      SetupStatus(
+        needsSetup: false,
+        hasOwner: true,
+        totalUsers: 1,
+        activeOwners: 1,
+        isOnboardingCompleted: onboardingCompletedFlag,
+        message: 'Setup complete',
+      ),
+    );
   }
 
   @override
@@ -190,17 +200,19 @@ class FakeAuthRepository implements AuthRepository {
     if (users.isNotEmpty) {
       return Right(users.values.first);
     }
-    return Right(User(
-      id: 'mock-1',
-      name: 'Budi Santoso',
-      employeeId: 'emp-1',
-      email: 'budi.santoso@tokoberkah.com',
-      role: Role.owner,
-      isActive: true,
-      storeName: 'PT Berkah Makmur Sejahtera',
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-    ));
+    return Right(
+      User(
+        id: 'mock-1',
+        name: 'Budi Santoso',
+        employeeId: 'emp-1',
+        email: 'budi.santoso@tokoberkah.com',
+        role: Role.owner,
+        isActive: true,
+        storeName: 'PT Berkah Makmur Sejahtera',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ),
+    );
   }
 
   @override
@@ -407,7 +419,8 @@ class FakeEmployeeRepository implements EmployeeRepository {
     final query = keyword.trim().toLowerCase();
     final filtered = employees.where((emp) {
       if (query.isNotEmpty) {
-        final match = emp.name.toLowerCase().contains(query) ||
+        final match =
+            emp.name.toLowerCase().contains(query) ||
             emp.nik.toLowerCase().contains(query) ||
             emp.email.toLowerCase().contains(query);
         if (!match) return false;
@@ -452,7 +465,9 @@ class FakeEmployeeRepository implements EmployeeRepository {
         department: dto.department,
         position: dto.position,
         joinDate: DateTime.tryParse(dto.joinDate) ?? DateTime.now(),
-        status: dto.isActive ? EmploymentStatus.active : EmploymentStatus.inactive,
+        status: dto.isActive
+            ? EmploymentStatus.active
+            : EmploymentStatus.inactive,
         baseSalary: (dto.baseSalary ?? 0).toInt(),
         compensationType: dto.compensationType,
         createdAt: DateTime.now(),
@@ -529,7 +544,8 @@ class FakeEmployeeRepository implements EmployeeRepository {
     final query = keyword.trim().toLowerCase();
     final filtered = users.where((user) {
       if (query.isNotEmpty) {
-        final match = user.email.toLowerCase().contains(query) ||
+        final match =
+            user.email.toLowerCase().contains(query) ||
             (user.name?.toLowerCase().contains(query) ?? false) ||
             (user.nik?.toLowerCase().contains(query) ?? false);
         if (!match) return false;
@@ -670,26 +686,26 @@ class FakeShiftRepository implements ShiftRepository {
     ShiftAssignment(
       id: 'ros-1',
       date: DateTime(2026, 12, 3),
+      employeeNik: 'SBX-0014',
       shiftId: 'shift-malam',
       shiftName: 'Shift Malam',
-      shiftHours: '22:00 – 06:00',
-      compactHours: '22:00–06:00',
+      startTime: '22:00',
+      endTime: '06:00',
       isOvernight: true,
       employeeId: 'emp-1',
       employeeName: 'Budi Santoso',
-      employeeNik: 'SBX-0014',
     ),
     ShiftAssignment(
       id: 'ros-2',
       date: DateTime(2026, 12, 3),
+      employeeNik: 'SBX-0018',
       shiftId: 'shift-pagi',
       shiftName: 'Shift Pagi',
-      shiftHours: '08:00 – 16:00',
-      compactHours: '08:00–16:00',
+      startTime: '08:00',
+      endTime: '16:00',
       isOvernight: false,
       employeeId: 'emp-2',
       employeeName: 'Siti Aminah',
-      employeeNik: 'SBX-0018',
     ),
   ];
 
@@ -701,11 +717,11 @@ class FakeShiftRepository implements ShiftRepository {
       employeeNik: 'SBX-0014',
       date: DateTime(2026, 12, 3),
       shiftName: 'Shift Malam',
-      shiftHours: '22:00 – 06:00',
-      clockIn: '21:58',
-      clockOut: '06:02',
-      durationLabel: '8j 4m',
-      source: 'Manual',
+      startTime: '22:00',
+      endTime: '06:00',
+      clockIn: DateTime(2026, 12, 3, 21, 58),
+      clockOut: DateTime(2026, 12, 4, 6, 2),
+      durationMinutes: 484,
       status: AttendanceStatus.present,
     ),
     AttendanceRecord(
@@ -715,11 +731,11 @@ class FakeShiftRepository implements ShiftRepository {
       employeeNik: 'SBX-0018',
       date: DateTime(2026, 12, 3),
       shiftName: 'Shift Pagi',
-      shiftHours: '08:00 – 16:00',
-      clockIn: '08:12',
-      clockOut: '16:05',
-      durationLabel: '7j 53m',
-      source: 'Manual',
+      startTime: '08:00',
+      endTime: '16:00',
+      clockIn: DateTime(2026, 12, 3, 8, 12),
+      clockOut: DateTime(2026, 12, 3, 16, 5),
+      durationMinutes: 473,
       status: AttendanceStatus.late,
     ),
     AttendanceRecord(
@@ -729,8 +745,8 @@ class FakeShiftRepository implements ShiftRepository {
       employeeNik: 'SBX-0021',
       date: DateTime(2026, 12, 3),
       shiftName: 'Shift Pagi',
-      shiftHours: '08:00 – 16:00',
-      source: 'Manual',
+      startTime: '08:00',
+      endTime: '16:00',
       status: AttendanceStatus.absent,
     ),
   ];
@@ -882,14 +898,14 @@ class FakeShiftRepository implements ShiftRepository {
         ShiftAssignment(
           id: 'ros-srv-${assignments.length + 1}',
           date: item.date,
+          employeeNik: item.employeeNik,
           shiftId: item.shiftId,
           shiftName: item.shiftName,
-          shiftHours: item.shiftHours,
-          compactHours: item.compactHours,
+          startTime: item.startTime,
+          endTime: item.endTime,
           isOvernight: item.isOvernight,
           employeeId: item.employeeId,
           employeeName: item.employeeName,
-          employeeNik: item.employeeNik,
         ),
       );
     }
@@ -996,6 +1012,414 @@ class FakeShiftRepository implements ShiftRepository {
   }
 }
 
+/// Fake Presence Repository untuk pengujian modul presensi karyawan.
+class FakePresenceRepository implements PresenceRepository {
+  final List<ShiftAssignment> assignments;
+  final List<PresenceHistory> histories;
+  bool shouldFail = false;
+  String failMessage = 'Gagal memproses data presensi';
+
+  FakePresenceRepository({
+    List<ShiftAssignment>? initialAssignments,
+    List<PresenceHistory>? initialHistories,
+  }) : assignments = List<ShiftAssignment>.from(
+         initialAssignments ?? defaultAssignments(),
+       ),
+       histories = List<PresenceHistory>.from(
+         initialHistories ?? defaultHistories(),
+       );
+
+  static List<ShiftAssignment> defaultAssignments() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return [
+      ShiftAssignment(
+        id: 'pres-sched-1',
+        date: today,
+        employeeNik: 'SBX-0014',
+        shiftId: 'shift-pagi',
+        shiftName: 'Shift Pagi',
+        startTime: '08:00',
+        endTime: '16:00',
+        isOvernight: false,
+        employeeId: 'emp-1',
+        employeeName: 'Budi Santoso',
+      ),
+      ShiftAssignment(
+        id: 'pres-sched-2',
+        date: today.add(const Duration(days: 2)),
+        employeeNik: 'SBX-0014',
+        shiftId: 'shift-malam',
+        shiftName: 'Shift Malam',
+        startTime: '22:00',
+        endTime: '06:00',
+        isOvernight: true,
+        employeeId: 'emp-1',
+        employeeName: 'Budi Santoso',
+      ),
+    ];
+  }
+
+  static List<PresenceHistory> defaultHistories() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final twoDaysAgo = today.subtract(const Duration(days: 2));
+    final threeDaysAgo = today.subtract(const Duration(days: 3));
+
+    return [
+      PresenceHistory(
+        id: 'hist-1',
+        employeeId: 'emp-1',
+        date: yesterday,
+        shiftId: 'shift-pagi',
+        shiftName: 'Shift Pagi',
+        shiftHours: '08:00 – 16:00',
+        checkIn: DateTime(yesterday.year, yesterday.month, yesterday.day, 8, 2),
+        checkOut: DateTime(
+          yesterday.year,
+          yesterday.month,
+          yesterday.day,
+          16,
+          15,
+        ),
+        checkInLat: -6.208812,
+        checkInLng: 106.845604,
+        checkOutLat: -6.208805,
+        checkOutLng: 106.845610,
+        durationMinutes: 493,
+        source: 'GPS',
+        status: AttendanceStatus.present,
+        note: 'Beres stok gudang pagi',
+      ),
+      PresenceHistory(
+        id: 'hist-2',
+        employeeId: 'emp-1',
+        date: twoDaysAgo,
+        shiftId: 'shift-pagi',
+        shiftName: 'Shift Pagi',
+        shiftHours: '08:00 – 16:00',
+        checkIn: DateTime(
+          twoDaysAgo.year,
+          twoDaysAgo.month,
+          twoDaysAgo.day,
+          8,
+          25,
+        ),
+        checkOut: DateTime(
+          twoDaysAgo.year,
+          twoDaysAgo.month,
+          twoDaysAgo.day,
+          16,
+          10,
+        ),
+        checkInLat: -6.208812,
+        checkInLng: 106.845604,
+        checkOutLat: -6.208805,
+        checkOutLng: 106.845610,
+        durationMinutes: 465,
+        source: 'GPS',
+        status: AttendanceStatus.late,
+        note: 'Macet arah studio',
+      ),
+      PresenceHistory(
+        id: 'hist-3',
+        employeeId: 'emp-1',
+        date: threeDaysAgo,
+        shiftId: 'shift-pagi',
+        shiftName: 'Shift Pagi',
+        shiftHours: '08:00 – 16:00',
+        status: AttendanceStatus.leave,
+        note: 'Cuti tahunan disetujui',
+      ),
+    ];
+  }
+
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  @override
+  Future<Either<BaseException, PresenceHistory>> getTodayAttendance(
+    DateTime workDate,
+  ) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    for (final h in histories) {
+      if (_isSameDay(h.date, workDate)) return Right(h);
+    }
+    return Right(
+      PresenceHistory(
+        id: '',
+        employeeId: 'emp-1',
+        date: DateTime(workDate.year, workDate.month, workDate.day),
+        shiftName: '',
+      ),
+    );
+  }
+
+  @override
+  Future<Either<BaseException, ShiftAssignment>> getTodayShiftAssignment(
+    DateTime workDate,
+  ) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    ShiftAssignment? today;
+    ShiftAssignment? overnightYesterday;
+    final yesterday = workDate.subtract(const Duration(days: 1));
+    for (final a in assignments) {
+      if (_isSameDay(a.date, workDate)) {
+        today ??= a;
+      } else if (a.isOvernight && _isSameDay(a.date, yesterday)) {
+        overnightYesterday ??= a;
+      }
+    }
+    final found = today ?? overnightYesterday;
+    if (found != null) return Right(found);
+    return Right(
+      ShiftAssignment(
+        id: '',
+        date: DateTime(workDate.year, workDate.month, workDate.day),
+        employeeNik: '',
+        shiftId: '',
+        shiftName: '',
+        startTime: '',
+        endTime: '',
+        isOvernight: false,
+        employeeId: 'emp-1',
+        employeeName: 'Budi Santoso',
+      ),
+    );
+  }
+
+  @override
+  Future<Either<BaseException, BasePagination<ShiftAssignment>>>
+  getShiftAssignment({
+    required String employeeId,
+    required DateTime startDate,
+    required DateTime endDate,
+    required int limit,
+    required int offset,
+  }) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+
+    final safeLimit = limit <= 0 ? 10 : limit;
+    final page = offset <= 1 ? 1 : offset;
+    final filtered = assignments.where((item) {
+      if (employeeId.isNotEmpty && item.employeeId != employeeId) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    final paged = filtered
+        .skip((page - 1) * safeLimit)
+        .take(safeLimit)
+        .toList();
+    final totalPage = filtered.isEmpty
+        ? 1
+        : ((filtered.length - 1) ~/ safeLimit) + 1;
+
+    return Right(
+      BasePagination(
+        data: paged,
+        total: filtered.length,
+        limit: safeLimit,
+        currentPage: page,
+        totalPage: totalPage,
+        count: paged.length,
+      ),
+    );
+  }
+
+  @override
+  Future<Either<BaseException, BasePagination<PresenceHistory>>>
+  getPresenceHistory({
+    required String? employeeId,
+    required String? shiftId,
+    required PresenceHistoryStatus? status,
+    required DateTime? startDate,
+    required DateTime? endDate,
+    required int limit,
+    required int offset,
+  }) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+
+    final safeLimit = limit <= 0 ? 10 : limit;
+    final page = offset <= 1 ? 1 : offset;
+    final filtered = histories.where((item) {
+      if (employeeId != null &&
+          employeeId.isNotEmpty &&
+          item.employeeId.isNotEmpty &&
+          item.employeeId != employeeId) {
+        return false;
+      }
+      if (status != null && item.status.name != status.name) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    final paged = filtered
+        .skip((page - 1) * safeLimit)
+        .take(safeLimit)
+        .toList();
+    final totalPage = filtered.isEmpty
+        ? 1
+        : ((filtered.length - 1) ~/ safeLimit) + 1;
+
+    return Right(
+      BasePagination(
+        data: paged,
+        total: filtered.length,
+        limit: safeLimit,
+        currentPage: page,
+        totalPage: totalPage,
+        count: paged.length,
+      ),
+    );
+  }
+
+  @override
+  Future<Either<BaseException, PresenceHistory>> getPresenceDetailById(
+    String id,
+  ) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    final found = histories.firstWhere(
+      (h) => h.id == id,
+      orElse: () => PresenceHistory(
+        id: id,
+        date: DateTime.now(),
+        shiftName: 'Shift Pagi',
+        shiftHours: '08:00 – 16:00',
+        status: AttendanceStatus.present,
+      ),
+    );
+    return Right(found);
+  }
+
+  @override
+  Future<Either<BaseException, PresenceHistory>> checkIn({
+    required double lat,
+    required double long,
+    required bool isMockLocation,
+    bool rejectMock = false,
+    required String? notes,
+  }) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    final now = DateTime.now();
+    final created = PresenceHistory(
+      id: 'pres-${now.microsecondsSinceEpoch}',
+      employeeId: 'emp-1',
+      date: DateTime(now.year, now.month, now.day),
+      shiftId: 'shift-pagi',
+      shiftName: 'Shift Pagi',
+      shiftHours: '08:00 – 16:00',
+      checkIn: now,
+      checkOut: null,
+      checkInLat: lat,
+      checkInLng: long,
+      source: 'GPS',
+      status: AttendanceStatus.present,
+      note: notes,
+      isToday: true,
+    );
+    histories.insert(0, created);
+    return Right(created);
+  }
+
+  @override
+  Future<Either<BaseException, PresenceHistory>> checkout({
+    required double lat,
+    required double long,
+    required bool isMockLocation,
+    bool rejectMock = false,
+    required String? notes,
+  }) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final idx = histories.indexWhere(
+      (h) =>
+          h.isPendingCheckOut ||
+          (h.date.year == today.year &&
+              h.date.month == today.month &&
+              h.date.day == today.day),
+    );
+    final checkInAt = idx >= 0
+        ? (histories[idx].checkIn ?? now)
+        : now.subtract(const Duration(hours: 8));
+    final durationMinutes = now.difference(checkInAt).inMinutes;
+    final completed = PresenceHistory(
+      id: idx >= 0 ? histories[idx].id : 'pres-${now.microsecondsSinceEpoch}',
+      employeeId: 'emp-1',
+      date: today,
+      shiftId: 'shift-pagi',
+      shiftName: 'Shift Pagi',
+      shiftHours: '08:00 – 16:00',
+      checkIn: checkInAt,
+      checkOut: now,
+      checkInLat: idx >= 0 ? histories[idx].checkInLat : lat,
+      checkInLng: idx >= 0 ? histories[idx].checkInLng : long,
+      checkOutLat: lat,
+      checkOutLng: long,
+      durationMinutes: durationMinutes < 0 ? 0 : durationMinutes,
+      source: 'GPS',
+      status: AttendanceStatus.present,
+      note: notes ?? (idx >= 0 ? histories[idx].note : null),
+      isToday: true,
+    );
+    if (idx >= 0) {
+      histories[idx] = completed;
+    } else {
+      histories.insert(0, completed);
+    }
+    return Right(completed);
+  }
+
+  @override
+  Future<Either<BaseException, PresenceHistory>> manualAttendanceCreation({
+    required String employeeId,
+    required DateTime workDate,
+    required String? shiftId,
+    required PresenceHistoryStatus status,
+    required String? notes,
+  }) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    final created = PresenceHistory(
+      id: 'pres-manual-${workDate.millisecondsSinceEpoch}',
+      employeeId: employeeId,
+      date: workDate,
+      shiftId: shiftId,
+      shiftName: 'Shift Pagi',
+      shiftHours: '08:00 – 16:00',
+      checkIn: workDate,
+      source: 'Manual',
+      status: AttendanceStatus.fromValue(status.name),
+      note: notes,
+    );
+    histories.insert(0, created);
+    return Right(created);
+  }
+
+  @override
+  Future<Either<BaseException, PresenceHistory>> adjustAttendanceRecord({
+    PresenceHistoryStatus? status,
+    String? notes,
+  }) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    return Right(
+      PresenceHistory(
+        id: 'pres-adj',
+        date: DateTime.now(),
+        shiftName: 'Shift Pagi',
+        shiftHours: '08:00 – 16:00',
+        status: AttendanceStatus.fromValue(
+          (status ?? PresenceHistoryStatus.present).name,
+        ),
+        note: notes,
+      ),
+    );
+  }
+}
+
 // =============================================================================
 // TEST APP WRAPPER BUILDER
 // =============================================================================
@@ -1005,6 +1429,7 @@ Widget createTestApp({
   AuthProvider? authProvider,
   EmployeeProvider? employeeProvider,
   ShiftProvider? shiftProvider,
+  PresenceProvider? presenceProvider,
   Map<String, WidgetBuilder>? routes,
   Size screenSize = const Size(390, 844),
 }) {
@@ -1027,6 +1452,12 @@ Widget createTestApp({
       else
         ChangeNotifierProvider(
           create: (_) => ShiftProvider(repository: FakeShiftRepository()),
+        ),
+      if (presenceProvider != null)
+        ChangeNotifierProvider<PresenceProvider>.value(value: presenceProvider)
+      else
+        ChangeNotifierProvider(
+          create: (_) => PresenceProvider(repository: FakePresenceRepository()),
         ),
     ],
     child: MaterialApp(

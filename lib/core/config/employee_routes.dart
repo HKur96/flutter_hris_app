@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/modules/presence/presentation/screen/employee_presence_screen.dart';
 
 class EmployeeRoutes {
   static const String home = '/employee/home';
@@ -24,5 +25,7 @@ class EmployeeRoutes {
   static const String notificationPreferences =
       '/employee/notification-preferences';
 
-  static Map<String, WidgetBuilder> get routes => {};
+  static Map<String, WidgetBuilder> get routes => {
+    attendanceMain: (_) => const EmployeePresenceScreen(),
+  };
 }

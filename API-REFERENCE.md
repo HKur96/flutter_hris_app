@@ -281,11 +281,11 @@ Cloudflare Workers REST API berjalan di atas infrastruktur Cloudflare Global Edg
 - **Query Parameters:**
   - `search` (opsional): Pencarian nama, NIK, atau email
   - `department` (opsional): Filter divisi
-  - `employment_status` (opsional): `ACTIVE` atau `INACTIVE`
   - `compensation_type` (opsional): Filter sistem kompensasi (`fixed`, `performance`, `hybrid`)
   - `has_user` (opsional): Filter status korelasi dengan tabel `users` (`true` = sudah punya akun login, `false` = belum terhubung ke akun login)
   - `limit` (opsional, default 20, maks 100)
   - `offset` (opsional, default 0)
+    _(Catatan: Endpoint ini mengembalikan seluruh karyawan yang tidak di-soft-delete, baik yang berstatus `ACTIVE` maupun `INACTIVE`)._
 - **Contoh curl:**
   ```bash
   curl -L -X GET "https://hris-backend-worker.<account>.workers.dev/api/v1/employees?auth_token=YOUR_TOKEN&search=Budi&compensation_type=fixed&has_user=false&limit=20&offset=0"
@@ -930,8 +930,20 @@ Mendapatkan dan memperbarui konfigurasi toko, toggle fitur shift (`is_shift`), s
 
 - **Method:** `POST` (dengan `_method: "PUT"`)
 - **Path:** `/api/v1/users/:id`
-- **Role:** `OWNER`, `ADMIN`
-- **Request Payload:**
+- **Role:** `OWNER`, `ADMIN`, `MANAGER`
+- **Aturan Akses:**
+  - `OWNER`/`ADMIN` dapat mengubah `role`, `is_active`, dan/atau mereset `password`.
+  - `MANAGER` hanya dapat **mereset password** (field `role`/`is_active` akan ditolak `403 FORBIDDEN`), dan tidak dapat mereset password akun `OWNER`/`ADMIN`.
+  - `password` minimal 6 karakter.
+- **Request Payload (reset password):**
+  ```json
+  {
+    "auth_token": "<JWT_TOKEN>",
+    "_method": "PUT",
+    "password": "passwordBaru123"
+  }
+  ```
+- **Request Payload (update role/status):**
   ```json
   {
     "auth_token": "<JWT_TOKEN>",
@@ -1268,10 +1280,126 @@ Memperbarui `shift_id` dan/atau `work_date` pada satu baris penugasan shift tert
   - `end_date` (opsional, `YYYY-MM-DD`)
   - `limit` (opsional, default 50)
   - `offset` (opsional, default 0)
+- **Catatan:** Setiap elemen pada `data` juga menyertakan `is_overnight` (boolean, `true` bila `end_time < start_time`).
 
 ---
 
-### 6.6. Hapus Penugasan Shift (`DELETE /api/v1/shift-assignments/:id`)
+### 6.6. Shift Hari Ini (`GET /api/v1/shift-assignments/today`)
+
+- **Method:** `GET`
+- **Path:** `/api/v1/shift-assignments/today`
+- **Role:** `OWNER`, `ADMIN`, `MANAGER`, `EMPLOYEE` (Karyawan dipaksa ke `employee_id` dari token)
+- **Fungsi:** Mengambil penugasan shift hari ini untuk satu karyawan sebagai **1 object** (`limit: 1`) yang persis sama bentuknya dengan satu elemen pada `GET /api/v1/shift-assignments` (termasuk `is_overnight`), hanya bukan array. Tanggal "hari ini" dikirim oleh frontend melalui parameter `date` berdasarkan zona waktu perangkat (WIB/WITA/WIT); bila tidak dikirim, server memakai tanggal UTC hari ini. Penugasan pada `date` tersebut diutamakan — bila tidak ada, penugasan **overnight kemarin** (`work_date = date - 1` dengan `end_time < start_time`) tetap dianggap shift hari ini. Bila terdapat lebih dari satu penugasan pada `date` (_double shift_), dikembalikan yang `start_time`-nya **paling awal**. Bila tidak ada penugasan, `data` tetap berisi 1 object dengan field assignment `null` (`employee_name`/`nik` tetap terisi bila karyawan ditemukan). Bila fitur shift nonaktif (`is_shift = false`) mengikuti pola list: object assignment kosong dengan `meta.is_shift: false`.
+- **Query Parameters:**
+  - `employee_id` (wajib untuk `OWNER`/`ADMIN`/`MANAGER` yang mengecek karyawan lain; jika diabaikan, dipakai `employee_id` milik user dari token bila ada). Untuk role `EMPLOYEE`, nilai ini selalu dipaksa dari token (`employeeId` pada JWT) dan parameter dari client diabaikan; bila token tidak tertaut karyawan, ditolak `400 UNLINKED_USER`.
+  - `date` (opsional, `YYYY-MM-DD`): tanggal hari ini menurut zona waktu frontend. Format tidak valid ditolak `400 VALIDATION_ERROR`.
+- **Response Meta (`meta`):**
+  - `employee_id`, `date` (tanggal efektif), `start_date` (= `date - 1`, awal jendela pencarian overnight), `end_date` (= `date`)
+  - `shift_status`: `SCHEDULED` (ada penugasan) atau `NO_SHIFT_TODAY` (tidak ada penugasan hari ini)
+  - `has_assignment` (boolean), `is_shift` (boolean)
+  - `total`/`count` (`0` atau `1`), `limit` (selalu `1`), beserta field pagination lain yang sama seperti pada list (`offset`, `page`, `total_pages`, `has_next`, `has_prev`)
+- **Contoh curl:**
+  ```bash
+  curl -L -X GET "https://hris-backend-worker.<account>.workers.dev/api/v1/shift-assignments/today?employee_id=e4b5f8c2-3e44-4f81-a589-918237461234&date=2026-12-10" \
+    -H "Authorization: Bearer YOUR_TOKEN" \
+    -H "Accept: application/json"
+  ```
+- **Contoh Response (200 — Terjadwal):**
+  ```json
+  {
+    "success": true,
+    "status": 200,
+    "data": {
+      "id": "7b8e1a2c-3d4f-5a6b-7c8d-9e0f1a2b3c4d",
+      "employee_id": "e4b5f8c2-3e44-4f81-a589-918237461234",
+      "shift_id": "ba6da215-37d1-4e1a-995f-c1b93a5fb2f7",
+      "work_date": "2026-12-10",
+      "assigned_by": "00000000-0000-4000-8000-000000000001",
+      "created_at": "2026-12-06T17:25:42.150Z",
+      "employee_name": "Budi Santoso",
+      "nik": "3201234567890001",
+      "shift_name": "Shift Sore",
+      "start_time": "15:00",
+      "end_time": "23:00",
+      "is_overnight": false
+    },
+    "meta": {
+      "message": "Success",
+      "timestamp": "2026-12-10T07:30:00.000Z",
+      "employee_id": "e4b5f8c2-3e44-4f81-a589-918237461234",
+      "date": "2026-12-10",
+      "start_date": "2026-12-09",
+      "end_date": "2026-12-10",
+      "shift_status": "SCHEDULED",
+      "has_assignment": true,
+      "is_shift": true,
+      "total": 1,
+      "limit": 1,
+      "offset": 1,
+      "page": 1,
+      "total_pages": 1,
+      "has_next": false,
+      "has_prev": false,
+      "count": 1
+    }
+  }
+  ```
+- **Contoh Response (200 — Tidak Ada Jadwal Hari Ini):**
+  ```json
+  {
+    "success": true,
+    "status": 200,
+    "data": {
+      "id": null,
+      "employee_id": "e4b5f8c2-3e44-4f81-a589-918237461234",
+      "shift_id": null,
+      "work_date": null,
+      "assigned_by": null,
+      "created_at": null,
+      "employee_name": "Budi Santoso",
+      "nik": "3201234567890001",
+      "shift_name": null,
+      "start_time": null,
+      "end_time": null,
+      "is_overnight": null
+    },
+    "meta": {
+      "message": "Success",
+      "timestamp": "2026-12-10T07:30:00.000Z",
+      "employee_id": "e4b5f8c2-3e44-4f81-a589-918237461234",
+      "date": "2026-12-10",
+      "start_date": "2026-12-09",
+      "end_date": "2026-12-10",
+      "shift_status": "NO_SHIFT_TODAY",
+      "has_assignment": false,
+      "is_shift": true,
+      "total": 0,
+      "limit": 1,
+      "offset": 1,
+      "page": 1,
+      "total_pages": 0,
+      "has_next": false,
+      "has_prev": false,
+      "count": 0
+    }
+  }
+  ```
+- **Contoh Error Response (400 — Format `date` tidak valid):**
+  ```json
+  {
+    "success": false,
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "date must be a valid YYYY-MM-DD calendar date",
+      "details": null
+    }
+  }
+  ```
+
+---
+
+### 6.7. Hapus Penugasan Shift (`DELETE /api/v1/shift-assignments/:id`)
 
 - **Method:** `DELETE` (atau `POST /api/v1/shift-assignments/:id` dengan `_method: "DELETE"`)
 - **Path:** `/api/v1/shift-assignments/:id`
@@ -1494,7 +1622,140 @@ Memperbarui `shift_id` dan/atau `work_date` pada satu baris penugasan shift tert
 
 ---
 
-### 7.5. Get Attendance Detail (`GET /api/v1/attendance/:id`)
+### 7.5. Cek Status Attendance Hari Ini (`GET /api/v1/attendance/today`)
+
+- **Method:** `GET`
+- **Path:** `/api/v1/attendance/today`
+- **Role:** `OWNER`, `ADMIN`, `MANAGER`, `EMPLOYEE` (Karyawan dibatasi pada datanya sendiri)
+- **Fungsi:** Mengambil status presensi **hari ini** untuk satu karyawan. Tanggal "hari ini" dikirim oleh frontend melalui parameter `date` berdasarkan zona waktu perangkat (WIB/WITA/WIT) — server menetapkan `start_date = end_date = date` tersebut dan mencocokkannya dengan `work_date`; bila `date` tidak dikirim, server memakai tanggal UTC hari ini. Mengembalikan **1 object** (`limit: 1`) yang **persis sama bentuknya dengan satu elemen pada `GET /api/v1/attendance` (daftar)**, hanya bukan array. Bila karyawan belum presensi hari ini, `data` tetap berisi 1 object dengan field attendance (`id`, `work_date`, `check_in`, `check_out`, `status`, dst.) bernilai `null`, sedangkan `employee_name`/`nik`/`department` tetap terisi dari data karyawan. Parameter `start_date`/`end_date` dari client **diabaikan** (gunakan `date`).
+- **Query Parameters:**
+  - `employee_id` (wajib untuk `OWNER`/`ADMIN`/`MANAGER` yang mengecek karyawan lain; jika diabaikan, dipakai `employee_id` milik user dari token bila ada). Untuk role `EMPLOYEE`, nilai ini selalu dipaksa dari token (`employeeId` pada JWT) dan parameter dari client diabaikan.
+  - `date` (opsional, `YYYY-MM-DD`): tanggal hari ini menurut zona waktu frontend (WIB/WITA/WIT). Format tidak valid ditolak `400 VALIDATION_ERROR`.
+- **Response Meta (`meta`):**
+  - `employee_id`, `date`, `start_date`, `end_date` (tanggal efektif, `YYYY-MM-DD`; `start_date = end_date = date`)
+  - `attendance_status`: `NOT_CHECKED_IN` (belum check-in hari ini), `CHECKED_IN` (sudah check-in, belum check-out), atau `CHECKED_OUT` (sudah check-in dan check-out). Status ini hanya tersedia di `meta`, tidak di dalam object `data` (isi `data` identik dengan satu elemen response `GET /api/v1/attendance`).
+  - `has_checked_in`, `has_checked_out` (boolean)
+  - `total`/`count` (`0` atau `1`), `limit` (selalu `1`), beserta field pagination lain yang sama seperti pada list (`offset`, `page`, `total_pages`, `has_next`, `has_prev`)
+- **Contoh curl:**
+  ```bash
+  curl -L -X GET "https://hris-backend-worker.<account>.workers.dev/api/v1/attendance/today?employee_id=e4b5f8c2-3e44-4f81-a589-918237461234&date=2026-12-10" \
+    -H "Authorization: Bearer YOUR_TOKEN" \
+    -H "Accept: application/json"
+  ```
+- **Contoh Response (200 — Sudah Check-Out):**
+  ```json
+  {
+    "success": true,
+    "status": 200,
+    "data": {
+      "id": "77777777-8888-4999-8000-111122223333",
+      "employee_id": "e4b5f8c2-3e44-4f81-a589-918237461234",
+      "work_date": "2026-12-10",
+      "shift_id": "33333333-4444-4555-8666-777777777777",
+      "check_in": "2026-12-10T01:04:12.345Z",
+      "check_out": "2026-12-10T10:08:45.678Z",
+      "check_in_lat": -6.2088,
+      "check_in_lng": 106.8456,
+      "check_out_lat": -6.2088,
+      "check_out_lng": 106.8456,
+      "status": "PRESENT",
+      "notes": "Clocking in from office",
+      "created_at": "2026-12-10T01:04:12.345Z",
+      "updated_at": "2026-12-10T10:08:45.678Z",
+      "employee_name": "Budi Santoso",
+      "nik": "3201234567890001",
+      "department": "Engineering",
+      "shift_name": "Shift Pagi (08:00 - 17:00)",
+      "start_time": "08:00",
+      "end_time": "17:00",
+      "duration_minutes": 545
+    },
+    "meta": {
+      "message": "Success",
+      "timestamp": "2026-12-10T10:15:00.000Z",
+      "employee_id": "e4b5f8c2-3e44-4f81-a589-918237461234",
+      "date": "2026-12-10",
+      "start_date": "2026-12-10",
+      "end_date": "2026-12-10",
+      "attendance_status": "CHECKED_OUT",
+      "has_checked_in": true,
+      "has_checked_out": true,
+      "total": 1,
+      "limit": 1,
+      "offset": 1,
+      "page": 1,
+      "total_pages": 1,
+      "has_next": false,
+      "has_prev": false,
+      "count": 1
+    }
+  }
+  ```
+- **Contoh Response (200 — Belum Check-In):**
+  ```json
+  {
+    "success": true,
+    "status": 200,
+    "data": {
+      "id": null,
+      "employee_id": "e4b5f8c2-3e44-4f81-a589-918237461234",
+      "work_date": null,
+      "shift_id": null,
+      "check_in": null,
+      "check_out": null,
+      "check_in_lat": null,
+      "check_in_lng": null,
+      "check_out_lat": null,
+      "check_out_lng": null,
+      "status": null,
+      "notes": null,
+      "created_at": null,
+      "updated_at": null,
+      "employee_name": "Budi Santoso",
+      "nik": "3201234567890001",
+      "department": "Engineering",
+      "shift_name": null,
+      "start_time": null,
+      "end_time": null,
+      "duration_minutes": null
+    },
+    "meta": {
+      "message": "Success",
+      "timestamp": "2026-12-10T01:15:00.000Z",
+      "employee_id": "e4b5f8c2-3e44-4f81-a589-918237461234",
+      "date": "2026-12-10",
+      "start_date": "2026-12-10",
+      "end_date": "2026-12-10",
+      "attendance_status": "NOT_CHECKED_IN",
+      "has_checked_in": false,
+      "has_checked_out": false,
+      "total": 0,
+      "limit": 1,
+      "offset": 1,
+      "page": 1,
+      "total_pages": 0,
+      "has_next": false,
+      "has_prev": false,
+      "count": 0
+    }
+  }
+  ```
+- **Contoh Error Response (400 — `employee_id` tidak diberikan & token tidak tertaut karyawan):**
+  ```json
+  {
+    "success": false,
+    "status": 400,
+    "error": {
+      "code": "VALIDATION_ERROR",
+      "message": "employee_id is required",
+      "details": null
+    }
+  }
+  ```
+
+---
+
+### 7.6. Get Attendance Detail (`GET /api/v1/attendance/:id`)
 
 - **Method:** `GET`
 - **Path:** `/api/v1/attendance/:id`
@@ -1506,7 +1767,7 @@ Memperbarui `shift_id` dan/atau `work_date` pada satu baris penugasan shift tert
 
 ---
 
-### 7.6. Adjust Attendance Record (`PUT /api/v1/attendance/:id`)
+### 7.7. Adjust Attendance Record (`PUT /api/v1/attendance/:id`)
 
 - **Method:** `POST` (dengan `_method: "PUT"`)
 - **Path:** `/api/v1/attendance/:id`

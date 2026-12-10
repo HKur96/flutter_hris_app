@@ -4,39 +4,52 @@ import 'package:equatable/equatable.dart';
 class ShiftAssignment extends Equatable {
   final String id;
   final DateTime date;
+  final String employeeNik;
   final String shiftId;
   final String shiftName;
-  final String shiftHours;
-  final String compactHours;
+  final String startTime;
+  final String endTime;
   final bool isOvernight;
   final String employeeId;
   final String employeeName;
-  final String employeeNik;
 
   const ShiftAssignment({
     required this.id,
     required this.date,
+    required this.employeeNik,
     required this.shiftId,
     required this.shiftName,
-    required this.shiftHours,
-    required this.compactHours,
+    required this.startTime,
+    required this.endTime,
     required this.isOvernight,
     required this.employeeId,
     required this.employeeName,
-    required this.employeeNik,
   });
+
+  String get compactHours {
+    if (startTime.isEmpty && endTime.isEmpty) return '';
+    return '$startTime–$endTime';
+  }
+
+  bool get isToday {
+    final now = DateTime.now();
+
+    return date.day == now.day &&
+        date.month == now.month &&
+        date.year == now.year;
+  }
 
   @override
   List<Object?> get props => [
     id,
     date,
+    employeeNik,
     shiftId,
     shiftName,
-    shiftHours,
-    compactHours,
+    startTime,
+    endTime,
     isOvernight,
     employeeId,
     employeeName,
-    employeeNik,
   ];
 }

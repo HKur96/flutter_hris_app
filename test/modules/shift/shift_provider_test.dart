@@ -12,25 +12,28 @@ import '../../helpers/test_helpers.dart';
 
 void main() {
   group('ShiftModel, ShiftAssignmentModel & Repository Query Tests', () {
-    test('ShiftModel.fromJson mem-parsing HH:mm, HH:mm:ss, dan ISO tanpa locale', () {
-      final model = ShiftModel.fromJson({
-        'id': 'sh-1',
-        'name': 'Shift Pagi',
-        'start_time': '08:00:00',
-        'end_time': '2026-12-03T16:30:00Z',
-        'break_minutes': 60,
-        'late_tolerance_minutes': 15,
-        'is_active': true,
-      });
+    test(
+      'ShiftModel.fromJson mem-parsing HH:mm, HH:mm:ss, dan ISO tanpa locale',
+      () {
+        final model = ShiftModel.fromJson({
+          'id': 'sh-1',
+          'name': 'Shift Pagi',
+          'start_time': '08:00:00',
+          'end_time': '2026-12-03T16:30:00Z',
+          'break_minutes': 60,
+          'late_tolerance_minutes': 15,
+          'is_active': true,
+        });
 
-      expect(model.id, 'sh-1');
-      expect(model.name, 'Shift Pagi');
-      expect(model.startTime, const TimeOfDay(hour: 8, minute: 0));
-      expect(model.endTime, const TimeOfDay(hour: 16, minute: 30));
-      expect(model.breakMinutes, 60);
-      expect(model.lateToleranceMinutes, 15);
-      expect(model.isActive, isTrue);
-    });
+        expect(model.id, 'sh-1');
+        expect(model.name, 'Shift Pagi');
+        expect(model.startTime, const TimeOfDay(hour: 8, minute: 0));
+        expect(model.endTime, const TimeOfDay(hour: 16, minute: 30));
+        expect(model.breakMinutes, 60);
+        expect(model.lateToleranceMinutes, 15);
+        expect(model.isActive, isTrue);
+      },
+    );
 
     test('ShiftModel.parseTimeOfDay menolak format tidak valid', () {
       expect(() => ShiftModel.parseTimeOfDay('25:99'), throwsFormatException);
@@ -43,17 +46,20 @@ void main() {
         'work_date': '2026-12-04',
         'shift_id': 'shift-malam',
         'shift_name': 'Shift Malam',
-        'shift_hours': '22:00 – 06:00',
-        'compact_hours': null,
+        'start_time': '22:00',
+        'end_time': '06:00',
         'is_overnight': 1,
         'employee_id': 'emp-1',
         'employee_name': 'Budi Santoso',
-        'employee_nik': 'SBX-0014',
+        'nik': 'SBX-0014',
       });
 
       expect(model.id, 'ros-99');
+      expect(model.employeeNik, 'SBX-0014');
       expect(model.date, DateTime(2026, 12, 4));
-      expect(model.compactHours, '');
+      expect(model.startTime, '22:00');
+      expect(model.endTime, '06:00');
+      expect(model.compactHours, '22:00–06:00');
       expect(model.isOvernight, isTrue);
     });
 
@@ -105,14 +111,14 @@ void main() {
         ShiftAssignment(
           id: 'ros-1',
           date: DateTime(2026, 12, 5),
+          employeeNik: 'SBX-0014',
           shiftId: 'shift-pagi',
           shiftName: 'Shift Pagi',
-          shiftHours: '08:00 – 16:00',
-          compactHours: '08:00–16:00',
+          startTime: '08:00',
+          endTime: '16:00',
           isOvernight: false,
           employeeId: 'emp-1',
           employeeName: 'Budi Santoso',
-          employeeNik: 'SBX-0014',
         ),
       ]);
 
@@ -183,10 +189,10 @@ void main() {
 
       await provider.getShiftOptions();
       expect(provider.hasLoadedShiftOptions, isTrue);
-      expect(
-        provider.activeShiftOptions.map((s) => s.name),
-        ['Shift Pagi', 'Shift Malam'],
-      );
+      expect(provider.activeShiftOptions.map((s) => s.name), [
+        'Shift Pagi',
+        'Shift Malam',
+      ]);
       // Tab Master Shift tetap terfilter 'Malam'
       expect(provider.shifts.map((s) => s.name), ['Shift Malam']);
     });
@@ -241,14 +247,14 @@ void main() {
             ShiftAssignment(
               id: 'ros-$i',
               date: DateTime(2026, 12, i),
+              employeeNik: 'SBX-0014',
               shiftId: 'shift-pagi',
               shiftName: 'Shift Pagi',
-              shiftHours: '08:00 – 16:00',
-              compactHours: '08:00–16:00',
+              startTime: '08:00',
+              endTime: '16:00',
               isOvernight: false,
               employeeId: 'emp-1',
               employeeName: 'Budi Santoso',
-              employeeNik: 'SBX-0014',
             ),
         ],
       );
@@ -295,14 +301,14 @@ void main() {
         ShiftAssignment(
           id: 'ros-client-tmp',
           date: DateTime(2026, 12, 5),
+          employeeNik: 'SBX-0021',
           shiftId: 'shift-pagi',
           shiftName: 'Shift Pagi',
-          shiftHours: '08:00 – 16:00',
-          compactHours: '08:00–16:00',
+          startTime: '08:00',
+          endTime: '16:00',
           isOvernight: false,
           employeeId: 'emp-3',
           employeeName: 'Dewi Kartika',
-          employeeNik: 'SBX-0021',
         ),
       ]);
 

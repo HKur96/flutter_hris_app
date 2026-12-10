@@ -422,7 +422,7 @@ class _RosterTabState extends State<RosterTab> {
             children: [
               Text(item.shiftName, style: AppTypography.labelLg),
               Text(
-                item.shiftHours,
+                item.compactHours,
                 style: AppTypography.labelSm.copyWith(
                   color: AppColors.onSurfaceVariant,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -439,12 +439,7 @@ class _RosterTabState extends State<RosterTab> {
             runSpacing: AppSpacing.gutterXs,
             children: [
               Text(item.employeeName, style: AppTypography.labelLg),
-              Text(
-                item.employeeNik,
-                style: AppTypography.monoSm.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
+              Text(item.employeeNik, style: AppTypography.labelSm),
             ],
           ),
         ),
@@ -647,14 +642,14 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
           ShiftAssignment(
             id: 'ros-${cursor.toIso8601String()}-$empId-${shift.id}',
             date: cursor,
+            employeeNik: emp.nik,
             shiftId: shift.id,
             shiftName: shift.name,
-            shiftHours: shift.timeRangeLabel,
-            compactHours: shift.compactRangeLabel,
+            startTime: Shift.formatTimeOfDay(shift.startTime),
+            endTime: Shift.formatTimeOfDay(shift.endTime),
             isOvernight: shift.isOvernight,
             employeeId: emp.id,
             employeeName: emp.name,
-            employeeNik: emp.nik,
           ),
         );
       }
@@ -1219,12 +1214,6 @@ class _RoasterMobileCard extends StatelessWidget {
                   runSpacing: AppSpacing.gutterXs,
                   children: [
                     Text(item.employeeName, style: AppTypography.titleMd),
-                    Text(
-                      item.employeeNik,
-                      style: AppTypography.monoSm.copyWith(
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.gutterXs),

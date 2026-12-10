@@ -51,10 +51,12 @@ class _SplashScreenState extends State<SplashScreen>
     _handleNavigation();
   }
 
+  bool get _isCurrentRoute => ModalRoute.of(context)?.isCurrent ?? true;
+
   Future<void> _handleNavigation() async {
     final setupStatus = await context.read<AuthProvider>().checkSetupStatus();
 
-    if (!mounted) return;
+    if (!mounted || !_isCurrentRoute) return;
 
     if (setupStatus == null || setupStatus.needsSetup) {
       Navigator.of(context).pushReplacementNamed(AppConstants.kRouteOwnerSetup);
@@ -69,7 +71,7 @@ class _SplashScreenState extends State<SplashScreen>
     final authProvider = context.read<AuthProvider>();
     final user = await authProvider.refreshProfile();
 
-    if (!mounted) return;
+    if (!mounted || !_isCurrentRoute) return;
 
     final targetRoute = user?.isEmployee == true
         ? AppConstants.kRouteEmployeeShell

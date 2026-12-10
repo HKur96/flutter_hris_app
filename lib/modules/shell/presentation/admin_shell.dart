@@ -5,7 +5,7 @@ import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
-import 'package:flutter_hris_app/modules/dashboard/presentation/screen/dashboard_screen.dart';
+import 'package:flutter_hris_app/modules/dashboard/presentation/screen/admin_dashboard_screen.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/screen/employee_management_view.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift_enums.dart';
 import 'package:flutter_hris_app/modules/shift/presentation/screen/shift_management_screen.dart';
@@ -151,7 +151,7 @@ class _AdminShellState extends State<AdminShell> {
                     builder: (_, activeNav, _) {
                       switch (activeNav) {
                         case MainNav.beranda:
-                          return DashboardScreen(
+                          return AdminDashboardScreen(
                             user: user,
                             approvalsNotifier: _approvalsNotifier,
                             twoColumnPanels: twoColumnPanels,

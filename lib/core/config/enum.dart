@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum DialogType {
-  confirm,
-  alert,
-}
+enum DialogType { confirm, alert }
 
 enum Role {
   owner,
@@ -142,6 +139,26 @@ enum EmploymentStatus {
         return active;
       default:
         return inactive;
+    }
+  }
+}
+
+enum PresenceHistoryStatus {
+  present,
+  late,
+  leave,
+  absent;
+
+  static PresenceHistoryStatus fromValue(String val) {
+    switch (val.toUpperCase().trim()) {
+      case 'PRESENT':
+        return present;
+      case 'LATE':
+        return late;
+      case 'LEAVE':
+        return leave;
+      default:
+        return absent;
     }
   }
 }

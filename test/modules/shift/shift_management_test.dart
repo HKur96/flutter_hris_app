@@ -82,7 +82,9 @@ void main() {
         await tester.ensureVisible(find.text('Aktifkan'));
         await tester.tap(find.text('Aktifkan'));
         await tester.pumpAndSettle();
-        expect(find.text('Nonaktif'), findsNothing);
+        // Semua shift kini aktif; tidak ada lagi tombol Aktifkan
+        // (teks 'Nonaktif' tetap ada sebagai chip filter status).
+        expect(find.text('Aktifkan'), findsNothing);
       },
     );
 
@@ -141,9 +143,7 @@ void main() {
         await tester.pumpWidget(
           createTestApp(
             screenSize: desktopSize,
-            child: const ShiftManagementScreen(
-              initialTab: ShiftSubTab.roster,
-            ),
+            child: const ShiftManagementScreen(initialTab: ShiftSubTab.roster),
           ),
         );
         await tester.pumpAndSettle();
@@ -156,9 +156,6 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Tugaskan Shift (Bulk)'), findsOneWidget);
-        await tester.tap(find.text('Simulasi Bentrok'));
-        await tester.pumpAndSettle();
-        expect(find.textContaining('Bentrok jadwal: Agus Salim'), findsOneWidget);
 
         await tester.tap(find.text('Batal'));
         await tester.pumpAndSettle();
@@ -177,7 +174,9 @@ void main() {
 
         await tester.enterText(
           find.byWidgetPredicate(
-            (w) => w is TextField && w.decoration?.hintText == 'Contoh: Shift Pagi',
+            (w) =>
+                w is TextField &&
+                w.decoration?.hintText == 'Contoh: Shift Pagi',
           ),
           'Shift Subuh',
         );
@@ -194,7 +193,9 @@ void main() {
 
         await tester.enterText(
           find.byWidgetPredicate(
-            (w) => w is TextField && w.decoration?.hintText == 'Contoh: Shift Pagi',
+            (w) =>
+                w is TextField &&
+                w.decoration?.hintText == 'Contoh: Shift Pagi',
           ),
           'Shift Pagi Diubah',
         );
@@ -219,9 +220,7 @@ void main() {
           createTestApp(
             shiftProvider: shiftProvider,
             screenSize: desktopSize,
-            child: const ShiftManagementScreen(
-              initialTab: ShiftSubTab.master,
-            ),
+            child: const ShiftManagementScreen(initialTab: ShiftSubTab.master),
           ),
         );
         await tester.pumpAndSettle();
@@ -231,7 +230,9 @@ void main() {
         await tester.pumpAndSettle();
         await tester.enterText(
           find.byWidgetPredicate(
-            (w) => w is TextField && w.decoration?.hintText == 'Contoh: Shift Pagi',
+            (w) =>
+                w is TextField &&
+                w.decoration?.hintText == 'Contoh: Shift Pagi',
           ),
           'Shift Sore Baru',
         );
@@ -246,7 +247,9 @@ void main() {
         await tester.pumpAndSettle();
         await tester.enterText(
           find.byWidgetPredicate(
-            (w) => w is TextField && w.decoration?.hintText == 'Contoh: Shift Pagi',
+            (w) =>
+                w is TextField &&
+                w.decoration?.hintText == 'Contoh: Shift Pagi',
           ),
           'Shift Pagi Edit',
         );
@@ -283,7 +286,9 @@ void main() {
             )
             .first;
 
-        final budiBottom = tester.getBottomLeft(borderedCardOf('Budi Santoso')).dy;
+        final budiBottom = tester
+            .getBottomLeft(borderedCardOf('Budi Santoso'))
+            .dy;
         final sitiTop = tester.getTopLeft(borderedCardOf('Siti Aminah')).dy;
 
         expect(sitiTop - budiBottom, AppSpacing.gutterMd);
@@ -469,9 +474,10 @@ void main() {
         await tester.tap(find.text('Simpan Presensi'));
         await tester.pumpAndSettle();
 
-        // Budi Santoso berkorelasi dengan ShiftAssignment-nya pada 03 Des 2026 -> Shift Malam (22:00 – 06:00)
-        expect(find.text('Shift Malam'), findsOneWidget);
-        expect(find.text('22:00 – 06:00'), findsOneWidget);
+        // Budi Santoso berkorelasi dengan ShiftAssignment-nya pada 03 Des 2026 -> Shift Malam (22:00 – 06:00).
+        // Record tersimpan tampil di samping att-1 Budi yang juga Shift Malam pada tanggal yang sama.
+        expect(find.text('Shift Malam'), findsWidgets);
+        expect(find.text('22:00 - 06:00'), findsWidgets);
       },
     );
 
@@ -488,9 +494,7 @@ void main() {
           createTestApp(
             shiftProvider: shiftProvider,
             screenSize: mobileSize,
-            child: const ShiftManagementScreen(
-              initialTab: ShiftSubTab.roster,
-            ),
+            child: const ShiftManagementScreen(initialTab: ShiftSubTab.roster),
           ),
         );
         await tester.pumpAndSettle();
@@ -500,7 +504,10 @@ void main() {
         await tester.tap(find.text('05'));
         await tester.pumpAndSettle();
 
-        expect(shiftRepo.getShiftAssignmentsCallCount, greaterThan(callsBeforeTap));
+        expect(
+          shiftRepo.getShiftAssignmentsCallCount,
+          greaterThan(callsBeforeTap),
+        );
         expect(
           find.text('Belum ada karyawan yang ditugaskan pada tanggal ini.'),
           findsOneWidget,

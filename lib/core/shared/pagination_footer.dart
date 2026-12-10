@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 
+enum WebFooterType { normal, bordered }
+
 /// Kartu indikator loading seragam untuk tab Data Karyawan & Akun Login.
 class EmployeeLoadingCard extends StatelessWidget {
   const EmployeeLoadingCard({super.key});
@@ -88,16 +90,7 @@ class MobileInfinitePaginationFooter extends StatelessWidget {
       );
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.gutterXs),
-      child: Text(
-        'Menampilkan $visibleCount dari $totalCount',
-        textAlign: TextAlign.center,
-        style: AppTypography.labelSm.copyWith(
-          color: AppColors.onSurfaceVariant,
-        ),
-      ),
-    );
+    return SizedBox(height: AppSpacing.gutterXs);
   }
 }
 
@@ -114,6 +107,7 @@ class WebPaginationFooter extends StatelessWidget {
   final Function(int) onPreviousPage;
   final Function(int) onNextPage;
   final ValueChanged<int> onGoToPage;
+  final WebFooterType type;
 
   const WebPaginationFooter({
     super.key,
@@ -128,6 +122,7 @@ class WebPaginationFooter extends StatelessWidget {
     required this.onPreviousPage,
     required this.onNextPage,
     required this.onGoToPage,
+    this.type = WebFooterType.normal,
   });
 
   String get _summary {
@@ -168,9 +163,14 @@ class WebPaginationFooter extends StatelessWidget {
         horizontal: AppSpacing.gutterLg,
         vertical: AppSpacing.gutterMd,
       ),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.outlineVariant)),
+        border: type == WebFooterType.normal
+            ? Border(top: BorderSide(color: AppColors.outlineVariant))
+            : Border.all(color: AppColors.outlineVariant),
+        borderRadius: type == WebFooterType.bordered
+            ? BorderRadius.circular(AppSpacing.radiusDefault)
+            : null,
       ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,

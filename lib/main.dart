@@ -12,6 +12,8 @@ import 'package:flutter_hris_app/modules/employee/data/repository/employee_repos
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
 import 'package:flutter_hris_app/modules/onboarding/presentation/screen/onboarding_screen.dart';
 import 'package:flutter_hris_app/modules/onboarding/presentation/screen/owner_setup_screen.dart';
+import 'package:flutter_hris_app/modules/presence/data/repository/presence_repository_impl.dart';
+import 'package:flutter_hris_app/modules/presence/presentation/provider/presence_provider.dart';
 import 'package:flutter_hris_app/modules/shift/data/repository/shift_repository_impl.dart';
 import 'package:flutter_hris_app/modules/shift/presentation/provider/shift_provider.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -40,43 +42,54 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(
-          create: (_) => AuthProvider(repository: AuthRepositoryImpl()),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => EmployeeProvider(repository: EmployeeRepositoryImpl()),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => ShiftProvider(repository: ShiftRepositoryImpl()),
-        ),
-      ],
-      child: MaterialApp(
-        title: 'Sixbox HRIS',
-        debugShowCheckedModeBanner: false,
-        navigatorKey: gNavigatorKey,
-        theme: AppTheme.lightTheme,
-        locale: const Locale('in', 'ID'),
-        supportedLocales: const [Locale('in', 'ID')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
+    return SafeArea(
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider(
+            create: (_) => AuthProvider(repository: AuthRepositoryImpl()),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => EmployeeProvider(repository: EmployeeRepositoryImpl()),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => ShiftProvider(repository: ShiftRepositoryImpl()),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => PresenceProvider(repository: PresenceRepositoryImpl()),
+          ),
         ],
-        navigatorObservers: <NavigatorObserver>[routeObserver],
-        initialRoute: AppConstants.kRouteRoot,
-        routes: {
-          AppConstants.kRouteRoot: (context) => const SplashScreen(),
-          AppConstants.kRouteOwnerSetup: (context) => const OwnerSetupScreen(),
-          AppConstants.kRouteOnboarding: (context) => const OnboardingScreen(),
-          AppConstants.kRouteSplash: (context) => const SplashScreen(),
-          AppConstants.kRouteLogin: (context) => const LoginScreen(),
-          AppConstants.kRouteAdminShell: (context) => const AdminShell(),
-          AppConstants.kRouteEmployeeShell: (context) => const EmployeeShell(),
-          ...AdminRoutes.routes,
-          ...EmployeeRoutes.routes,
-        },
+        child: MaterialApp(
+          title: 'Sixbox HRIS',
+          debugShowCheckedModeBanner: false,
+          navigatorKey: gNavigatorKey,
+          theme: AppTheme.lightTheme,
+          locale: const Locale('in', 'ID'),
+          supportedLocales: const [Locale('in', 'ID')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+          ],
+          navigatorObservers: <NavigatorObserver>[routeObserver],
+          initialRoute: AppConstants.kRouteRoot,
+          onGenerateInitialRoutes: (_) => [
+            MaterialPageRoute<void>(
+              settings: const RouteSettings(name: AppConstants.kRouteRoot),
+              builder: (_) => const SplashScreen(),
+            ),
+          ],
+          routes: {
+            AppConstants.kRouteRoot: (context) => const SplashScreen(),
+            AppConstants.kRouteOwnerSetup: (context) => const OwnerSetupScreen(),
+            AppConstants.kRouteOnboarding: (context) => const OnboardingScreen(),
+            AppConstants.kRouteSplash: (context) => const SplashScreen(),
+            AppConstants.kRouteLogin: (context) => const LoginScreen(),
+            AppConstants.kRouteAdminShell: (context) => const AdminShell(),
+            AppConstants.kRouteEmployeeShell: (context) => const EmployeeShell(),
+            ...AdminRoutes.routes,
+            ...EmployeeRoutes.routes,
+          },
+        ),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter_hris_app/core/utils/date_formatter.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift_enums.dart';
 
 /// Entitas catatan presensi harian karyawan.
@@ -9,12 +10,12 @@ class AttendanceRecord extends Equatable {
   final String employeeNik;
   final DateTime date;
   final String shiftName;
-  final String shiftHours;
-  final String? clockIn;
-  final String? clockOut;
-  final String? durationLabel;
-  final String? source;
+  final DateTime? clockIn;
+  final DateTime? clockOut;
+  final int? durationMinutes;
   final AttendanceStatus status;
+  final String startTime;
+  final String endTime;
 
   const AttendanceRecord({
     required this.id,
@@ -23,13 +24,29 @@ class AttendanceRecord extends Equatable {
     required this.employeeNik,
     required this.date,
     required this.shiftName,
-    required this.shiftHours,
     this.clockIn,
     this.clockOut,
-    this.durationLabel,
-    this.source,
+    this.durationMinutes,
     required this.status,
+    required this.startTime,
+    required this.endTime,
   });
+
+  String get compactHours => '$startTime - $endTime';
+  String get displayClockIn {
+    return clockIn == null ? '—' : DateFormatter.dateTimeToString(clockIn!, 'HH:mm');
+  }
+  String get displayClockOut {
+    return clockOut == null ? '—' : DateFormatter.dateTimeToString(clockOut!, 'HH:mm');
+  }
+
+  String get displayDurationLabel {
+    if (durationMinutes == null) return '-';
+
+    int hours = durationMinutes! ~/ 60;
+    int minutes = durationMinutes! % 60;
+    return '$hours jam $minutes menit';
+  }
 
   AttendanceRecord copyWith({
     String? id,
@@ -38,12 +55,12 @@ class AttendanceRecord extends Equatable {
     String? employeeNik,
     DateTime? date,
     String? shiftName,
-    String? shiftHours,
-    String? clockIn,
-    String? clockOut,
-    String? durationLabel,
-    String? source,
+    DateTime? clockIn,
+    DateTime? clockOut,
+    int? durationMinutes,
     AttendanceStatus? status,
+    String? startTime,
+    String? endTime,
   }) {
     return AttendanceRecord(
       id: id ?? this.id,
@@ -52,12 +69,12 @@ class AttendanceRecord extends Equatable {
       employeeNik: employeeNik ?? this.employeeNik,
       date: date ?? this.date,
       shiftName: shiftName ?? this.shiftName,
-      shiftHours: shiftHours ?? this.shiftHours,
       clockIn: clockIn ?? this.clockIn,
       clockOut: clockOut ?? this.clockOut,
-      durationLabel: durationLabel ?? this.durationLabel,
-      source: source ?? this.source,
+      durationMinutes: durationMinutes ?? this.durationMinutes,
       status: status ?? this.status,
+      startTime: startTime ?? this.startTime,
+      endTime: endTime ?? this.endTime,
     );
   }
 
@@ -69,11 +86,11 @@ class AttendanceRecord extends Equatable {
     employeeNik,
     date,
     shiftName,
-    shiftHours,
     clockIn,
     clockOut,
-    durationLabel,
-    source,
+    durationMinutes,
     status,
+    startTime,
+    endTime,
   ];
 }

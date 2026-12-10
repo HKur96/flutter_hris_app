@@ -9,12 +9,12 @@ class AttendanceRecordModel extends AttendanceRecord {
     required super.employeeNik,
     required super.date,
     required super.shiftName,
-    required super.shiftHours,
     required super.status,
     super.clockIn,
     super.clockOut,
-    super.durationLabel,
-    super.source,
+    super.durationMinutes,
+    required super.startTime,
+    required super.endTime,
   });
 
   factory AttendanceRecordModel.fromJson(Map<String, dynamic> json) {
@@ -24,15 +24,17 @@ class AttendanceRecordModel extends AttendanceRecord {
       id: json['id']?.toString() ?? '',
       employeeId: json['employee_id']?.toString() ?? '',
       employeeName: json['employee_name']?.toString() ?? '',
-      employeeNik: json['employee_nik']?.toString() ?? '',
+      employeeNik: json['nik']?.toString() ?? '',
       date: parsedDate,
       shiftName: json['shift_name']?.toString() ?? '',
-      shiftHours: json['shift_hours']?.toString() ?? '',
-      clockIn: json['check_in']?.toString(),
-      clockOut: json['check_out']?.toString(),
-      durationLabel: json['duration_label']?.toString(),
-      source: json['source']?.toString(),
+      clockIn: DateTime.tryParse(json['check_in']?.toString() ?? '')
+          ?.add(DateTime.now().timeZoneOffset),
+      clockOut: DateTime.tryParse(json['check_out']?.toString() ?? '')
+          ?.add(DateTime.now().timeZoneOffset),
+      durationMinutes: json['duration_minutes']?.toInt(),
       status: AttendanceStatus.fromValue(json['status']?.toString() ?? ''),
+      startTime: json['start_time']?.toString() ?? '',
+      endTime: json['end_time']?.toString() ?? '',
     );
   }
 }

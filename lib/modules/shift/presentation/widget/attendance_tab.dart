@@ -6,6 +6,7 @@ import 'package:flutter_hris_app/core/components/app_text_field.dart';
 import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
+import 'package:flutter_hris_app/core/utils/date_formatter.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/attendance_record.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift_enums.dart';
@@ -26,6 +27,7 @@ class AttendanceTab extends StatefulWidget {
   final ValueNotifier<AttendanceStatus?> selectedStatusNotifier;
   final VoidCallback onAddManual;
   final ValueChanged<AttendanceRecord> onCorrectRecord;
+  final ValueChanged<AttendanceRecord> onDetailRecord;
 
   const AttendanceTab({
     super.key,
@@ -39,6 +41,7 @@ class AttendanceTab extends StatefulWidget {
     required this.selectedStatusNotifier,
     required this.onAddManual,
     required this.onCorrectRecord,
+    required this.onDetailRecord,
   });
 
   @override
@@ -429,7 +432,8 @@ class _AttendanceTabState extends State<AttendanceTab> {
 
   DataRow _buildWebRow(AttendanceRecord record, {required bool isShift}) {
     final shiftLabel = isShift ? record.shiftName : 'Jam Reguler';
-    final shiftHours = isShift ? record.shiftHours : '08:30 – 17:30';
+    // TODO: Handle compactHours
+    final shiftHours = isShift ? record.compactHours : '08:30 – 17:30';
     final tabularStyle = AppTypography.bodyMd.copyWith(
       color: AppColors.onSurface,
       fontFeatures: const [FontFeature.tabularFigures()],
@@ -477,45 +481,59 @@ class _AttendanceTabState extends State<AttendanceTab> {
               ? Text('—', style: dashStyle)
               : Row(
                   mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(record.clockIn!, style: tabularStyle),
-                    if (record.source == 'GPS') ...[
-                      const SizedBox(width: AppSpacing.gutterXs),
-                      const ShiftPillBadge(
-                        label: 'GPS',
-                        tone: ShiftPillTone.neutral,
-                      ),
-                    ],
-                  ],
+                  children: [Text(record.displayClockIn, style: tabularStyle)],
                 ),
         ),
         DataCell(
           Text(
-            record.clockOut ?? '—',
-            style: record.clockOut != null ? tabularStyle : dashStyle,
+            record.displayClockOut,
+            style: record.displayClockOut != '' ? tabularStyle : dashStyle,
           ),
         ),
         DataCell(
           Text(
-            record.durationLabel ?? '—',
-            style: record.durationLabel != null ? tabularStyle : dashStyle,
+            record.displayDurationLabel,
+            style: record.displayDurationLabel != '' ? tabularStyle : dashStyle,
           ),
         ),
         DataCell(ShiftPillBadge.attendanceStatus(record.status)),
         if (widget.canManage)
           DataCell(
-            TextButton(
-              onPressed: () => widget.onCorrectRecord(record),
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 32),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.gutterSm,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  onPressed: () => widget.onDetailRecord(record),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.onSurface,
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.gutterSm,
+                    ),
+                  ),
+                  child: Text(
+                    'Detail',
+                    style: AppTypography.labelSm.copyWith(
+                      color: AppColors.onSurface,
+                    ),
+                  ),
                 ),
-              ),
-              child: Text(
-                'Koreksi',
-                style: AppTypography.labelSm.copyWith(color: AppColors.primary),
-              ),
+                TextButton(
+                  onPressed: () => widget.onCorrectRecord(record),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.gutterSm,
+                    ),
+                  ),
+                  child: Text(
+                    'Koreksi',
+                    style: AppTypography.labelSm.copyWith(
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
       ],
@@ -632,10 +650,14 @@ class _AttendanceFormDialogState extends State<_AttendanceFormDialog> {
       initial?.status ?? AttendanceStatus.present,
     );
     _clockInController = TextEditingController(
-      text: initial?.clockIn ?? '08:00',
+      text: initial != null && initial.clockIn != null
+          ? DateFormatter.dateTimeToString(initial.clockIn!, 'HH:mm')
+          : null,
     );
     _clockOutController = TextEditingController(
-      text: initial?.clockOut ?? '16:00',
+      text: initial != null && initial.clockOut != null
+          ? DateFormatter.dateTimeToString(initial.clockOut!, 'HH:mm')
+          : null,
     );
 
     _employeeProvider.addListener(_syncDefaultEmployeeSelection);
@@ -670,81 +692,100 @@ class _AttendanceFormDialogState extends State<_AttendanceFormDialog> {
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final existing = widget.initialRecord;
-    final emp = _employeeProvider.activeEmployeeOptions
-        .where((e) => e.id == _employeeIdNotifier.value)
-        .firstOrNull;
-    if (emp == null && existing == null) return;
+    try {
+      final existing = widget.initialRecord;
+      final emp = _employeeProvider.activeEmployeeOptions
+          .where((e) => e.id == _employeeIdNotifier.value)
+          .firstOrNull;
+      if (emp == null && existing == null) return;
 
-    final resolvedEmpId = emp?.id ?? existing!.employeeId;
-    final resolvedEmpName = emp?.name ?? existing!.employeeName;
-    final resolvedEmpNik = emp?.nik ?? existing!.employeeNik;
+      final resolvedEmpId = emp?.id ?? existing!.employeeId;
+      final resolvedEmpName = emp?.name ?? existing!.employeeName;
+      final resolvedEmpNik = emp?.nik ?? existing!.employeeNik;
 
-    final status = _statusNotifier.value;
-    final needsClock =
-        status == AttendanceStatus.present || status == AttendanceStatus.late;
+      final status = _statusNotifier.value;
+      final needsClock =
+          status == AttendanceStatus.present || status == AttendanceStatus.late;
 
-    final clockIn = needsClock ? _clockInController.text.trim() : null;
-    final clockOut = needsClock ? _clockOutController.text.trim() : null;
-    final duration = (clockIn != null && clockOut != null)
-        ? _computeDurationLabel(clockIn, clockOut)
-        : null;
+      final clockIn = needsClock ? _clockInController.text.trim() : null;
+      final clockOut = needsClock ? _clockOutController.text.trim() : null;
 
-    final matchedAssignment = widget.isShift
-        ? _shiftProvider.findAssignmentForEmployeeOnDate(
-            employeeId: resolvedEmpId,
-            date: _dateNotifier.value,
-          )
-        : null;
-    final fallbackShift = widget.isShift
-        ? _shiftProvider.activeShiftOptions.firstOrNull
-        : null;
+      final matchedAssignment = widget.isShift
+          ? _shiftProvider.findAssignmentForEmployeeOnDate(
+              employeeId: resolvedEmpId,
+              date: _dateNotifier.value,
+            )
+          : null;
+      final fallbackShift = widget.isShift
+          ? _shiftProvider.activeShiftOptions.firstOrNull
+          : null;
 
-    final resolvedShiftName =
-        existing?.shiftName ??
-        (widget.isShift
-            ? (matchedAssignment?.shiftName ??
-                  fallbackShift?.name ??
-                  'Shift Pagi')
-            : 'Jam Reguler');
-    final resolvedShiftHours =
-        existing?.shiftHours ??
-        (widget.isShift
-            ? (matchedAssignment?.shiftHours ??
-                  fallbackShift?.timeRangeLabel ??
-                  '08:00 – 16:00')
-            : '08:30 – 17:30');
+      final resolvedShiftName =
+          existing?.shiftName ??
+          (widget.isShift
+              ? (matchedAssignment?.shiftName ??
+                    fallbackShift?.name ??
+                    'Shift Pagi')
+              : 'Jam Reguler');
 
-    final record = AttendanceRecord(
-      id: existing?.id ?? 'att-${DateTime.now().microsecondsSinceEpoch}',
-      employeeId: resolvedEmpId,
-      employeeName: resolvedEmpName,
-      employeeNik: resolvedEmpNik,
-      date: _dateNotifier.value,
-      shiftName: resolvedShiftName,
-      shiftHours: resolvedShiftHours,
-      clockIn: clockIn,
-      clockOut: clockOut,
-      durationLabel: duration,
-      source: existing?.source ?? 'Manual',
-      status: status,
-    );
+      String? nonEmpty(String? value) =>
+          (value == null || value.isEmpty) ? null : value;
+      final resolvedStartTime =
+          nonEmpty(existing?.startTime) ??
+          (widget.isShift
+              ? (nonEmpty(matchedAssignment?.startTime) ??
+                    fallbackShift?.startLabel ??
+                    '08:00')
+              : '08:30');
+      final resolvedEndTime =
+          nonEmpty(existing?.endTime) ??
+          (widget.isShift
+              ? (nonEmpty(matchedAssignment?.endTime) ??
+                    fallbackShift?.endLabel ??
+                    '16:00')
+              : '17:30');
 
-    Navigator.of(context).pop(record);
-  }
+      // Controller hanya berisi "HH:mm"; gabungkan dengan tanggal terpilih.
+      DateTime? parseClock(String? value) {
+        if (value == null || value.isEmpty) return null;
+        final parts = value.split(':');
+        if (parts.length < 2) return null;
+        final hour = int.tryParse(parts[0]);
+        final minute = int.tryParse(parts[1]);
+        if (hour == null || minute == null) return null;
+        final date = _dateNotifier.value;
+        return DateTime(date.year, date.month, date.day, hour, minute);
+      }
 
-  String _computeDurationLabel(String inTime, String outTime) {
-    final inParts = inTime.split(':');
-    final outParts = outTime.split(':');
-    if (inParts.length != 2 || outParts.length != 2) return '8j 0m';
-    final inMin =
-        (int.tryParse(inParts[0]) ?? 8) * 60 + (int.tryParse(inParts[1]) ?? 0);
-    var outMin =
-        (int.tryParse(outParts[0]) ?? 16) * 60 +
-        (int.tryParse(outParts[1]) ?? 0);
-    if (outMin < inMin) outMin += 24 * 60;
-    final diff = outMin - inMin;
-    return '${diff ~/ 60}j ${diff % 60}m';
+      final parsedClockIn = parseClock(clockIn);
+      var parsedClockOut = parseClock(clockOut);
+      int? durationMinutes;
+      if (parsedClockIn != null && parsedClockOut != null) {
+        if (!parsedClockOut.isAfter(parsedClockIn)) {
+          parsedClockOut = parsedClockOut.add(const Duration(days: 1));
+        }
+        durationMinutes = parsedClockOut.difference(parsedClockIn).inMinutes;
+      }
+
+      final record = AttendanceRecord(
+        id: existing?.id ?? 'att-${DateTime.now().microsecondsSinceEpoch}',
+        employeeId: resolvedEmpId,
+        employeeName: resolvedEmpName,
+        employeeNik: resolvedEmpNik,
+        date: _dateNotifier.value,
+        shiftName: resolvedShiftName,
+        startTime: resolvedStartTime,
+        endTime: resolvedEndTime,
+        clockIn: parsedClockIn,
+        clockOut: parsedClockOut,
+        durationMinutes: durationMinutes,
+        status: status,
+      );
+
+      Navigator.of(context).pop(record);
+    } catch (e, s) {
+      debugPrint('AttendanceTab submit error $e $s');
+    }
   }
 
   @override
@@ -1043,13 +1084,14 @@ class _AttendanceMobileCard extends StatelessWidget {
     final metaParts = [
       ShiftDateHelper.formatShortDate(record.date),
       scheduleLabel,
-      if (record.source != null && record.source!.isNotEmpty) record.source!,
+      if (record.displayClockIn != '') record.displayClockIn,
+      if (record.displayClockOut != '') record.displayClockOut,
     ];
 
-    final hasTimes = record.clockIn != null && record.clockIn!.isNotEmpty;
+    final hasTimes = record.clockIn != null && record.clockOut != null;
     final bottomSummary = hasTimes
-        ? 'Masuk ${record.clockIn} · Pulang ${record.clockOut ?? '—'}'
-              '${record.durationLabel != null ? ' · ${record.durationLabel}' : ''}'
+        ? 'Masuk ${record.displayClockIn} · Pulang ${record.displayClockOut}'
+              '${record.displayDurationLabel != '-' ? ' · ${record.displayDurationLabel}' : ''}'
         : 'Belum ada catatan masuk';
 
     return Container(

@@ -4,14 +4,14 @@ class ShiftAssignmentModel extends ShiftAssignment {
   const ShiftAssignmentModel({
     required super.id,
     required super.date,
+    required super.employeeNik,
     required super.shiftId,
     required super.shiftName,
-    required super.shiftHours,
-    required super.compactHours,
+    required super.startTime,
+    required super.endTime,
     required super.isOvernight,
     required super.employeeId,
     required super.employeeName,
-    required super.employeeNik,
   });
 
   factory ShiftAssignmentModel.fromJson(Map<String, dynamic> json) {
@@ -21,14 +21,14 @@ class ShiftAssignmentModel extends ShiftAssignment {
     return ShiftAssignmentModel(
       id: json['id']?.toString() ?? '',
       date: parsedDate,
+      employeeNik: json['nik']?.toString() ?? '',
       shiftId: json['shift_id']?.toString() ?? '',
       shiftName: json['shift_name']?.toString() ?? '',
-      shiftHours: json['shift_hours']?.toString() ?? '',
-      compactHours: json['compact_hours']?.toString() ?? '',
+      startTime: json['start_time']?.toString() ?? '',
+      endTime: json['end_time']?.toString() ?? '',
       isOvernight: json['is_overnight'] == true || json['is_overnight'] == 1,
       employeeId: json['employee_id']?.toString() ?? '',
       employeeName: json['employee_name']?.toString() ?? '',
-      employeeNik: json['employee_nik']?.toString() ?? '',
     );
   }
 }
