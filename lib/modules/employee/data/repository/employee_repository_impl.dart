@@ -20,17 +20,21 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
     required String keyword,
     required String department,
     required String status,
+    required CompensationType? compensationType,
     required int page,
     required int limit,
     required int offset,
   }) async {
     try {
+      print('compensationType $compensationType');
       final res = await _dioHelper.getRequest(
         'api/v1/employees',
         queryParameters: {
           'search': keyword,
           'department': department,
-          'employee_status': status, // ACTIVE INACTIVE
+          'employment_status': status, // ACTIVE | INACTIVE | '' (semua)
+          'compensation_type': ?compensationType?.name.toLowerCase(), // fixed, performance, hybrid
+          'page': page,
           'limit': limit,
           'offset': offset,
         },

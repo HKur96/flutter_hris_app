@@ -1,18 +1,16 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-
 class Debouncer {
-  Debouncer({this.duration = const Duration(milliseconds: 500)});
+  Debouncer({this.duration = const Duration(seconds: 1)});
 
   final Duration duration;
 
   Timer? _timer;
 
-  void run(VoidCallback callback) {
+  void run<T>(T Function() callback) {
     _timer?.cancel();
 
-    _timer = Timer(duration, callback);
+    _timer = Timer(duration, () => callback());
   }
 
   void cancel() {

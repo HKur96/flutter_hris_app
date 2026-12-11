@@ -11,6 +11,7 @@ abstract class EmployeeRepository {
     required String keyword,
     required String department,
     required String status,
+    required CompensationType? compensationType,
     required int page,
     required int limit,
     required int offset,

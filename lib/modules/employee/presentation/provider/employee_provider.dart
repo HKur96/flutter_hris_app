@@ -41,6 +41,7 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
   String _keyword = '';
   String _department = '';
   String _status = '';
+  CompensationType? _selectedCompensation;
 
   String _accountsKeyword = '';
   Role? _accountsRole;
@@ -100,6 +101,7 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
       keyword: '',
       department: '',
       status: 'ACTIVE',
+      compensationType: null,
       page: 1,
       limit: 100,
       offset: 1,
@@ -126,6 +128,8 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
     String? keyword,
     String? department,
     String? status,
+    CompensationType? compensationType,
+    bool clearCompensationType = false,
     int page = 1,
     int? limit,
     bool append = false,
@@ -139,6 +143,11 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
       if (keyword != null) _keyword = keyword;
       if (department != null) _department = department;
       if (status != null) _status = status;
+      if (clearCompensationType) {
+        _selectedCompensation = null;
+      } else if (compensationType != null) {
+        _selectedCompensation = compensationType;
+      }
       if (limit != null && limit > 0) _limit = limit;
       _isLoadingEmployees = true;
     }
@@ -151,6 +160,7 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
       keyword: _keyword,
       department: _department,
       status: _status,
+      compensationType: _selectedCompensation,
       page: targetPage,
       limit: _limit,
       offset: targetPage,
@@ -452,7 +462,9 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
         },
       );
 
-      _employees.removeWhere((x) => x.id == emp.id);
+      if (deactivated) {
+        _employees.removeWhere((x) => x.id == emp.id);
+      }
       return (null, deactivated);
     } catch (e) {
       debugPrint('EmployeeProvider.deactivateEmployee error: $e');
@@ -487,13 +499,15 @@ class EmployeeProvider extends BaseProvider<EmployeeRepository> {
         },
       );
 
-      _accounts = _accounts.map((e) {
-        if (e.id == userId) {
-          return e.copyWith(isActive: !e.isActive, updatedAt: DateTime.now());
-        }
-        return e;
-      }).toList();
-      notifyListeners();
+      if (deactivated) {
+        _accounts = _accounts.map((e) {
+          if (e.id == userId) {
+            return e.copyWith(isActive: !e.isActive, updatedAt: DateTime.now());
+          }
+          return e;
+        }).toList();
+        notifyListeners();
+      }
       return (null, deactivated);
     } catch (e) {
       debugPrint('EmployeeProvider.deactivateUser error: $e');

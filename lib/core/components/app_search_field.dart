@@ -4,7 +4,7 @@ import 'package:flutter_hris_app/core/theme/app_spacing.dart';
 import 'package:flutter_hris_app/core/theme/app_typography.dart';
 
 /// Input pencarian konsisten untuk semua halaman.
-class AppSearchField extends StatelessWidget {
+class AppSearchField extends StatefulWidget {
   final TextEditingController controller;
   final String hintText;
   final double minHeight;
@@ -19,20 +19,56 @@ class AppSearchField extends StatelessWidget {
   });
 
   @override
+  State<AppSearchField> createState() => _AppSearchFieldState();
+}
+
+class _AppSearchFieldState extends State<AppSearchField> {
+  final ValueNotifier<String?> _searchQuery = ValueNotifier<String?>(null);
+
+  @override
+  void dispose() {
+    _searchQuery.dispose();
+    super.dispose();
+  }
+
+  void _clearSearch() {
+    widget.controller.clear();
+    widget.onChanged('');
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: BoxConstraints(minHeight: minHeight),
+      constraints: BoxConstraints(minHeight: widget.minHeight),
       child: TextField(
-        controller: controller,
-        onChanged: onChanged,
+        controller: widget.controller,
+        onChanged: (value) {
+          _searchQuery.value = value;
+          widget.onChanged(_searchQuery.value ?? '');
+        },
         style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
         decoration: InputDecoration(
-          hintText: hintText,
+          hintText: widget.hintText,
           hintStyle: AppTypography.bodyMd.copyWith(color: AppColors.textMuted),
           prefixIcon: const Icon(
             Icons.search,
             size: 18,
             color: AppColors.onSurfaceVariant,
+          ),
+          suffixIcon: ValueListenableBuilder<String?>(
+            valueListenable: _searchQuery,
+            builder: (context, value, child) {
+              return value != null && value.isNotEmpty
+                  ? IconButton(
+                      onPressed: _clearSearch,
+                      icon: Icon(
+                        Icons.clear,
+                        size: 18,
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    )
+                  : const SizedBox.shrink();
+            },
           ),
           filled: true,
           fillColor: AppColors.surface,
@@ -51,7 +87,7 @@ class AppSearchField extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-            borderSide: const BorderSide(color: AppColors.onSurface),
+            borderSide: const BorderSide(color: AppColors.primary),
           ),
         ),
       ),

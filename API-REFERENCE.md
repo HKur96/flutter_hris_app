@@ -281,11 +281,12 @@ Cloudflare Workers REST API berjalan di atas infrastruktur Cloudflare Global Edg
 - **Query Parameters:**
   - `search` (opsional): Pencarian nama, NIK, atau email
   - `department` (opsional): Filter divisi
+  - `employment_status` (opsional): Filter status kepegawaian (`ACTIVE` / `INACTIVE`, case-insensitive). Kosong atau `ALL` berarti tanpa filter (semua status). Alias legacy: `employee_status`
   - `compensation_type` (opsional): Filter sistem kompensasi (`fixed`, `performance`, `hybrid`)
   - `has_user` (opsional): Filter status korelasi dengan tabel `users` (`true` = sudah punya akun login, `false` = belum terhubung ke akun login)
   - `limit` (opsional, default 20, maks 100)
   - `offset` (opsional, default 0)
-    _(Catatan: Endpoint ini mengembalikan seluruh karyawan yang tidak di-soft-delete, baik yang berstatus `ACTIVE` maupun `INACTIVE`)._
+  _(Catatan: Endpoint ini hanya mengembalikan karyawan yang tidak di-soft-delete. Tanpa `employment_status` (atau kosong/`ALL`), seluruh karyawan — baik yang berstatus `ACTIVE` maupun `INACTIVE` — dikembalikan.)_
 - **Contoh curl:**
   ```bash
   curl -L -X GET "https://hris-backend-worker.<account>.workers.dev/api/v1/employees?auth_token=YOUR_TOKEN&search=Budi&compensation_type=fixed&has_user=false&limit=20&offset=0"

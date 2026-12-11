@@ -7,6 +7,7 @@ import 'package:flutter_hris_app/core/config/extension.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/core/utils/date_formatter.dart';
+import 'package:flutter_hris_app/core/utils/debouncer.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee_record.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee_user.dart';
@@ -48,10 +49,12 @@ class EmployeeManagementView extends StatefulWidget {
 class _EmployeeManagementViewState extends State<EmployeeManagementView> {
   EmployeeAccountTab _activeTab = EmployeeAccountTab.employees;
   final ValueNotifier<Employee?> _detailEmployee = ValueNotifier(null);
+  final Debouncer _employeeDebouncer = Debouncer();
+  final Debouncer _accountDebouncer = Debouncer();
 
   // Filter Data Karyawan
   final _employeeSearchController = TextEditingController();
-  EmployeeMobileFilter _mobileFilter = EmployeeMobileFilter.all;
+  final EmployeeMobileFilter _mobileFilter = EmployeeMobileFilter.all;
   String _selectedDepartment = '';
   String _selectedStatus = '';
   CompensationType? _selectedCompensation;
@@ -65,6 +68,9 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
   void dispose() {
     _employeeSearchController.dispose();
     _accountSearchController.dispose();
+    _employeeDebouncer.dispose();
+    _accountDebouncer.dispose();
+    _detailEmployee.dispose();
     super.dispose();
   }
 
@@ -114,7 +120,10 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
 
   Future<void> _openEditEmployee(Employee employee) async {
     final provider = context.read<EmployeeProvider>();
-    final existingNiks = provider.employees.map((e) => e.nik).toSet();
+    final existingNiks = provider.employees
+        .where((e) => e.id != employee.id)
+        .map((e) => e.nik)
+        .toSet();
     final result = await showEmployeeForm(
       context,
       initialEmployee: _toEmployeeRecord(employee),
@@ -144,11 +153,11 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
     _detailEmployee.value = employee;
   }
 
-  void _handleToggleAccountStatus(EmployeeUser emp) async {
-    final deactivate = await context.read<EmployeeProvider>().deactivateUser(
-      emp.id,
-      emp.isActive,
-    );
+  Future<void> _handleToggleAccountStatus(EmployeeUser emp) async {
+    final provider = context.read<EmployeeProvider>();
+    final deactivate = await provider.deactivateUser(emp.id, emp.isActive);
+
+    if (!mounted) return;
 
     if (deactivate.$1 != null && !deactivate.$2) {
       _showMessage(deactivate.$1!);
@@ -162,14 +171,16 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
     );
   }
 
-  void _handleResetPassword(EmployeeUser emp) async {
+  Future<void> _handleResetPassword(EmployeeUser emp) async {
     final newPassword = await showChangePasswordForm(context, emp);
-    if (newPassword == null) return;
+    if (!mounted || newPassword == null) return;
 
     final reset = await context.read<EmployeeProvider>().resetPassword(
       emp,
       newPassword,
     );
+
+    if (!mounted) return;
 
     if (reset.$1 != null && !reset.$2) {
       _showMessage(reset.$1!);
@@ -248,38 +259,36 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
                               selectedStatus: _selectedStatus,
                               selectedCompensation: _selectedCompensation,
                               onSearchChanged: (val) {
-                                context.read<EmployeeProvider>().getEmployees(
-                                  keyword: val,
-                                  page: 1,
-                                );
+                                _employeeDebouncer.run(() {
+                                  if (!mounted) return;
+                                  context.read<EmployeeProvider>().getEmployees(
+                                    keyword: val,
+                                    page: 1,
+                                  );
+                                });
                               },
-                              onMobileFilterChanged: (filter) {
-                                setState(() => _mobileFilter = filter);
-                                final statusFilter =
-                                    filter == EmployeeMobileFilter.active
-                                    ? 'ACTIVE'
-                                    : '';
-                                context.read<EmployeeProvider>().getEmployees(
-                                  status: statusFilter,
-                                  page: 1,
-                                );
-                              },
-                              onDepartmentChanged: (dept) {
-                                setState(() => _selectedDepartment = dept);
-                                context.read<EmployeeProvider>().getEmployees(
-                                  department: dept,
-                                  page: 1,
-                                );
-                              },
-                              onStatusChanged: (status) {
-                                setState(() => _selectedStatus = status);
-                                context.read<EmployeeProvider>().getEmployees(
-                                  status: status,
-                                  page: 1,
-                                );
-                              },
-                              onCompensationChanged: (comp) =>
-                                  setState(() => _selectedCompensation = comp),
+                              onApplyFilters:
+                                  ({
+                                    required compensationType,
+                                    required department,
+                                    required status,
+                                  }) {
+                                    setState(() {
+                                      _selectedDepartment = department;
+                                      _selectedStatus = status;
+                                      _selectedCompensation = compensationType;
+                                    });
+                                    context
+                                        .read<EmployeeProvider>()
+                                        .getEmployees(
+                                          department: department,
+                                          status: status,
+                                          compensationType: compensationType,
+                                          clearCompensationType:
+                                              compensationType == null,
+                                          page: 1,
+                                        );
+                                  },
                               onAddEmployee: _openAddEmployee,
                               onViewDetail: _handleViewDetail,
                               onEditEmployee: _openEditEmployee,
@@ -317,8 +326,12 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
                                     .read<EmployeeProvider>()
                                     .deactivateEmployee(emp);
 
-                                if (message != null && !deactivated) {
-                                  _showMessage(message);
+                                if (!mounted) return;
+                                if (!deactivated) {
+                                  _showMessage(
+                                    message ?? 'Gagal mengubah status karyawan',
+                                  );
+                                  return;
                                 }
 
                                 _showMessage(
@@ -335,32 +348,33 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
                               selectedRole: _selectedRole,
                               selectedAccountActive: _selectedAccountActive,
                               onSearchChanged: (val) {
-                                context.read<EmployeeProvider>().getUsers(
-                                  keyword: val,
-                                  page: 1,
-                                );
+                                _accountDebouncer.run(() {
+                                  if (!mounted) return;
+                                  context.read<EmployeeProvider>().getUsers(
+                                    keyword: val,
+                                    page: 1,
+                                  );
+                                });
                               },
-                              onRoleChanged: (role) {
-                                setState(() => _selectedRole = role);
-                                context.read<EmployeeProvider>().getUsers(
-                                  role: role,
-                                  clearRole: role == null,
-                                  page: 1,
-                                );
-                              },
-                              onAccountStatusChanged: (isActive) {
-                                setState(
-                                  () => _selectedAccountActive = isActive,
-                                );
-                                final status = isActive == null
-                                    ? null
-                                    : (isActive ? 'active' : 'inactive');
-                                context.read<EmployeeProvider>().getUsers(
-                                  status: status,
-                                  clearStatus: isActive == null,
-                                  page: 1,
-                                );
-                              },
+                              onApplyFilter:
+                                  ({required isActive, required role}) {
+                                    setState(() {
+                                      _selectedRole = role;
+                                      _selectedAccountActive = isActive;
+                                    });
+
+                                    final status = isActive == null
+                                        ? null
+                                        : (isActive ? 'active' : 'inactive');
+
+                                    context.read<EmployeeProvider>().getUsers(
+                                      role: role,
+                                      clearRole: role == null,
+                                      status: status,
+                                      clearStatus: status == null,
+                                      page: 1,
+                                    );
+                                  },
                               onDeactivateAccount: (emp) =>
                                   _handleToggleAccountStatus(emp),
                               onResetPassword: (emp) =>

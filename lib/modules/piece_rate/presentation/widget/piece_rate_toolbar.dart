@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/core/components/app_dropdown.dart';
 import 'package:flutter_hris_app/core/components/app_search_field.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/core/utils/date_formatter.dart';
@@ -213,7 +214,7 @@ class PieceRateEntriesToolbar extends StatelessWidget {
               const SizedBox(width: AppSpacing.gutterSm),
               Expanded(
                 flex: 2,
-                child: EmployeeFilterDropdown<String>(
+                child: AppFilterDropdown<String>(
                   value: employeeId ?? '',
                   onChanged: (v) =>
                       onEmployeeChanged(v == null || v.isEmpty ? null : v),
@@ -234,7 +235,7 @@ class PieceRateEntriesToolbar extends StatelessWidget {
               const SizedBox(width: AppSpacing.gutterSm),
               Expanded(
                 flex: 2,
-                child: EmployeeFilterDropdown<String>(
+                child: AppFilterDropdown<String>(
                   value: itemId ?? '',
                   onChanged: (v) =>
                       onItemChanged(v == null || v.isEmpty ? null : v),

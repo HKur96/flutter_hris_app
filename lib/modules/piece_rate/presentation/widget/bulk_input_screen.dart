@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hris_app/core/components/app_primary_button.dart';
 import 'package:flutter_hris_app/core/components/app_secondary_button.dart';
 import 'package:flutter_hris_app/core/components/app_text_field.dart';
+import 'package:flutter_hris_app/core/components/components.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/core/utils/currency_input_formatter.dart';
@@ -322,7 +323,7 @@ class _BulkInputScreenState extends State<BulkInputScreen> {
     _RowSelection selection,
     ValueChanged<String?> onChanged,
   ) {
-    return EmployeeFilterDropdown<String>(
+    return AppFilterDropdown<String>(
       value: selection.employeeId ?? '',
       onChanged: onChanged,
       items: [
@@ -344,7 +345,7 @@ class _BulkInputScreenState extends State<BulkInputScreen> {
     _RowSelection selection,
     ValueChanged<String?> onChanged,
   ) {
-    return EmployeeFilterDropdown<String>(
+    return AppFilterDropdown<String>(
       value: selection.itemId ?? '',
       onChanged: onChanged,
       items: [
@@ -572,7 +573,7 @@ class _BulkInputScreenState extends State<BulkInputScreen> {
           ValueListenableBuilder<String?>(
             valueListenable: _defaultItemIdNotifier,
             builder: (_, itemId, _) {
-              return EmployeeFilterDropdown<String>(
+              return AppFilterDropdown<String>(
                 value: itemId ?? '',
                 onChanged: (v) {
                   _defaultItemIdNotifier.value = (v == null || v.isEmpty)

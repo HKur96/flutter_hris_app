@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/core/components/app_bottom_sheet.dart';
+import 'package:flutter_hris_app/core/components/app_dropdown.dart';
 import 'package:flutter_hris_app/core/components/app_search_field.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
 import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
@@ -20,10 +22,10 @@ class EmployeeAccountsTab extends StatefulWidget {
   final Role? selectedRole;
   final bool? selectedAccountActive;
   final ValueChanged<String> onSearchChanged;
-  final ValueChanged<Role?> onRoleChanged;
-  final ValueChanged<bool?> onAccountStatusChanged;
   final ValueChanged<EmployeeUser> onDeactivateAccount;
   final ValueChanged<EmployeeUser> onResetPassword;
+  final Function({required Role? role, required bool? isActive})
+  onApplyFilter;
 
   const EmployeeAccountsTab({
     super.key,
@@ -32,10 +34,9 @@ class EmployeeAccountsTab extends StatefulWidget {
     required this.selectedRole,
     required this.selectedAccountActive,
     required this.onSearchChanged,
-    required this.onRoleChanged,
-    required this.onAccountStatusChanged,
     required this.onDeactivateAccount,
     required this.onResetPassword,
+    required this.onApplyFilter,
   });
 
   @override
@@ -67,12 +68,15 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
 
   @override
   Widget build(BuildContext context) {
-    final currentUser = context.select<AuthProvider, User?>((p) => p.user);
-
-    return ResponsiveBuilder(
-      mobile: _buildMobileView(currentUser),
-      tablet: _buildWebView(isDesktop: false, currentUser: currentUser),
-      desktop: _buildWebView(isDesktop: true, currentUser: currentUser),
+    return Selector<AuthProvider, User?>(
+      selector: (_, p) => p.user,
+      builder: (context, currentUser, _) {
+        return ResponsiveBuilder(
+          mobile: _buildMobileView(currentUser),
+          tablet: _buildWebView(isDesktop: false, currentUser: currentUser),
+          desktop: _buildWebView(isDesktop: true, currentUser: currentUser),
+        );
+      },
     );
   }
 
@@ -80,56 +84,17 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
     return Consumer<EmployeeProvider>(
       builder: (context, provider, _) {
         final accounts = provider.accounts;
-        final isAllSelected =
-            widget.selectedAccountActive == null && widget.selectedRole == null;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppSearchField(
-              controller: widget.searchController,
-              hintText: 'Cari email, nama, atau NIK...',
-              minHeight: 44,
-              onChanged: widget.onSearchChanged,
-            ),
-            const SizedBox(height: AppSpacing.gutterSm),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Row(
-                children: [
-                  _buildMobileFilterChip(
-                    label: 'Semua',
-                    isSelected: isAllSelected,
-                    onTap: () {
-                      widget.onAccountStatusChanged(null);
-                      widget.onRoleChanged(null);
-                    },
-                  ),
-                  _buildMobileFilterChip(
-                    label: 'Aktif',
-                    isSelected: widget.selectedAccountActive == true,
-                    onTap: () => widget.onAccountStatusChanged(
-                      widget.selectedAccountActive == true ? null : true,
-                    ),
-                  ),
-                  _buildMobileFilterChip(
-                    label: 'Nonaktif',
-                    isSelected: widget.selectedAccountActive == false,
-                    onTap: () => widget.onAccountStatusChanged(
-                      widget.selectedAccountActive == false ? null : false,
-                    ),
-                  ),
-                  for (final role in Role.values)
-                    _buildMobileFilterChip(
-                      label: role.display,
-                      isSelected: widget.selectedRole == role,
-                      onTap: () => widget.onRoleChanged(
-                        widget.selectedRole == role ? null : role,
-                      ),
-                    ),
-                ],
-              ),
+            _EmployeeFilterBar(
+              isMobile: true,
+              searchController: widget.searchController,
+              onSearchChanged: widget.onSearchChanged,
+              selectedRole: widget.selectedRole,
+              selectedAccountActive: widget.selectedAccountActive,
+              onApplyFilter: widget.onApplyFilter,
             ),
             const SizedBox(height: AppSpacing.gutterMd),
             if (provider.isLoadingAccounts && accounts.isEmpty)
@@ -165,107 +130,19 @@ class _EmployeeAccountsTabState extends State<EmployeeAccountsTab> {
     );
   }
 
-  Widget _buildMobileFilterChip({
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.gutterSm),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 36),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.gutterMd,
-            vertical: 8,
-          ),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.primaryTint : AppColors.surface,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-            border: Border.all(
-              color: isSelected
-                  ? AppColors.statusSuccessBorder
-                  : AppColors.outlineVariant,
-            ),
-          ),
-          child: Text(
-            label,
-            style: AppTypography.labelSm.copyWith(
-              color: isSelected ? AppColors.primary : AppColors.onSurface,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildWebView({required bool isDesktop, required User? currentUser}) {
-    final searchField = AppSearchField(
-      controller: widget.searchController,
-      hintText: 'Cari email, nama, atau NIK...',
-      onChanged: widget.onSearchChanged,
-    );
-
-    final roleDropdown = EmployeeFilterDropdown<Role?>(
-      value: widget.selectedRole,
-      items: const [
-        DropdownMenuItem(value: null, child: Text('Role: Semua')),
-        DropdownMenuItem(value: Role.owner, child: Text('OWNER')),
-        DropdownMenuItem(value: Role.admin, child: Text('ADMIN')),
-        DropdownMenuItem(value: Role.manager, child: Text('MANAGER')),
-        DropdownMenuItem(value: Role.employee, child: Text('EMPLOYEE')),
-      ],
-      onChanged: widget.onRoleChanged,
-    );
-
-    final statusDropdown = EmployeeFilterDropdown<bool?>(
-      value: widget.selectedAccountActive,
-      items: const [
-        DropdownMenuItem(value: null, child: Text('Status: Semua')),
-        DropdownMenuItem(value: true, child: Text('Aktif')),
-        DropdownMenuItem(value: false, child: Text('Nonaktif')),
-      ],
-      onChanged: widget.onAccountStatusChanged,
-    );
-
     return Consumer<EmployeeProvider>(
       builder: (context, provider, _) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.gutterMd),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                border: Border.all(color: AppColors.outlineVariant),
-              ),
-              child: isDesktop
-                  ? Row(
-                      children: [
-                        Expanded(flex: 6, child: searchField),
-                        const SizedBox(width: AppSpacing.gutterMd),
-                        Expanded(flex: 3, child: roleDropdown),
-                        const SizedBox(width: AppSpacing.gutterMd),
-                        Expanded(flex: 3, child: statusDropdown),
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        searchField,
-                        const SizedBox(height: AppSpacing.gutterMd),
-                        Row(
-                          children: [
-                            Expanded(child: roleDropdown),
-                            const SizedBox(width: AppSpacing.gutterMd),
-                            Expanded(child: statusDropdown),
-                          ],
-                        ),
-                      ],
-                    ),
+            _EmployeeFilterBar(
+              isDesktop: isDesktop,
+              searchController: widget.searchController,
+              onSearchChanged: widget.onSearchChanged,
+              selectedRole: widget.selectedRole,
+              selectedAccountActive: widget.selectedAccountActive,
+              onApplyFilter: widget.onApplyFilter,
             ),
             const SizedBox(height: AppSpacing.gutterLg),
             if (provider.isLoadingAccounts && provider.accounts.isEmpty)
@@ -625,6 +502,252 @@ class _AccountMobileCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _EmployeeFilterBar extends StatefulWidget {
+  final TextEditingController searchController;
+  final ValueChanged<String> onSearchChanged;
+
+  final Role? selectedRole;
+  final bool? selectedAccountActive;
+
+  final Function({required Role? role, required bool? isActive})
+  onApplyFilter;
+
+  final bool isDesktop;
+  final bool isMobile;
+
+  const _EmployeeFilterBar({
+    required this.searchController,
+    required this.onSearchChanged,
+    required this.selectedRole,
+    required this.selectedAccountActive,
+    required this.onApplyFilter,
+    this.isDesktop = false,
+    this.isMobile = false,
+  });
+
+  @override
+  State<_EmployeeFilterBar> createState() => _EmployeeFilterBarState();
+}
+
+class _EmployeeFilterBarState extends State<_EmployeeFilterBar> {
+  @override
+  Widget build(BuildContext context) {
+    if (widget.isMobile) {
+      return IntrinsicHeight(
+        child: Row(
+          spacing: AppSpacing.gutterMd,
+          children: [
+            Expanded(child: _buildSearchBar()),
+            Material(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+              child: InkWell(
+                onTap: _showFilterBottomSheet,
+                borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.gutterMd,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(
+                      AppSpacing.radiusDefault,
+                    ),
+                    border: Border.all(
+                      color: AppColors.outlineVariant,
+                      width: 1.1,
+                    ),
+                  ),
+                  child: const Center(
+                    child: Icon(Icons.filter_alt_outlined, size: 18),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.gutterMd),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: widget.isDesktop
+          ? Row(
+              children: [
+                Expanded(flex: 6, child: _buildSearchBar()),
+                const SizedBox(width: AppSpacing.gutterMd),
+                Expanded(
+                  flex: 3,
+                  child: _buildRoleDropdown(value: widget.selectedRole),
+                ),
+                const SizedBox(width: AppSpacing.gutterMd),
+                Expanded(
+                  flex: 3,
+                  child: _buildStatusDropdown(
+                    value: widget.selectedAccountActive,
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSearchBar(),
+                const SizedBox(height: AppSpacing.gutterMd),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildRoleDropdown(value: widget.selectedRole),
+                    ),
+                    const SizedBox(width: AppSpacing.gutterMd),
+                    Expanded(
+                      child: _buildStatusDropdown(
+                        value: widget.selectedAccountActive,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+    );
+  }
+
+  // ============================================================
+  // FILTER BOTTOM SHEET
+  // ============================================================
+
+  void _showFilterBottomSheet() {
+    Role? tempSelectedRole = widget.selectedRole;
+    bool? tempSelectedAccountActive = widget.selectedAccountActive;
+
+    AppBottomSheet.show(
+      context: context,
+      title: 'Filter',
+      content: StatefulBuilder(
+        builder: (context, setModalState) {
+          return Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildRoleDropdown(
+                      value: tempSelectedRole,
+                      onChanged: (value) {
+                        setModalState(() {
+                          tempSelectedRole = value;
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.gutterMd),
+                  Expanded(
+                    child: _buildStatusDropdown(
+                      value: tempSelectedAccountActive,
+                      onChanged: (value) {
+                        setModalState(() {
+                          tempSelectedAccountActive = value;
+                        });
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.pageMargin),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        widget.onApplyFilter(
+                          role: tempSelectedRole,
+                          isActive: tempSelectedAccountActive,
+                        );
+
+                        Navigator.of(context).pop();
+                      },
+                      child: const Text('Terapkan'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.space20),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  // ============================================================
+  // SEARCH BAR
+  // ============================================================
+
+  Widget _buildSearchBar() {
+    return AppSearchField(
+      controller: widget.searchController,
+      hintText: 'Cari email, nama, atau NIK...',
+      onChanged: widget.onSearchChanged,
+    );
+  }
+
+  // ============================================================
+  // ROLE DROPDOWN
+  // ============================================================
+
+  Widget _buildRoleDropdown({
+    required Role? value,
+    ValueChanged<Role?>? onChanged,
+  }) {
+    return AppFilterDropdown<Role?>(
+      value: value,
+      items: [
+        const DropdownMenuItem(value: null, child: Text('Role: Semua')),
+        DropdownMenuItem(value: Role.owner, child: Text(Role.owner.display)),
+        DropdownMenuItem(value: Role.admin, child: Text(Role.admin.display)),
+        DropdownMenuItem(
+          value: Role.manager,
+          child: Text(Role.manager.display),
+        ),
+        DropdownMenuItem(
+          value: Role.employee,
+          child: Text(Role.employee.display),
+        ),
+      ],
+      onChanged: (value) {
+        widget.onApplyFilter(
+          role: value,
+          isActive: widget.selectedAccountActive,
+        );
+      },
+    );
+  }
+
+  // ============================================================
+  // ACCOUNT STATUS DROPDOWN
+  // ============================================================
+
+  Widget _buildStatusDropdown({
+    required bool? value,
+    ValueChanged<bool?>? onChanged,
+  }) {
+    return AppFilterDropdown<bool?>(
+      value: value,
+      items: const [
+        DropdownMenuItem(value: null, child: Text('Status: Semua')),
+        DropdownMenuItem(value: true, child: Text('Aktif')),
+        DropdownMenuItem(value: false, child: Text('Nonaktif')),
+      ],
+      onChanged: (value) {
+        widget.onApplyFilter(role: widget.selectedRole, isActive: value);
+      },
     );
   }
 }

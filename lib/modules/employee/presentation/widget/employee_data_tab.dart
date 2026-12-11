@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/components/app_primary_button.dart';
-import 'package:flutter_hris_app/core/components/app_search_field.dart';
+import 'package:flutter_hris_app/core/components/components.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
 import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
-import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/core/utils/currency_formatter.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
@@ -22,15 +21,17 @@ class EmployeeDataTab extends StatefulWidget {
   final String selectedStatus;
   final CompensationType? selectedCompensation;
   final ValueChanged<String> onSearchChanged;
-  final ValueChanged<EmployeeMobileFilter> onMobileFilterChanged;
-  final ValueChanged<String> onDepartmentChanged;
-  final ValueChanged<String> onStatusChanged;
-  final ValueChanged<CompensationType?> onCompensationChanged;
   final VoidCallback onAddEmployee;
   final ValueChanged<Employee> onViewDetail;
   final ValueChanged<Employee> onEditEmployee;
   final ValueChanged<Employee> onCreateAccount;
   final ValueChanged<Employee> onDeactivateEmployee;
+  final Function({
+    required String department,
+    required String status,
+    required CompensationType? compensationType,
+  })
+  onApplyFilters;
 
   const EmployeeDataTab({
     super.key,
@@ -41,15 +42,12 @@ class EmployeeDataTab extends StatefulWidget {
     required this.selectedStatus,
     required this.selectedCompensation,
     required this.onSearchChanged,
-    required this.onMobileFilterChanged,
-    required this.onDepartmentChanged,
-    required this.onStatusChanged,
-    required this.onCompensationChanged,
     required this.onAddEmployee,
     required this.onViewDetail,
     required this.onEditEmployee,
     required this.onCreateAccount,
     required this.onDeactivateEmployee,
+    required this.onApplyFilters,
   });
 
   @override
@@ -84,61 +82,14 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppSearchField(
-              controller: widget.searchController,
-              hintText: 'Cari nama, NIK, atau email...',
-              minHeight: 44,
-              onChanged: widget.onSearchChanged,
-            ),
-            const SizedBox(height: AppSpacing.gutterSm),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Row(
-                children: EmployeeMobileFilter.values.map((filter) {
-                  final isSelected = widget.mobileFilter == filter;
-                  final label = filter == EmployeeMobileFilter.all
-                      ? '${filter.label} (${provider.totalEmployees})'
-                      : filter.label;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.gutterSm),
-                    child: InkWell(
-                      onTap: () => widget.onMobileFilterChanged(filter),
-                      borderRadius: BorderRadius.circular(
-                        AppSpacing.radiusDefault,
-                      ),
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 36),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.gutterMd,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppColors.primaryTint
-                              : AppColors.surface,
-                          borderRadius: BorderRadius.circular(
-                            AppSpacing.radiusDefault,
-                          ),
-                          border: Border.all(
-                            color: isSelected
-                                ? AppColors.statusSuccessBorder
-                                : AppColors.outlineVariant,
-                          ),
-                        ),
-                        child: Text(
-                          label,
-                          style: AppTypography.labelSm.copyWith(
-                            color: isSelected
-                                ? AppColors.primary
-                                : AppColors.onSurface,
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
+            _EmployeeDataFilterBar(
+              isMobile: true,
+              searchController: widget.searchController,
+              onSearchChanged: widget.onSearchChanged,
+              selectedDepartment: widget.selectedDepartment,
+              selectedStatus: widget.selectedStatus,
+              selectedCompensationType: widget.selectedCompensation,
+              onApplyFilters: widget.onApplyFilters,
             ),
             const SizedBox(height: AppSpacing.gutterMd),
             if (provider.isLoadingEmployees && provider.employees.isEmpty)
@@ -176,7 +127,15 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildWebFilterBar(isDesktop: isDesktop),
+            _EmployeeDataFilterBar(
+              isDesktop: isDesktop,
+              searchController: widget.searchController,
+              onSearchChanged: widget.onSearchChanged,
+              selectedDepartment: widget.selectedDepartment,
+              selectedStatus: widget.selectedStatus,
+              selectedCompensationType: widget.selectedCompensation,
+              onApplyFilters: widget.onApplyFilters,
+            ),
             const SizedBox(height: AppSpacing.gutterLg),
             if (provider.isLoadingEmployees && provider.employees.isEmpty)
               const EmployeeLoadingCard()
@@ -187,92 +146,6 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
           ],
         );
       },
-    );
-  }
-
-  Widget _buildWebFilterBar({required bool isDesktop}) {
-    final searchField = AppSearchField(
-      controller: widget.searchController,
-      hintText: 'Cari nama, NIK, atau email...',
-      onChanged: widget.onSearchChanged,
-    );
-
-    final deptDropdown = EmployeeFilterDropdown<String>(
-      value: widget.selectedDepartment,
-      items: const [
-        DropdownMenuItem(value: '', child: Text('Dept: Semua')),
-        DropdownMenuItem(value: 'Produksi', child: Text('Produksi')),
-        DropdownMenuItem(value: 'Kasir', child: Text('Kasir')),
-        DropdownMenuItem(value: 'Gudang', child: Text('Gudang')),
-      ],
-      onChanged: (val) => widget.onDepartmentChanged(val ?? ''),
-    );
-
-    final statusDropdown = EmployeeFilterDropdown<String>(
-      value: widget.selectedStatus,
-      items: const [
-        DropdownMenuItem(value: '', child: Text('Status: Semua')),
-        DropdownMenuItem(value: 'ACTIVE', child: Text('ACTIVE')),
-        DropdownMenuItem(value: 'INACTIVE', child: Text('INACTIVE')),
-      ],
-      onChanged: (val) => widget.onStatusChanged(val ?? ''),
-    );
-
-    final compDropdown = EmployeeFilterDropdown<CompensationType?>(
-      value: widget.selectedCompensation,
-      items: const [
-        DropdownMenuItem(value: null, child: Text('Penggajian: Semua')),
-        DropdownMenuItem(
-          value: CompensationType.fixed,
-          child: Text('Tetap (fixed)'),
-        ),
-        DropdownMenuItem(
-          value: CompensationType.performance,
-          child: Text('Borongan (performance)'),
-        ),
-        DropdownMenuItem(
-          value: CompensationType.hybrid,
-          child: Text('Hybrid (hybrid)'),
-        ),
-      ],
-      onChanged: widget.onCompensationChanged,
-    );
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.gutterMd),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      child: isDesktop
-          ? Row(
-              children: [
-                Expanded(flex: 5, child: searchField),
-                const SizedBox(width: AppSpacing.gutterMd),
-                Expanded(flex: 2, child: deptDropdown),
-                const SizedBox(width: AppSpacing.gutterMd),
-                Expanded(flex: 2, child: statusDropdown),
-                const SizedBox(width: AppSpacing.gutterMd),
-                Expanded(flex: 3, child: compDropdown),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                searchField,
-                const SizedBox(height: AppSpacing.gutterMd),
-                Row(
-                  children: [
-                    Expanded(child: deptDropdown),
-                    const SizedBox(width: AppSpacing.gutterMd),
-                    Expanded(child: statusDropdown),
-                    const SizedBox(width: AppSpacing.gutterMd),
-                    Expanded(child: compDropdown),
-                  ],
-                ),
-              ],
-            ),
     );
   }
 
@@ -695,6 +568,341 @@ class _EmployeeMobileCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _EmployeeDataFilterBar extends StatelessWidget {
+  final TextEditingController searchController;
+  final ValueChanged<String> onSearchChanged;
+
+  final String selectedDepartment;
+  final String selectedStatus;
+  final CompensationType? selectedCompensationType;
+
+  final void Function({
+    required String department,
+    required String status,
+    required CompensationType? compensationType,
+  })
+  onApplyFilters;
+
+  final bool isDesktop;
+  final bool isMobile;
+
+  const _EmployeeDataFilterBar({
+    this.isDesktop = false,
+    this.isMobile = false,
+    required this.searchController,
+    required this.onSearchChanged,
+    required this.selectedDepartment,
+    required this.selectedStatus,
+    required this.selectedCompensationType,
+    required this.onApplyFilters,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // ============================================================
+    // MOBILE
+    // ============================================================
+
+    if (isMobile) {
+      return IntrinsicHeight(
+        child: Row(
+          spacing: AppSpacing.gutterMd,
+          children: [
+            Expanded(child: _buildSearchBar()),
+            Material(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+              child: InkWell(
+                onTap: () => _showFilterBottomSheet(context),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.gutterMd,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(
+                      AppSpacing.radiusDefault,
+                    ),
+                    border: Border.all(
+                      color: AppColors.outlineVariant,
+                      width: 1.1,
+                    ),
+                  ),
+                  child: const Center(
+                    child: Icon(Icons.filter_alt_outlined, size: 18),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // ============================================================
+    // WEB / TABLET / DESKTOP
+    // ============================================================
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.gutterMd),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: isDesktop
+          ? Row(
+              children: [
+                Expanded(flex: 5, child: _buildSearchBar()),
+                const SizedBox(width: AppSpacing.gutterMd),
+                Expanded(flex: 2, child: _buildDeptDropdown()),
+                const SizedBox(width: AppSpacing.gutterMd),
+                Expanded(flex: 2, child: _buildStatusDropdown()),
+                const SizedBox(width: AppSpacing.gutterMd),
+                Expanded(flex: 3, child: _buildCompDropdown()),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSearchBar(),
+                const SizedBox(height: AppSpacing.gutterMd),
+                Row(
+                  children: [
+                    Expanded(child: _buildDeptDropdown()),
+                    const SizedBox(width: AppSpacing.gutterMd),
+                    Expanded(child: _buildStatusDropdown()),
+                    const SizedBox(width: AppSpacing.gutterMd),
+                    Expanded(child: _buildCompDropdown()),
+                  ],
+                ),
+              ],
+            ),
+    );
+  }
+
+  // ============================================================
+  // SEARCH BAR
+  // ============================================================
+
+  Widget _buildSearchBar() {
+    return AppSearchField(
+      controller: searchController,
+      hintText: 'Cari nama, NIK, atau email...',
+      onChanged: onSearchChanged,
+    );
+  }
+
+  // ============================================================
+  // DEPARTMENT DROPDOWN
+  // ============================================================
+
+  Widget _buildDeptDropdown({
+    String? value,
+    ValueChanged<String?>? onChanged,
+    bool useLocalValue = false,
+  }) {
+    return AppFilterDropdown<String>(
+      value: value ?? selectedDepartment,
+      items: const [
+        DropdownMenuItem(value: '', child: Text('Dept: Semua')),
+        DropdownMenuItem(value: 'Produksi', child: Text('Produksi')),
+        DropdownMenuItem(value: 'Kasir', child: Text('Kasir')),
+        DropdownMenuItem(value: 'Gudang', child: Text('Gudang')),
+      ],
+      onChanged: onChanged ?? _onWebDepartmentChanged,
+    );
+  }
+
+  // ============================================================
+  // STATUS DROPDOWN
+  // ============================================================
+
+  Widget _buildStatusDropdown({
+    String? value,
+    ValueChanged<String?>? onChanged,
+    bool useLocalValue = false,
+  }) {
+    return AppFilterDropdown<String>(
+      value: value ?? selectedStatus,
+      items: const [
+        DropdownMenuItem(value: '', child: Text('Status: Semua')),
+        DropdownMenuItem(value: 'ACTIVE', child: Text('Aktif')),
+        DropdownMenuItem(value: 'INACTIVE', child: Text('Non Aktif')),
+      ],
+      onChanged: onChanged ?? _onWebStatusChanged,
+    );
+  }
+
+  // ============================================================
+  // COMPENSATION DROPDOWN
+  // ============================================================
+
+  Widget _buildCompDropdown({
+    CompensationType? value,
+    ValueChanged<CompensationType?>? onChanged,
+    bool useLocalValue = false,
+  }) {
+    return AppFilterDropdown<CompensationType?>(
+      value: useLocalValue ? value : selectedCompensationType,
+      items: const [
+        DropdownMenuItem(value: null, child: Text('Penggajian: Semua')),
+        DropdownMenuItem(value: CompensationType.fixed, child: Text('Tetap')),
+        DropdownMenuItem(
+          value: CompensationType.performance,
+          child: Text('Borongan'),
+        ),
+        DropdownMenuItem(value: CompensationType.hybrid, child: Text('Hybrid')),
+      ],
+      onChanged: onChanged ?? _onWebCompensationChanged,
+    );
+  }
+
+  // ============================================================
+  // WEB FILTER HANDLERS
+  // ============================================================
+
+  void _onWebDepartmentChanged(String? value) {
+    final newDepartment = value ?? '';
+
+    if (newDepartment == selectedDepartment) return;
+
+    onApplyFilters(
+      department: newDepartment,
+      status: selectedStatus,
+      compensationType: selectedCompensationType,
+    );
+  }
+
+  void _onWebStatusChanged(String? value) {
+    final newStatus = value ?? '';
+
+    if (newStatus == selectedStatus) return;
+
+    onApplyFilters(
+      department: selectedDepartment,
+      status: newStatus,
+      compensationType: selectedCompensationType,
+    );
+  }
+
+  void _onWebCompensationChanged(CompensationType? value) {
+    if (value == selectedCompensationType) return;
+
+    onApplyFilters(
+      department: selectedDepartment,
+      status: selectedStatus,
+      compensationType: value,
+    );
+  }
+
+  // ============================================================
+  // MOBILE FILTER BOTTOM SHEET
+  // ============================================================
+
+  void _showFilterBottomSheet(BuildContext context) {
+    // Temporary state.
+    // Tidak mengubah state parent sebelum Terapkan ditekan.
+
+    String tempDepartment = selectedDepartment;
+    String tempStatus = selectedStatus;
+
+    CompensationType? tempCompensationType = selectedCompensationType;
+
+    AppBottomSheet.show(
+      context: context,
+      title: 'Filter',
+      content: StatefulBuilder(
+        builder: (context, setModalState) {
+          return Column(
+            children: [
+              // --------------------------------------------------
+              // DEPARTMENT & STATUS
+              // --------------------------------------------------
+
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildDeptDropdown(
+                      value: tempDepartment,
+                      useLocalValue: true,
+                      onChanged: (value) {
+                        setModalState(() {
+                          tempDepartment = value ?? '';
+                        });
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.gutterMd),
+                  Expanded(
+                    child: _buildStatusDropdown(
+                      value: tempStatus,
+                      useLocalValue: true,
+                      onChanged: (value) {
+                        setModalState(() {
+                          tempStatus = value ?? '';
+                        });
+                      },
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: AppSpacing.gutterMd),
+
+              // --------------------------------------------------
+              // COMPENSATION
+              // --------------------------------------------------
+              _buildCompDropdown(
+                value: tempCompensationType,
+                useLocalValue: true,
+                onChanged: (value) {
+                  setModalState(() {
+                    tempCompensationType = value;
+                  });
+                },
+              ),
+
+              const SizedBox(height: AppSpacing.pageMargin),
+
+              // --------------------------------------------------
+              // APPLY BUTTON
+              // --------------------------------------------------
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        final hasChanges =
+                            tempDepartment != selectedDepartment ||
+                            tempStatus != selectedStatus ||
+                            tempCompensationType != selectedCompensationType;
+
+                        if (hasChanges) {
+                          onApplyFilters(
+                            department: tempDepartment,
+                            status: tempStatus,
+                            compensationType: tempCompensationType,
+                          );
+                        }
+
+                        Navigator.of(context).pop();
+                      },
+                      child: const Text('Terapkan'),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: AppSpacing.space20),
+            ],
+          );
+        },
       ),
     );
   }
