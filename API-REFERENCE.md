@@ -1279,6 +1279,7 @@ Memperbarui `shift_id` dan/atau `work_date` pada satu baris penugasan shift tert
   - `shift_id` (opsional)
   - `start_date` (opsional, `YYYY-MM-DD`)
   - `end_date` (opsional, `YYYY-MM-DD`)
+  - `search` (opsional): Pencarian nama karyawan (`employee_name`) atau NIK (`nik`), case-insensitive substring (`LIKE %keyword%`)
   - `limit` (opsional, default 50)
   - `offset` (opsional, default 0)
 - **Catatan:** Setiap elemen pada `data` juga menyertakan `is_overnight` (boolean, `true` bila `end_time < start_time`).
@@ -1616,6 +1617,7 @@ Memperbarui `shift_id` dan/atau `work_date` pada satu baris penugasan shift tert
   - `employee_id` (opsional, khusus Admin)
   - `shift_id` (opsional)
   - `status` (opsional: `PRESENT`, `LATE`, `ABSENT`)
+  - `search` (opsional): Pencarian nama karyawan (`employee_name`) atau NIK (`nik`), case-insensitive substring (`LIKE %keyword%`)
   - `start_date` (opsional, `YYYY-MM-DD`)
   - `end_date` (opsional, `YYYY-MM-DD`)
   - `limit` (opsional, default 50, maks 100)

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/core/components/app_bottom_sheet.dart';
 import 'package:flutter_hris_app/core/components/app_data_table.dart';
 import 'package:flutter_hris_app/core/components/app_date_picker_field.dart';
 import 'package:flutter_hris_app/core/components/app_dropdown.dart';
 import 'package:flutter_hris_app/core/components/app_empty_card.dart';
+import 'package:flutter_hris_app/core/components/app_search_field.dart';
 import 'package:flutter_hris_app/core/components/app_text_field.dart';
 import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
@@ -20,8 +22,6 @@ import 'package:provider/provider.dart';
 class AttendanceTab extends StatefulWidget {
   final bool canManage;
   final ValueNotifier<bool> isShiftNotifier;
-  final ValueNotifier<bool> simulateEmptyNotifier;
-  final ValueNotifier<DateTime> mobileDateNotifier;
   final ValueNotifier<DateTime> startDateNotifier;
   final ValueNotifier<DateTime> endDateNotifier;
   final ValueNotifier<String> selectedEmployeeIdNotifier;
@@ -29,13 +29,20 @@ class AttendanceTab extends StatefulWidget {
   final VoidCallback onAddManual;
   final ValueChanged<AttendanceRecord> onCorrectRecord;
   final ValueChanged<AttendanceRecord> onDetailRecord;
+  final Function({
+    required DateTime startDate,
+    required DateTime endDate,
+    required String employeeId,
+    required AttendanceStatus? status,
+  })
+  onApply;
+  final TextEditingController searchAttendanceController;
+  final Function(String) onSearchChanged;
 
   const AttendanceTab({
     super.key,
     required this.canManage,
     required this.isShiftNotifier,
-    required this.simulateEmptyNotifier,
-    required this.mobileDateNotifier,
     required this.startDateNotifier,
     required this.endDateNotifier,
     required this.selectedEmployeeIdNotifier,
@@ -43,6 +50,9 @@ class AttendanceTab extends StatefulWidget {
     required this.onAddManual,
     required this.onCorrectRecord,
     required this.onDetailRecord,
+    required this.onApply,
+    required this.searchAttendanceController,
+    required this.onSearchChanged,
   });
 
   @override
@@ -55,11 +65,6 @@ class _AttendanceTabState extends State<AttendanceTab> {
   @override
   void initState() {
     super.initState();
-    widget.mobileDateNotifier.addListener(_mobileDateListener);
-    widget.startDateNotifier.addListener(_startDateListener);
-    widget.endDateNotifier.addListener(_endDateListener);
-    widget.selectedEmployeeIdNotifier.addListener(_employeeListener);
-    widget.selectedStatusNotifier.addListener(_statusListener);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final shiftProvider = context.read<ShiftProvider>();
@@ -80,49 +85,6 @@ class _AttendanceTabState extends State<AttendanceTab> {
     });
   }
 
-  void _mobileDateListener() {
-    final day = widget.mobileDateNotifier.value;
-    _shiftProvider.getAttRecords(startDate: day, endDate: day, page: 1);
-  }
-
-  void _startDateListener() {
-    _shiftProvider.getAttRecords(
-      startDate: widget.startDateNotifier.value,
-      page: 1,
-    );
-  }
-
-  void _endDateListener() {
-    _shiftProvider.getAttRecords(
-      endDate: widget.endDateNotifier.value,
-      page: 1,
-    );
-  }
-
-  void _employeeListener() {
-    _shiftProvider.getAttRecords(
-      employeeId: widget.selectedEmployeeIdNotifier.value,
-      page: 1,
-    );
-  }
-
-  void _statusListener() {
-    _shiftProvider.getAttRecords(
-      status: widget.selectedStatusNotifier.value,
-      page: 1,
-    );
-  }
-
-  @override
-  void dispose() {
-    widget.mobileDateNotifier.removeListener(_mobileDateListener);
-    widget.startDateNotifier.removeListener(_startDateListener);
-    widget.endDateNotifier.removeListener(_endDateListener);
-    widget.selectedEmployeeIdNotifier.removeListener(_employeeListener);
-    widget.selectedStatusNotifier.removeListener(_statusListener);
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     return ResponsiveBuilder(
@@ -138,13 +100,10 @@ class _AttendanceTabState extends State<AttendanceTab> {
         return ListenableBuilder(
           listenable: Listenable.merge([
             widget.isShiftNotifier,
-            widget.simulateEmptyNotifier,
-            widget.mobileDateNotifier,
             widget.selectedStatusNotifier,
           ]),
           builder: (context, _) {
             final isShift = widget.isShiftNotifier.value;
-            final simulateEmpty = widget.simulateEmptyNotifier.value;
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -153,41 +112,18 @@ class _AttendanceTabState extends State<AttendanceTab> {
                   _buildRegularModeBanner(),
                   const SizedBox(height: AppSpacing.gutterMd),
                 ],
-                Row(
-                  children: [
-                    Expanded(
-                      child: AppDatePickerField(
-                        date: widget.mobileDateNotifier.value,
-                        height: 44,
-                        semanticsLabel: 'Tanggal',
-                        onDateSelected: (picked) =>
-                            widget.mobileDateNotifier.value = picked,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.gutterSm),
-                    Expanded(
-                      child: AppFilterDropdown<AttendanceStatus?>(
-                        value: widget.selectedStatusNotifier.value,
-                        height: 44,
-                        items: _statusMenuItems(),
-                        onChanged: (val) =>
-                            widget.selectedStatusNotifier.value = val,
-                      ),
-                    ),
-                  ],
+                _AttendanceFilterBar(
+                  isMobile: true,
+                  searchController: widget.searchAttendanceController,
+                  onSearchChanged: widget.onSearchChanged,
+                  onApply: widget.onApply,
+                  startDateNotifier: widget.startDateNotifier,
+                  endDateNotifier: widget.endDateNotifier,
+                  selectedEmployeeIdNotifier: widget.selectedEmployeeIdNotifier,
+                  selectedStatusNotifier: widget.selectedStatusNotifier,
                 ),
                 const SizedBox(height: AppSpacing.gutterLg),
-                if (simulateEmpty)
-                  AppEmptyCard(
-                    message:
-                        'Belum ada catatan presensi pada tanggal/filter ini.',
-                    actionLabel: widget.canManage
-                        ? 'Catat Presensi Manual'
-                        : null,
-                    onAction: widget.canManage ? widget.onAddManual : null,
-                  )
-                else if (provider.isLoadingAttRecords &&
-                    provider.attRecords.isEmpty)
+                if (provider.isLoadingAttRecords && provider.attRecords.isEmpty)
                   const Center(
                     child: Padding(
                       padding: EdgeInsets.all(AppSpacing.gutterXl),
@@ -245,7 +181,6 @@ class _AttendanceTabState extends State<AttendanceTab> {
     return ListenableBuilder(
       listenable: Listenable.merge([
         widget.isShiftNotifier,
-        widget.simulateEmptyNotifier,
         widget.startDateNotifier,
         widget.endDateNotifier,
         widget.selectedEmployeeIdNotifier,
@@ -256,7 +191,6 @@ class _AttendanceTabState extends State<AttendanceTab> {
 
         return Consumer<ShiftProvider>(
           builder: (context, provider, _) {
-            final simulateEmpty = widget.simulateEmptyNotifier.value;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -264,19 +198,18 @@ class _AttendanceTabState extends State<AttendanceTab> {
                   _buildRegularModeBanner(),
                   const SizedBox(height: AppSpacing.gutterLg),
                 ],
-                _buildWebFilterBar(context, isDesktop: isDesktop),
+                _AttendanceFilterBar(
+                  searchController: widget.searchAttendanceController,
+                  onSearchChanged: widget.onSearchChanged,
+                  onApply: widget.onApply,
+                  isDesktop: isDesktop,
+                  startDateNotifier: widget.startDateNotifier,
+                  endDateNotifier: widget.endDateNotifier,
+                  selectedEmployeeIdNotifier: widget.selectedEmployeeIdNotifier,
+                  selectedStatusNotifier: widget.selectedStatusNotifier,
+                ),
                 const SizedBox(height: AppSpacing.gutterLg),
-                if (simulateEmpty)
-                  AppEmptyCard(
-                    message:
-                        'Belum ada catatan presensi pada tanggal/filter ini.',
-                    actionLabel: widget.canManage
-                        ? 'Catat Presensi Manual'
-                        : null,
-                    onAction: widget.canManage ? widget.onAddManual : null,
-                  )
-                else if (provider.isLoadingAttRecords &&
-                    provider.attRecords.isEmpty)
+                if (provider.isLoadingAttRecords && provider.attRecords.isEmpty)
                   const Center(
                     child: Padding(
                       padding: EdgeInsets.all(AppSpacing.gutterXl),
@@ -1170,6 +1103,359 @@ class _AttendanceMobileCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AttendanceFilterBar extends StatelessWidget {
+  final TextEditingController searchController;
+  final Function(String) onSearchChanged;
+  final ValueNotifier<DateTime> startDateNotifier;
+  final ValueNotifier<DateTime> endDateNotifier;
+  final ValueNotifier<String> selectedEmployeeIdNotifier;
+  final ValueNotifier<AttendanceStatus?> selectedStatusNotifier;
+
+  final Function({
+    required DateTime startDate,
+    required DateTime endDate,
+    required String employeeId,
+    required AttendanceStatus? status,
+  })
+  onApply;
+
+  final bool isDesktop;
+  final bool isMobile;
+
+  const _AttendanceFilterBar({
+    required this.searchController,
+    required this.onSearchChanged,
+    this.isDesktop = false,
+    this.isMobile = false,
+    required this.onApply,
+    required this.startDateNotifier,
+    required this.endDateNotifier,
+    required this.selectedEmployeeIdNotifier,
+    required this.selectedStatusNotifier,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (isMobile) {
+      return IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(child: _buildSearchBar()),
+            const SizedBox(width: AppSpacing.gutterMd),
+            Material(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+              child: InkWell(
+                onTap: () => _showFilterBottomSheet(context),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.gutterMd,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(
+                      AppSpacing.radiusDefault,
+                    ),
+                    border: Border.all(
+                      color: AppColors.outlineVariant,
+                      width: 1.1,
+                    ),
+                  ),
+                  child: const Center(
+                    child: Icon(Icons.filter_alt_outlined, size: 18),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.gutterMd),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: isDesktop
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSearchBar(),
+                const SizedBox(height: AppSpacing.gutterMd),
+                Row(
+                  children: [
+                    Expanded(flex: 4, child: _buildDateRangePicker()),
+                    const SizedBox(width: AppSpacing.gutterMd),
+                    Expanded(flex: 5, child: _buildEmployeePicker(context)),
+                    const SizedBox(width: AppSpacing.gutterMd),
+                    Expanded(flex: 3, child: _buildStatusPicker()),
+                  ],
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSearchBar(),
+                const SizedBox(height: AppSpacing.gutterMd),
+                _buildDateRangePicker(),
+                const SizedBox(height: AppSpacing.gutterMd),
+                Row(
+                  children: [
+                    Expanded(flex: 5, child: _buildEmployeePicker(context)),
+                    const SizedBox(width: AppSpacing.gutterMd),
+                    Expanded(flex: 3, child: _buildStatusPicker()),
+                  ],
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return AppSearchField(
+      controller: searchController,
+      hintText: 'Cari nama karyawan...',
+      onChanged: onSearchChanged,
+    );
+  }
+
+  Widget _buildDateRangePicker() {
+    return Row(
+      children: [
+        Expanded(
+          child: AppDatePickerField(
+            date: startDateNotifier.value,
+            semanticsLabel: 'Tanggal mulai',
+            onDateSelected: (picked) {
+              startDateNotifier.value = picked;
+              _applyCurrentFilters();
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutterSm),
+          child: Text(
+            '–',
+            style: AppTypography.bodyMd.copyWith(
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Expanded(
+          child: AppDatePickerField(
+            date: endDateNotifier.value,
+            semanticsLabel: 'Tanggal akhir',
+            onDateSelected: (picked) {
+              endDateNotifier.value = picked;
+              _applyCurrentFilters();
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmployeePicker(BuildContext context) {
+    final employees = context.watch<EmployeeProvider>().activeEmployeeOptions;
+
+    final validEmployeeId =
+        employees.any((e) => e.id == selectedEmployeeIdNotifier.value)
+        ? selectedEmployeeIdNotifier.value
+        : '';
+
+    return AppFilterDropdown<String>(
+      value: validEmployeeId,
+      items: [
+        DropdownMenuItem(
+          value: '',
+          child: Text('Karyawan: Semua (${employees.length})'),
+        ),
+        ...employees.map(
+          (emp) =>
+              DropdownMenuItem(value: emp.id, child: Text(emp.displayWithNIK)),
+        ),
+      ],
+      onChanged: (val) {
+        selectedEmployeeIdNotifier.value = val ?? '';
+        _applyCurrentFilters();
+      },
+    );
+  }
+
+  Widget _buildStatusPicker() {
+    return AppFilterDropdown<AttendanceStatus?>(
+      value: selectedStatusNotifier.value,
+      items: _statusMenuItems(),
+      onChanged: (val) {
+        selectedStatusNotifier.value = val;
+        _applyCurrentFilters();
+      },
+    );
+  }
+
+  List<DropdownMenuItem<AttendanceStatus?>> _statusMenuItems() {
+    return [
+      const DropdownMenuItem(value: null, child: Text('Status: Semua')),
+      ...AttendanceStatus.values.map(
+        (status) => DropdownMenuItem(value: status, child: Text(status.label)),
+      ),
+    ];
+  }
+
+  void _applyCurrentFilters() {
+    onApply(
+      startDate: startDateNotifier.value,
+      endDate: endDateNotifier.value,
+      employeeId: selectedEmployeeIdNotifier.value,
+      status: selectedStatusNotifier.value,
+    );
+  }
+
+  void _showFilterBottomSheet(BuildContext context) {
+    final employees = context.read<EmployeeProvider>().activeEmployeeOptions;
+
+    // Temporary filter values.
+    DateTime tempStartDate = startDateNotifier.value;
+    DateTime tempEndDate = endDateNotifier.value;
+    String tempEmployeeId = selectedEmployeeIdNotifier.value;
+    AttendanceStatus? tempStatus = selectedStatusNotifier.value;
+
+    AppBottomSheet.show(
+      context: context,
+      title: 'Filter Kehadiran',
+      content: StatefulBuilder(
+        builder: (context, setModalState) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: AppDatePickerField(
+                      date: tempStartDate,
+                      semanticsLabel: 'Tanggal mulai',
+                      onDateSelected: (picked) {
+                        setModalState(() {
+                          tempStartDate = picked;
+                        });
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.gutterSm,
+                    ),
+                    child: Text(
+                      '–',
+                      style: AppTypography.bodyMd.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: AppDatePickerField(
+                      date: tempEndDate,
+                      semanticsLabel: 'Tanggal akhir',
+                      onDateSelected: (picked) {
+                        setModalState(() {
+                          tempEndDate = picked;
+                        });
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.gutterMd),
+              AppFilterDropdown<String>(
+                value: employees.any((e) => e.id == tempEmployeeId)
+                    ? tempEmployeeId
+                    : '',
+                items: [
+                  DropdownMenuItem(
+                    value: '',
+                    child: Text('Semua Karyawan (${employees.length})'),
+                  ),
+                  ...employees.map(
+                    (emp) => DropdownMenuItem(
+                      value: emp.id,
+                      child: Text(emp.displayWithNIK),
+                    ),
+                  ),
+                ],
+                onChanged: (val) {
+                  setModalState(() {
+                    tempEmployeeId = val ?? '';
+                  });
+                },
+              ),
+              const SizedBox(height: AppSpacing.gutterMd),
+              AppFilterDropdown<AttendanceStatus?>(
+                value: tempStatus,
+                items: _statusMenuItems(),
+                onChanged: (val) {
+                  setModalState(() {
+                    tempStatus = val;
+                  });
+                },
+              ),
+              const SizedBox(height: AppSpacing.gutterLg),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        final now = DateTime.now();
+                        final firstDay = DateTime(now.year, now.month, 1);
+
+                        setModalState(() {
+                          tempStartDate = firstDay;
+                          tempEndDate = now;
+                          tempEmployeeId = '';
+                          tempStatus = null;
+                        });
+                      },
+                      child: const Text('Reset'),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.gutterMd),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        // Update the main filter values only after apply.
+                        startDateNotifier.value = tempStartDate;
+                        endDateNotifier.value = tempEndDate;
+                        selectedEmployeeIdNotifier.value = tempEmployeeId;
+                        selectedStatusNotifier.value = tempStatus;
+
+                        onApply(
+                          startDate: tempStartDate,
+                          endDate: tempEndDate,
+                          employeeId: tempEmployeeId,
+                          status: tempStatus,
+                        );
+
+                        Navigator.pop(context);
+                      },
+                      child: const Text('Terapkan'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.space20),
+            ],
+          );
+        },
       ),
     );
   }

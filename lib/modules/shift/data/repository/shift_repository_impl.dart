@@ -65,6 +65,7 @@ class ShiftRepositoryImpl implements ShiftRepository {
 
   @visibleForTesting
   static Map<String, dynamic> buildGetShiftAssignmentsQuery({
+    required String? keyword,
     required String? employeeId,
     required String? shiftId,
     required DateTime? startDate,
@@ -76,6 +77,7 @@ class ShiftRepositoryImpl implements ShiftRepository {
     final trimmedShift = shiftId?.trim();
 
     return {
+      if (keyword != null && keyword.isNotEmpty) 'search': keyword,
       if (trimmedEmp != null && trimmedEmp.isNotEmpty)
         'employee_id': trimmedEmp,
       if (trimmedShift != null && trimmedShift.isNotEmpty)
@@ -195,6 +197,7 @@ class ShiftRepositoryImpl implements ShiftRepository {
   @override
   Future<Either<BaseException, BasePagination<ShiftAssignment>>>
   getShiftAssignments({
+    required String? keyword,
     required String? employeeId,
     required String? shiftId,
     required DateTime? startDate,
@@ -206,6 +209,7 @@ class ShiftRepositoryImpl implements ShiftRepository {
       final res = await _dioHelper.getRequest(
         '/api/v1/shift-assignments',
         queryParameters: buildGetShiftAssignmentsQuery(
+          keyword: keyword,
           employeeId: employeeId,
           shiftId: shiftId,
           startDate: startDate,
@@ -278,6 +282,7 @@ class ShiftRepositoryImpl implements ShiftRepository {
   getAttendanceRecords({
     required String? employeeId,
     required AttendanceStatus? status,
+    required String? keyword,
     required DateTime? startDate,
     required DateTime? endDate,
     required int? limit,
@@ -288,6 +293,7 @@ class ShiftRepositoryImpl implements ShiftRepository {
         '/api/v1/attendance',
         queryParameters: {
           'employee_id': ?employeeId,
+          'search': ?keyword,
           if (status != null) 'status': status.name.toUpperCase(),
           if (startDate != null) 'start_date': formatApiDate(startDate),
           if (endDate != null) 'end_date': formatApiDate(endDate),

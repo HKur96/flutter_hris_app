@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hris_app/core/components/app_bottom_sheet.dart';
 import 'package:flutter_hris_app/core/components/app_data_table.dart';
 import 'package:flutter_hris_app/core/components/app_dropdown.dart';
 import 'package:flutter_hris_app/core/components/app_empty_card.dart';
@@ -24,6 +25,7 @@ class MasterShiftTab extends StatefulWidget {
   final VoidCallback onCreateShift;
   final ValueChanged<Shift> onEditShift;
   final ValueChanged<Shift> onToggleShiftActive;
+  final Function({required ShiftStatusFilter filter}) onApply;
 
   const MasterShiftTab({
     super.key,
@@ -34,6 +36,7 @@ class MasterShiftTab extends StatefulWidget {
     required this.onCreateShift,
     required this.onEditShift,
     required this.onToggleShiftActive,
+    required this.onApply,
   });
 
   @override
@@ -41,13 +44,9 @@ class MasterShiftTab extends StatefulWidget {
 }
 
 class _MasterShiftTabState extends State<MasterShiftTab> {
-  late final ShiftProvider _shiftProvider = context.read<ShiftProvider>();
-
   @override
   void initState() {
     super.initState();
-    widget.searchQueryNotifier.addListener(_keywordListener);
-    widget.statusFilterNotifier.addListener(_statusListener);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final provider = context.read<ShiftProvider>();
@@ -55,27 +54,6 @@ class _MasterShiftTabState extends State<MasterShiftTab> {
         provider.getShifts(page: 1);
       }
     });
-  }
-
-  void _keywordListener() {
-    _shiftProvider.getShifts(
-      keyword: widget.searchQueryNotifier.value,
-      page: 1,
-    );
-  }
-
-  void _statusListener() {
-    _shiftProvider.getShifts(
-      status: widget.statusFilterNotifier.value.name,
-      page: 1,
-    );
-  }
-
-  @override
-  void dispose() {
-    widget.searchQueryNotifier.removeListener(_keywordListener);
-    widget.statusFilterNotifier.removeListener(_statusListener);
-    super.dispose();
   }
 
   @override
@@ -102,45 +80,12 @@ class _MasterShiftTabState extends State<MasterShiftTab> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AppSearchField(
-                  controller: widget.searchController,
-                  hintText: 'Cari nama shift...',
-                  minHeight: 44,
-                  onChanged: (value) =>
-                      widget.searchQueryNotifier.value = value,
-                ),
-                const SizedBox(height: AppSpacing.gutterSm),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Row(
-                    children: [
-                      _buildMobileFilterChip(
-                        label: 'Semua',
-                        isSelected: isAllSelected,
-                        onTap: () {
-                          widget.statusFilterNotifier.value =
-                              ShiftStatusFilter.all;
-                        },
-                      ),
-                      _buildMobileFilterChip(
-                        label: 'Aktif',
-                        isSelected:
-                            widget.statusFilterNotifier.value ==
-                            ShiftStatusFilter.active,
-                        onTap: () => widget.statusFilterNotifier.value =
-                            ShiftStatusFilter.active,
-                      ),
-                      _buildMobileFilterChip(
-                        label: 'Nonaktif',
-                        isSelected:
-                            widget.statusFilterNotifier.value ==
-                            ShiftStatusFilter.inactive,
-                        onTap: () => widget.statusFilterNotifier.value =
-                            ShiftStatusFilter.inactive,
-                      ),
-                    ],
-                  ),
+                _MasterShiftFilterBar(
+                  isMobile: true,
+                  searchController: widget.searchController,
+                  searchQueryNotifier: widget.searchQueryNotifier,
+                  statusFilterNotifier: widget.statusFilterNotifier,
+                  onApply: widget.onApply,
                 ),
                 const SizedBox(height: AppSpacing.gutterMd),
                 if (provider.isLoadingShifts && provider.shifts.isEmpty)
@@ -247,7 +192,13 @@ class _MasterShiftTabState extends State<MasterShiftTab> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildWebFilterBar(isDesktop: isDesktop),
+                _MasterShiftFilterBar(
+                  isDesktop: isDesktop,
+                  searchController: widget.searchController,
+                  searchQueryNotifier: widget.searchQueryNotifier,
+                  statusFilterNotifier: widget.statusFilterNotifier,
+                  onApply: widget.onApply,
+                ),
                 const SizedBox(height: AppSpacing.gutterLg),
                 if (provider.isLoadingShifts && provider.shifts.isEmpty)
                   const Center(
@@ -278,52 +229,6 @@ class _MasterShiftTabState extends State<MasterShiftTab> {
           },
         );
       },
-    );
-  }
-
-  Widget _buildWebFilterBar({required bool isDesktop}) {
-    final searchField = ShiftSearchField(
-      controller: widget.searchController,
-      hintText: 'Cari nama shift...',
-      onChanged: (val) => widget.searchQueryNotifier.value = val,
-    );
-
-    final statusDropdown = AppFilterDropdown<ShiftStatusFilter>(
-      value: widget.statusFilterNotifier.value,
-      items: ShiftStatusFilter.values
-          .map(
-            (filter) =>
-                DropdownMenuItem(value: filter, child: Text(filter.label)),
-          )
-          .toList(),
-      onChanged: (val) {
-        if (val != null) widget.statusFilterNotifier.value = val;
-      },
-    );
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.gutterMd),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      child: isDesktop
-          ? Row(
-              children: [
-                Expanded(flex: 8, child: searchField),
-                const SizedBox(width: AppSpacing.gutterMd),
-                Expanded(flex: 4, child: statusDropdown),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                searchField,
-                const SizedBox(height: AppSpacing.gutterMd),
-                statusDropdown,
-              ],
-            ),
     );
   }
 
@@ -1053,6 +958,203 @@ class _ShiftMobileCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _MasterShiftFilterBar extends StatelessWidget {
+  final bool isDesktop;
+  final bool isMobile;
+
+  final TextEditingController searchController;
+  final ValueNotifier<String> searchQueryNotifier;
+  final ValueNotifier<ShiftStatusFilter> statusFilterNotifier;
+
+  final Function({required ShiftStatusFilter filter}) onApply;
+
+  const _MasterShiftFilterBar({
+    this.isDesktop = false,
+    this.isMobile = false,
+    required this.searchController,
+    required this.searchQueryNotifier,
+    required this.statusFilterNotifier,
+    required this.onApply,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (isMobile) {
+      return IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(child: _buildSearchBar()),
+            const SizedBox(width: AppSpacing.gutterMd),
+            Material(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+              child: InkWell(
+                onTap: () => _showFilterBottomSheet(context),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.gutterMd,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(
+                      AppSpacing.radiusDefault,
+                    ),
+                    border: Border.all(
+                      color: AppColors.outlineVariant,
+                      width: 1.1,
+                    ),
+                  ),
+                  child: const Center(
+                    child: Icon(Icons.filter_alt_outlined, size: 18),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.gutterMd),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: isDesktop
+          ? Row(
+              children: [
+                Expanded(flex: 8, child: _buildSearchBar()),
+                const SizedBox(width: AppSpacing.gutterMd),
+                Expanded(
+                  flex: 4,
+                  child: _buildStatusDropdown(
+                    onChanged: (filter) {
+                      statusFilterNotifier.value = filter;
+                      onApply(filter: filter);
+                    },
+                  ),
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSearchBar(),
+                const SizedBox(height: AppSpacing.gutterMd),
+                _buildStatusDropdown(
+                  onChanged: (filter) {
+                    statusFilterNotifier.value = filter;
+                    onApply(filter: filter);
+                  },
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return ShiftSearchField(
+      controller: searchController,
+      hintText: 'Cari nama shift...',
+      onChanged: (val) {
+        searchQueryNotifier.value = val;
+      },
+    );
+  }
+
+  Widget _buildStatusDropdown({
+    required ValueChanged<ShiftStatusFilter> onChanged,
+  }) {
+    return AppFilterDropdown<ShiftStatusFilter>(
+      value: statusFilterNotifier.value,
+      items: ShiftStatusFilter.values
+          .map(
+            (filter) =>
+                DropdownMenuItem(value: filter, child: Text(filter.label)),
+          )
+          .toList(),
+      onChanged: (val) {
+        if (val != null) {
+          onChanged(val);
+        }
+      },
+    );
+  }
+
+  void _showFilterBottomSheet(BuildContext context) {
+    // Temporary filter value.
+    ShiftStatusFilter tempStatus = statusFilterNotifier.value;
+
+    AppBottomSheet.show(
+      context: context,
+      title: 'Filter Master Shift',
+      content: StatefulBuilder(
+        builder: (context, setModalState) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppFilterDropdown<ShiftStatusFilter>(
+                value: tempStatus,
+                items: ShiftStatusFilter.values
+                    .map(
+                      (filter) => DropdownMenuItem(
+                        value: filter,
+                        child: Text(filter.label),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (val) {
+                  if (val != null) {
+                    setModalState(() {
+                      tempStatus = val;
+                    });
+                  }
+                },
+              ),
+
+              const SizedBox(height: AppSpacing.gutterLg),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        setModalState(() {
+                          tempStatus = ShiftStatusFilter.values.first;
+                        });
+                      },
+                      child: const Text('Reset'),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.gutterMd),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        // Update main filter only after Apply.
+                        statusFilterNotifier.value = tempStatus;
+
+                        onApply(filter: tempStatus);
+
+                        Navigator.pop(context);
+                      },
+                      child: const Text('Terapkan'),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: AppSpacing.space20),
+            ],
+          );
+        },
       ),
     );
   }

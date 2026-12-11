@@ -45,6 +45,7 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
 
   String _shiftKeyword = '';
   String _shiftStatus = '';
+  String _rosterKeyword = '';
   String _shiftAssignmentEmployeeId = '';
   String _shiftAssignmentShiftId = '';
   DateTime? _shiftAssignmentStartDate;
@@ -97,6 +98,7 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
       _attRecordCurrentPage < totalAttRecordPages;
 
   String get shiftKeyword => _shiftKeyword;
+  String get rosterKeyword => _rosterKeyword;
   String get shiftStatus => _shiftStatus;
   String? get shiftsError => _shiftsError;
   String? get shiftOptionsError => _shiftOptionsError;
@@ -348,6 +350,7 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
   }
 
   Future<void> getShiftAssignments({
+    String? keyword,
     String? employeeId,
     String? shiftId,
     DateTime? startDate,
@@ -365,6 +368,7 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
 
       _isLoadingMoreShiftAssignments = true;
     } else {
+      if (keyword != null) _rosterKeyword = keyword;
       if (employeeId != null) _shiftAssignmentEmployeeId = employeeId;
       if (shiftId != null) _shiftAssignmentShiftId = shiftId;
       if (startDate != null) _shiftAssignmentStartDate = startDate;
@@ -379,6 +383,7 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
     final targetPage = page < 1 ? 1 : page;
 
     final result = await repository.getShiftAssignments(
+      keyword: _rosterKeyword,
       employeeId: _shiftAssignmentEmployeeId.isEmpty
           ? null
           : _shiftAssignmentEmployeeId,
@@ -477,6 +482,7 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
         if (!isSuccess) return false;
 
         final refreshed = await repository.getShiftAssignments(
+          keyword: _rosterKeyword,
           employeeId: _shiftAssignmentEmployeeId.isEmpty
               ? null
               : _shiftAssignmentEmployeeId,
@@ -555,6 +561,7 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
   Future<void> getAttRecords({
     DateTime? startDate,
     DateTime? endDate,
+    String? keyword,
     String? employeeId,
     AttendanceStatus? status,
     int page = 1,
@@ -584,6 +591,7 @@ class ShiftProvider extends BaseProvider<ShiftRepository> {
     final result = await repository.getAttendanceRecords(
       employeeId: _attRecordEmployeeId.isEmpty ? null : _attRecordEmployeeId,
       status: _attStatus,
+      keyword: keyword,
       startDate: _attRecordStartDate,
       endDate: _attRecordEndDate,
       limit: _attRecordLimit,

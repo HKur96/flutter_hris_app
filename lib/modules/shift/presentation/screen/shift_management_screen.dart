@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
+import 'package:flutter_hris_app/core/utils/debouncer.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/attendance_record.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift_assignment.dart';
@@ -66,14 +67,13 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
 
   late final ValueNotifier<bool> _isShiftNotifier;
   late final ValueNotifier<ShiftSubTab> _activeTabNotifier;
-  final ValueNotifier<bool> _simulateEmptyAttendanceNotifier = ValueNotifier(
-    false,
-  );
+  final Debouncer _attendanceDebouncer = Debouncer();
+  final Debouncer _rosterDebouncer = Debouncer();
+  final Debouncer _masterDebouncer = Debouncer();
 
   // Filter Data Presensi
-  final ValueNotifier<DateTime> _attMobileDateNotifier = ValueNotifier(
-    DateTime(2026, 12, 3),
-  );
+  final TextEditingController _searchAttendanceController =
+      TextEditingController();
   final ValueNotifier<DateTime> _attStartDateNotifier = ValueNotifier(
     DateTime(2026, 12, 3),
   );
@@ -86,9 +86,7 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
   );
 
   // Filter Penugasan Shift
-  final ValueNotifier<DateTime> _rosterMobileDateNotifier = ValueNotifier(
-    DateTime(2026, 12, 3),
-  );
+  final TextEditingController _rosterSearchController = TextEditingController();
   final ValueNotifier<DateTime> _rosterStartDateNotifier = ValueNotifier(
     DateTime(2026, 12, 1),
   );
@@ -146,15 +144,17 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
 
   @override
   void dispose() {
+    _attendanceDebouncer.dispose();
+    _rosterDebouncer.dispose();
+    _masterDebouncer.dispose();
+    _searchAttendanceController.dispose();
+    _rosterSearchController.dispose();
     _isShiftNotifier.dispose();
     _activeTabNotifier.dispose();
-    _simulateEmptyAttendanceNotifier.dispose();
-    _attMobileDateNotifier.dispose();
     _attStartDateNotifier.dispose();
     _attEndDateNotifier.dispose();
     _attEmployeeIdNotifier.dispose();
     _attStatusNotifier.dispose();
-    _rosterMobileDateNotifier.dispose();
     _rosterStartDateNotifier.dispose();
     _rosterEndDateNotifier.dispose();
     _rosterEmployeeIdNotifier.dispose();
@@ -197,7 +197,6 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
       );
     } else {
       _shiftProvider.upsertAttendanceRecord(result);
-      _simulateEmptyAttendanceNotifier.value = false;
       _showSnack('Presensi manual ${result.employeeName} dicatat');
     }
   }
@@ -281,7 +280,6 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
             listenable: Listenable.merge([
               _activeTabNotifier,
               _isShiftNotifier,
-              _simulateEmptyAttendanceNotifier,
             ]),
             builder: (context, _) {
               final activeTab = _activeTabNotifier.value;
@@ -304,10 +302,20 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
                   SizedBox(height: sectionGap),
                   switch (activeTab) {
                     ShiftSubTab.attendance => AttendanceTab(
+                      searchAttendanceController: _searchAttendanceController,
+                      onSearchChanged: (value) {
+                        _attendanceDebouncer.run(() {
+                          if (!mounted) return;
+                          context.read<ShiftProvider>().getAttRecords(
+                            keyword: value,
+                            startDate: _attStartDateNotifier.value,
+                            endDate: _attEndDateNotifier.value,
+                            page: 1,
+                          );
+                        });
+                      },
                       canManage: widget.canManage,
                       isShiftNotifier: _isShiftNotifier,
-                      simulateEmptyNotifier: _simulateEmptyAttendanceNotifier,
-                      mobileDateNotifier: _attMobileDateNotifier,
                       startDateNotifier: _attStartDateNotifier,
                       endDateNotifier: _attEndDateNotifier,
                       selectedEmployeeIdNotifier: _attEmployeeIdNotifier,
@@ -317,16 +325,52 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
                       onDetailRecord: (rec) {
                         // TODO: show detail screen like detail employee
                       },
+                      onApply:
+                          ({
+                            required DateTime startDate,
+                            required DateTime endDate,
+                            required String employeeId,
+                            required AttendanceStatus? status,
+                          }) {
+                            // TODO: apply filter
+                          },
                     ),
                     ShiftSubTab.roster => RosterTab(
                       canManage: widget.canManage,
-                      mobileSelectedDateNotifier: _rosterMobileDateNotifier,
                       startDateNotifier: _rosterStartDateNotifier,
                       endDateNotifier: _rosterEndDateNotifier,
                       selectedEmployeeIdNotifier: _rosterEmployeeIdNotifier,
                       selectedShiftIdNotifier: _rosterShiftIdNotifier,
                       onOpenBulkShift: _handleOpenBulkShift,
                       onDeleteAssignment: _handleDeleteAssignment,
+                      onApply:
+                          ({
+                            required DateTime startDate,
+                            required DateTime endDate,
+                            required String employeeId,
+                            required Shift? shift,
+                          }) {
+                            context.read<ShiftProvider>().getShiftAssignments(
+                              keyword: _rosterSearchController.text,
+                              startDate: _rosterStartDateNotifier.value,
+                              endDate: _rosterEndDateNotifier.value,
+                              employeeId: employeeId,
+                              shiftId: shift?.id,
+                              page: 1,
+                            );
+                          },
+                      searchController: _rosterSearchController,
+                      onSearchChanged: (value) {
+                        _rosterDebouncer.run(() {
+                          if (!mounted) return;
+                          context.read<ShiftProvider>().getShiftAssignments(
+                            keyword: value,
+                            startDate: _rosterStartDateNotifier.value,
+                            endDate: _rosterEndDateNotifier.value,
+                            page: 1,
+                          );
+                        });
+                      },
                     ),
                     ShiftSubTab.master => MasterShiftTab(
                       canManage: widget.canManage,
@@ -336,6 +380,12 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
                       onCreateShift: () => _handleOpenShiftModal(),
                       onEditShift: (shift) => _handleOpenShiftModal(shift),
                       onToggleShiftActive: _handleToggleShiftActive,
+                      onApply: ({required ShiftStatusFilter filter}) {
+                        context.read<ShiftProvider>().getShifts(
+                          page: 1,
+                          status: filter.name,
+                        );
+                      },
                     ),
                   },
                 ],
@@ -562,29 +612,6 @@ class _ShiftManagementViewState extends State<ShiftManagementView> {
               ),
             ),
           ),
-          if (!isMobile && activeTab == ShiftSubTab.attendance)
-            TextButton(
-              onPressed: () {
-                _simulateEmptyAttendanceNotifier.value =
-                    !_simulateEmptyAttendanceNotifier.value;
-              },
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 32),
-                padding: const EdgeInsets.only(
-                  left: AppSpacing.gutterMd,
-                  bottom: AppSpacing.gutterMd,
-                ),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: Text(
-                _simulateEmptyAttendanceNotifier.value
-                    ? 'Tampilkan Data'
-                    : 'Simulasi Kosong',
-                style: AppTypography.labelSm.copyWith(
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
-            ),
         ],
       ),
     );

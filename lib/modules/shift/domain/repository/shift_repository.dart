@@ -22,6 +22,7 @@ abstract class ShiftRepository {
   // SHIFT ASSIGNMENT
   Future<Either<BaseException, BasePagination<ShiftAssignment>>>
   getShiftAssignments({
+    required String? keyword,
     required String? employeeId,
     required String? shiftId,
     required DateTime? startDate,
@@ -42,6 +43,7 @@ abstract class ShiftRepository {
   Future<Either<BaseException, BasePagination<AttendanceRecord>>> getAttendanceRecords({
     required String? employeeId,
     required AttendanceStatus? status,
+    required String? keyword,
     required DateTime? startDate,
     required DateTime? endDate,
     required int? limit,

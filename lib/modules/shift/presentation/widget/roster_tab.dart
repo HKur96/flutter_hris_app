@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/core/components/app_bottom_sheet.dart';
 import 'package:flutter_hris_app/core/components/app_data_table.dart';
 import 'package:flutter_hris_app/core/components/app_date_picker_field.dart';
 import 'package:flutter_hris_app/core/components/app_dropdown.dart';
 import 'package:flutter_hris_app/core/components/app_empty_card.dart';
+import 'package:flutter_hris_app/core/components/app_search_field.dart';
 import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
@@ -17,24 +19,34 @@ import 'package:provider/provider.dart';
 /// Seluruh reaktivitas state dikelola dengan [ValueNotifier] tanpa `setState`.
 class RosterTab extends StatefulWidget {
   final bool canManage;
-  final ValueNotifier<DateTime> mobileSelectedDateNotifier;
   final ValueNotifier<DateTime> startDateNotifier;
   final ValueNotifier<DateTime> endDateNotifier;
   final ValueNotifier<String> selectedEmployeeIdNotifier;
   final ValueNotifier<String> selectedShiftIdNotifier;
   final VoidCallback onOpenBulkShift;
   final ValueChanged<ShiftAssignment> onDeleteAssignment;
+  final TextEditingController searchController;
+  final ValueChanged<String> onSearchChanged;
+  final Function({
+    required DateTime startDate,
+    required DateTime endDate,
+    required String employeeId,
+    required Shift? shift,
+  })
+  onApply;
 
   const RosterTab({
     super.key,
     required this.canManage,
-    required this.mobileSelectedDateNotifier,
     required this.startDateNotifier,
     required this.endDateNotifier,
     required this.selectedEmployeeIdNotifier,
     required this.selectedShiftIdNotifier,
     required this.onOpenBulkShift,
     required this.onDeleteAssignment,
+    required this.searchController,
+    required this.onSearchChanged,
+    required this.onApply,
   });
 
   @override
@@ -47,11 +59,6 @@ class _RosterTabState extends State<RosterTab> {
   @override
   void initState() {
     super.initState();
-    widget.mobileSelectedDateNotifier.addListener(_mobileDateListener);
-    widget.startDateNotifier.addListener(_startDateListener);
-    widget.endDateNotifier.addListener(_endDateListener);
-    widget.selectedEmployeeIdNotifier.addListener(_employeeListener);
-    widget.selectedShiftIdNotifier.addListener(_shiftListener);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final shiftProvider = context.read<ShiftProvider>();
@@ -75,48 +82,6 @@ class _RosterTabState extends State<RosterTab> {
     });
   }
 
-  void _mobileDateListener() {
-    final day = widget.mobileSelectedDateNotifier.value;
-    _shiftProvider.getShiftAssignments(startDate: day, endDate: day, page: 1);
-  }
-
-  void _startDateListener() {
-    _shiftProvider.getShiftAssignments(
-      startDate: widget.startDateNotifier.value,
-      page: 1,
-    );
-  }
-
-  void _endDateListener() {
-    _shiftProvider.getShiftAssignments(
-      endDate: widget.endDateNotifier.value,
-      page: 1,
-    );
-  }
-
-  void _employeeListener() {
-    _shiftProvider.getShiftAssignments(
-      employeeId: widget.selectedEmployeeIdNotifier.value,
-      page: 1,
-    );
-  }
-
-  void _shiftListener() {
-    _shiftProvider.getShiftAssignments(
-      shiftId: widget.selectedShiftIdNotifier.value,
-      page: 1,
-    );
-  }
-
-  @override
-  void dispose() {
-    widget.mobileSelectedDateNotifier.removeListener(_mobileDateListener);
-    widget.startDateNotifier.removeListener(_startDateListener);
-    widget.endDateNotifier.removeListener(_endDateListener);
-    widget.selectedEmployeeIdNotifier.removeListener(_employeeListener);
-    widget.selectedShiftIdNotifier.removeListener(_shiftListener);
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -133,7 +98,16 @@ class _RosterTabState extends State<RosterTab> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildSevenDayStrip(),
+            _RosterFilterBar(
+              isMobile: true,
+              startDateNotifier: widget.startDateNotifier,
+              endDateNotifier: widget.endDateNotifier,
+              selectedEmployeeIdNotifier: widget.selectedEmployeeIdNotifier,
+              selectedShiftIdNotifier: widget.selectedShiftIdNotifier,
+              onApply: widget.onApply,
+              searchController: widget.searchController,
+              onSearchChanged: widget.onSearchChanged,
+            ),
             const SizedBox(height: AppSpacing.gutterLg),
             if (provider.isLoadingShiftAssignments &&
                 provider.shiftAssignments.isEmpty)
@@ -183,79 +157,6 @@ class _RosterTabState extends State<RosterTab> {
     );
   }
 
-  Widget _buildSevenDayStrip() {
-    return ValueListenableBuilder<DateTime>(
-      valueListenable: widget.mobileSelectedDateNotifier,
-      builder: (context, selectedDate, child) {
-        return Semantics(
-          label: 'Pilih tanggal',
-          child: Row(
-            children: List.generate(7, (index) {
-              final weekDays = _shiftProvider.weekDatesAround(selectedDate);
-              final day = weekDays[index];
-              final isSelected = AppDatePickerHelper.isSameDay(day, selectedDate);
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    right: index == weekDays.length - 1
-                        ? 0
-                        : AppSpacing.gutterXs,
-                  ),
-                  child: InkWell(
-                    onTap: () => widget.mobileSelectedDateNotifier.value = day,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 56),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.primaryTint
-                            : AppColors.surface,
-                        borderRadius: BorderRadius.circular(
-                          AppSpacing.radiusLg,
-                        ),
-                        border: Border.all(
-                          color: isSelected
-                              ? AppColors.primary
-                              : AppColors.outlineVariant,
-                          width: isSelected ? 1.5 : 1,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            AppDatePickerHelper.shortWeekday(day),
-                            style: AppTypography.labelSm.copyWith(
-                              color: isSelected
-                                  ? AppColors.primary
-                                  : AppColors.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            AppDatePickerHelper.dayTwoDigits(day),
-                            style: AppTypography.labelLg.copyWith(
-                              color: isSelected
-                                  ? AppColors.primary
-                                  : AppColors.onSurface,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ),
-        );
-      },
-    );
-  }
-
   Widget _buildWebView({required bool isDesktop}) {
     return ListenableBuilder(
       listenable: Listenable.merge([
@@ -270,7 +171,16 @@ class _RosterTabState extends State<RosterTab> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildWebFilterBar(context, isDesktop: isDesktop),
+                _RosterFilterBar(
+                  isDesktop: isDesktop,
+                  startDateNotifier: widget.startDateNotifier,
+                  endDateNotifier: widget.endDateNotifier,
+                  selectedEmployeeIdNotifier: widget.selectedEmployeeIdNotifier,
+                  selectedShiftIdNotifier: widget.selectedShiftIdNotifier,
+                  onApply: widget.onApply,
+                  searchController: widget.searchController,
+                  onSearchChanged: widget.onSearchChanged,
+                ),
                 const SizedBox(height: AppSpacing.gutterLg),
                 if (provider.isLoadingShiftAssignments &&
                     provider.shiftAssignments.isEmpty)
@@ -303,104 +213,6 @@ class _RosterTabState extends State<RosterTab> {
           },
         );
       },
-    );
-  }
-
-  Widget _buildWebFilterBar(BuildContext context, {required bool isDesktop}) {
-    final dateRangeRow = Row(
-      children: [
-        Expanded(
-          child: AppDatePickerField(
-            date: widget.startDateNotifier.value,
-            semanticsLabel: 'Minggu mulai',
-            onDateSelected: (picked) => widget.startDateNotifier.value = picked,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutterSm),
-          child: Text(
-            '–',
-            style: AppTypography.bodyMd.copyWith(
-              color: AppColors.onSurfaceVariant,
-            ),
-          ),
-        ),
-        Expanded(
-          child: AppDatePickerField(
-            date: widget.endDateNotifier.value,
-            semanticsLabel: 'Minggu akhir',
-            onDateSelected: (picked) => widget.endDateNotifier.value = picked,
-          ),
-        ),
-      ],
-    );
-
-    final employees = context.watch<EmployeeProvider>().activeEmployeeOptions;
-    final selectedEmployeeId =
-        employees.any((e) => e.id == widget.selectedEmployeeIdNotifier.value)
-        ? widget.selectedEmployeeIdNotifier.value
-        : '';
-
-    final employeeDropdown = AppFilterDropdown<String>(
-      value: selectedEmployeeId,
-      items: [
-        const DropdownMenuItem(value: '', child: Text('Karyawan: Semua')),
-        ...employees.map(
-          (emp) =>
-              DropdownMenuItem(value: emp.id, child: Text(emp.displayWithNIK)),
-        ),
-      ],
-      onChanged: (val) => widget.selectedEmployeeIdNotifier.value = val ?? '',
-    );
-
-    final shifts = context.watch<ShiftProvider>().activeShiftOptions;
-    final selectedShiftId =
-        shifts.any((s) => s.id == widget.selectedShiftIdNotifier.value)
-        ? widget.selectedShiftIdNotifier.value
-        : '';
-
-    final shiftDropdown = AppFilterDropdown<String>(
-      value: selectedShiftId,
-      items: [
-        const DropdownMenuItem(value: '', child: Text('Shift: Semua')),
-        ...shifts.map(
-          (shift) => DropdownMenuItem(value: shift.id, child: Text(shift.name)),
-        ),
-      ],
-      onChanged: (val) => widget.selectedShiftIdNotifier.value = val ?? '',
-    );
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.gutterMd),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      child: isDesktop
-          ? Row(
-              children: [
-                Expanded(flex: 5, child: dateRangeRow),
-                const SizedBox(width: AppSpacing.gutterMd),
-                Expanded(flex: 4, child: employeeDropdown),
-                const SizedBox(width: AppSpacing.gutterMd),
-                Expanded(flex: 3, child: shiftDropdown),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                dateRangeRow,
-                const SizedBox(height: AppSpacing.gutterMd),
-                Row(
-                  children: [
-                    Expanded(flex: 5, child: employeeDropdown),
-                    const SizedBox(width: AppSpacing.gutterMd),
-                    Expanded(flex: 4, child: shiftDropdown),
-                  ],
-                ),
-              ],
-            ),
     );
   }
 
@@ -1244,6 +1056,400 @@ class _RoasterMobileCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _RosterFilterBar extends StatelessWidget {
+  final ValueNotifier<DateTime> startDateNotifier;
+  final ValueNotifier<DateTime> endDateNotifier;
+  final ValueNotifier<String> selectedEmployeeIdNotifier;
+  final ValueNotifier<String> selectedShiftIdNotifier;
+
+  final bool isDesktop;
+  final bool isMobile;
+
+  final TextEditingController searchController;
+  final ValueChanged<String> onSearchChanged;
+
+  final Function({
+    required DateTime startDate,
+    required DateTime endDate,
+    required String employeeId,
+    required Shift? shift,
+  })
+  onApply;
+
+  const _RosterFilterBar({
+    required this.onApply,
+    required this.startDateNotifier,
+    required this.endDateNotifier,
+    required this.selectedEmployeeIdNotifier,
+    required this.selectedShiftIdNotifier,
+    this.isDesktop = false,
+    this.isMobile = false,
+    required this.searchController,
+    required this.onSearchChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (isMobile) {
+      return IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(child: _buildSearchBar()),
+            const SizedBox(width: AppSpacing.gutterMd),
+            Material(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+              child: InkWell(
+                onTap: () => _showFilterBottomSheet(context),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.gutterMd,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(
+                      AppSpacing.radiusDefault,
+                    ),
+                    border: Border.all(
+                      color: AppColors.outlineVariant,
+                      width: 1.1,
+                    ),
+                  ),
+                  child: const Center(
+                    child: Icon(Icons.filter_alt_outlined, size: 18),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.gutterMd),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: isDesktop
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSearchBar(),
+                const SizedBox(height: AppSpacing.gutterMd),
+                Row(
+                  children: [
+                    Expanded(flex: 5, child: _buildDateRangePicker()),
+                    const SizedBox(width: AppSpacing.gutterMd),
+                    Expanded(flex: 4, child: _buildEmployeePicker(context)),
+                    const SizedBox(width: AppSpacing.gutterMd),
+                    Expanded(flex: 3, child: _buildShiftPicker(context)),
+                  ],
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSearchBar(),
+                const SizedBox(height: AppSpacing.gutterMd),
+                _buildDateRangePicker(),
+                const SizedBox(height: AppSpacing.gutterMd),
+                Row(
+                  children: [
+                    Expanded(flex: 5, child: _buildEmployeePicker(context)),
+                    const SizedBox(width: AppSpacing.gutterMd),
+                    Expanded(flex: 4, child: _buildShiftPicker(context)),
+                  ],
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return AppSearchField(
+      controller: searchController,
+      hintText: 'Cari nama karyawan...',
+      onChanged: onSearchChanged,
+    );
+  }
+
+  // Desktop/tablet: perubahan tanggal langsung diterapkan.
+  Widget _buildDateRangePicker() {
+    return Row(
+      children: [
+        Expanded(
+          child: AppDatePickerField(
+            date: startDateNotifier.value,
+            semanticsLabel: 'Minggu mulai',
+            onDateSelected: (picked) {
+              startDateNotifier.value = picked;
+              _applyCurrentFilters();
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutterSm),
+          child: Text(
+            '–',
+            style: AppTypography.bodyMd.copyWith(
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Expanded(
+          child: AppDatePickerField(
+            date: endDateNotifier.value,
+            semanticsLabel: 'Minggu akhir',
+            onDateSelected: (picked) {
+              endDateNotifier.value = picked;
+              _applyCurrentFilters();
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmployeePicker(BuildContext context) {
+    final employees = context.watch<EmployeeProvider>().activeEmployeeOptions;
+
+    final selectedEmployeeId =
+        employees.any((e) => e.id == selectedEmployeeIdNotifier.value)
+        ? selectedEmployeeIdNotifier.value
+        : '';
+
+    return AppFilterDropdown<String>(
+      value: selectedEmployeeId,
+      items: [
+        const DropdownMenuItem(value: '', child: Text('Karyawan: Semua')),
+        ...employees.map(
+          (emp) =>
+              DropdownMenuItem(value: emp.id, child: Text(emp.displayWithNIK)),
+        ),
+      ],
+      onChanged: (val) {
+        selectedEmployeeIdNotifier.value = val ?? '';
+        _applyCurrentFilters();
+      },
+    );
+  }
+
+  Widget _buildShiftPicker(BuildContext context) {
+    final shifts = context.watch<ShiftProvider>().activeShiftOptions;
+
+    final selectedShiftId =
+        shifts.any((s) => s.id == selectedShiftIdNotifier.value)
+        ? selectedShiftIdNotifier.value
+        : '';
+
+    return AppFilterDropdown<String>(
+      value: selectedShiftId,
+      items: [
+        const DropdownMenuItem(value: '', child: Text('Shift: Semua')),
+        ...shifts.map(
+          (shift) => DropdownMenuItem(value: shift.id, child: Text(shift.name)),
+        ),
+      ],
+      onChanged: (val) {
+        selectedShiftIdNotifier.value = val ?? '';
+        _applyCurrentFilters();
+      },
+    );
+  }
+
+  void _applyCurrentFilters() {
+    final shifts = _getCurrentShifts();
+
+    final selectedShift = shifts
+        .where((shift) => shift.id == selectedShiftIdNotifier.value)
+        .firstOrNull;
+
+    onApply(
+      startDate: startDateNotifier.value,
+      endDate: endDateNotifier.value,
+      employeeId: selectedEmployeeIdNotifier.value,
+      shift: selectedShift,
+    );
+  }
+
+  List<Shift> _getCurrentShifts() {
+    // Tidak digunakan untuk mengambil data provider.
+    // Method ini sengaja tidak dipakai karena provider membutuhkan context.
+    return [];
+  }
+
+  void _showFilterBottomSheet(BuildContext context) {
+    final employees = context.read<EmployeeProvider>().activeEmployeeOptions;
+
+    final shifts = context.read<ShiftProvider>().activeShiftOptions;
+
+    // Temporary filter values.
+    DateTime tempStartDate = startDateNotifier.value;
+    DateTime tempEndDate = endDateNotifier.value;
+    String tempEmployeeId = selectedEmployeeIdNotifier.value;
+    String tempShiftId = selectedShiftIdNotifier.value;
+
+    AppBottomSheet.show(
+      context: context,
+      title: 'Filter Penugasan Shift',
+      content: StatefulBuilder(
+        builder: (context, setModalState) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: AppDatePickerField(
+                      date: tempStartDate,
+                      semanticsLabel: 'Tanggal mulai',
+                      onDateSelected: (picked) {
+                        setModalState(() {
+                          tempStartDate = picked;
+                        });
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.gutterSm,
+                    ),
+                    child: Text(
+                      '–',
+                      style: AppTypography.bodyMd.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: AppDatePickerField(
+                      date: tempEndDate,
+                      semanticsLabel: 'Tanggal akhir',
+                      onDateSelected: (picked) {
+                        setModalState(() {
+                          tempEndDate = picked;
+                        });
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.gutterMd),
+              AppFilterDropdown<String>(
+                value: employees.any((e) => e.id == tempEmployeeId)
+                    ? tempEmployeeId
+                    : '',
+                items: [
+                  DropdownMenuItem(
+                    value: '',
+                    child: Text('Semua Karyawan (${employees.length})'),
+                  ),
+                  ...employees.map(
+                    (emp) => DropdownMenuItem(
+                      value: emp.id,
+                      child: Text(emp.displayWithNIK),
+                    ),
+                  ),
+                ],
+                onChanged: (val) {
+                  setModalState(() {
+                    tempEmployeeId = val ?? '';
+                  });
+                },
+              ),
+              const SizedBox(height: AppSpacing.gutterMd),
+              AppFilterDropdown<String>(
+                value: shifts.any((s) => s.id == tempShiftId)
+                    ? tempShiftId
+                    : '',
+                items: [
+                  DropdownMenuItem(
+                    value: '',
+                    child: Text('Semua Shift (${shifts.length})'),
+                  ),
+                  ...shifts.map(
+                    (shift) => DropdownMenuItem(
+                      value: shift.id,
+                      child: Text(shift.name),
+                    ),
+                  ),
+                ],
+                onChanged: (val) {
+                  setModalState(() {
+                    tempShiftId = val ?? '';
+                  });
+                },
+              ),
+              const SizedBox(height: AppSpacing.gutterLg),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        final now = DateTime.now();
+
+                        // Awal minggu: Senin.
+                        final firstDay = DateTime(
+                          now.year,
+                          now.month,
+                          now.day,
+                        ).subtract(Duration(days: now.weekday - 1));
+
+                        final lastDay = firstDay.add(const Duration(days: 6));
+
+                        setModalState(() {
+                          tempStartDate = firstDay;
+                          tempEndDate = lastDay;
+                          tempEmployeeId = '';
+                          tempShiftId = '';
+                        });
+                      },
+                      child: const Text('Reset'),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.gutterMd),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        // Update filter utama hanya setelah Terapkan.
+                        startDateNotifier.value = tempStartDate;
+                        endDateNotifier.value = tempEndDate;
+                        selectedEmployeeIdNotifier.value = tempEmployeeId;
+                        selectedShiftIdNotifier.value = tempShiftId;
+
+                        final selectedShift = shifts
+                            .where((shift) => shift.id == tempShiftId)
+                            .firstOrNull;
+
+                        onApply(
+                          startDate: tempStartDate,
+                          endDate: tempEndDate,
+                          employeeId: tempEmployeeId,
+                          shift: selectedShift,
+                        );
+
+                        Navigator.pop(context);
+                      },
+                      child: const Text('Terapkan'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.space20),
+            ],
+          );
+        },
       ),
     );
   }
