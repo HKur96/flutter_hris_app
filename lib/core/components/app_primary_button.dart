@@ -8,6 +8,7 @@ class AppPrimaryButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final bool isFullWidth;
   final bool isLoading;
+  final IconData? icon;
 
   const AppPrimaryButton({
     super.key,
@@ -15,6 +16,7 @@ class AppPrimaryButton extends StatelessWidget {
     required this.onPressed,
     this.isFullWidth = false,
     this.isLoading = false,
+    this.icon,
   });
 
   @override
@@ -57,9 +59,20 @@ class AppPrimaryButton extends StatelessWidget {
                   color: AppColors.onPrimary,
                 ),
               )
-            : Text(
-                label,
-                style: AppTypography.labelLg.copyWith(color: AppColors.onPrimary),
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 18),
+                    const SizedBox(width: AppSpacing.gutterXs),
+                  ],
+                  Text(
+                    label,
+                    style: AppTypography.labelLg.copyWith(
+                      color: AppColors.onPrimary,
+                    ),
+                  ),
+                ],
               ),
       ),
     );

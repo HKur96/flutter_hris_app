@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/components/app_data_table.dart';
+import 'package:flutter_hris_app/core/components/app_date_picker_field.dart';
 import 'package:flutter_hris_app/core/components/app_dropdown.dart';
 import 'package:flutter_hris_app/core/components/app_empty_card.dart';
 import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
@@ -192,7 +193,7 @@ class _RosterTabState extends State<RosterTab> {
             children: List.generate(7, (index) {
               final weekDays = _shiftProvider.weekDatesAround(selectedDate);
               final day = weekDays[index];
-              final isSelected = ShiftDateHelper.isSameDay(day, selectedDate);
+              final isSelected = AppDatePickerHelper.isSameDay(day, selectedDate);
               return Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(
@@ -223,7 +224,7 @@ class _RosterTabState extends State<RosterTab> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            ShiftDateHelper.shortWeekday(day),
+                            AppDatePickerHelper.shortWeekday(day),
                             style: AppTypography.labelSm.copyWith(
                               color: isSelected
                                   ? AppColors.primary
@@ -232,7 +233,7 @@ class _RosterTabState extends State<RosterTab> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            ShiftDateHelper.dayTwoDigits(day),
+                            AppDatePickerHelper.dayTwoDigits(day),
                             style: AppTypography.labelLg.copyWith(
                               color: isSelected
                                   ? AppColors.primary
@@ -309,7 +310,7 @@ class _RosterTabState extends State<RosterTab> {
     final dateRangeRow = Row(
       children: [
         Expanded(
-          child: ShiftDatePickerField(
+          child: AppDatePickerField(
             date: widget.startDateNotifier.value,
             semanticsLabel: 'Minggu mulai',
             onDateSelected: (picked) => widget.startDateNotifier.value = picked,
@@ -325,7 +326,7 @@ class _RosterTabState extends State<RosterTab> {
           ),
         ),
         Expanded(
-          child: ShiftDatePickerField(
+          child: AppDatePickerField(
             date: widget.endDateNotifier.value,
             semanticsLabel: 'Minggu akhir',
             onDateSelected: (picked) => widget.endDateNotifier.value = picked,
@@ -340,7 +341,7 @@ class _RosterTabState extends State<RosterTab> {
         ? widget.selectedEmployeeIdNotifier.value
         : '';
 
-    final employeeDropdown = ShiftFilterDropdown<String>(
+    final employeeDropdown = AppFilterDropdown<String>(
       value: selectedEmployeeId,
       items: [
         const DropdownMenuItem(value: '', child: Text('Karyawan: Semua')),
@@ -358,7 +359,7 @@ class _RosterTabState extends State<RosterTab> {
         ? widget.selectedShiftIdNotifier.value
         : '';
 
-    final shiftDropdown = ShiftFilterDropdown<String>(
+    final shiftDropdown = AppFilterDropdown<String>(
       value: selectedShiftId,
       items: [
         const DropdownMenuItem(value: '', child: Text('Shift: Semua')),
@@ -408,7 +409,7 @@ class _RosterTabState extends State<RosterTab> {
       cells: [
         DataCell(
           Text(
-            ShiftDateHelper.formatDayDate(item.date),
+            AppDatePickerHelper.formatDayDate(item.date),
             style: AppTypography.bodyMd.copyWith(
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
@@ -619,8 +620,8 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
       return;
     }
 
-    final fromDate = ShiftDateHelper.dateOnly(_fromDateNotifier.value);
-    final toDate = ShiftDateHelper.dateOnly(_toDateNotifier.value);
+    final fromDate = AppDatePickerHelper.dateOnly(_fromDateNotifier.value);
+    final toDate = AppDatePickerHelper.dateOnly(_toDateNotifier.value);
     if (toDate.isBefore(fromDate)) {
       _collisionErrorNotifier.value =
           'Tanggal akhir tidak boleh lebih awal dari tanggal mulai.';
@@ -854,7 +855,7 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
                               : (shifts.isNotEmpty
                                     ? availableShifts.first.id
                                     : '');
-                          return AppDropdown<String>(
+                          return AppLabeledDropdown<String>(
                             label: '1. Pilih Shift',
                             value: validValue,
                             items: dropdownItems,
@@ -876,7 +877,7 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
                         Expanded(
                           child: ValueListenableBuilder<DateTime>(
                             valueListenable: _fromDateNotifier,
-                            builder: (_, date, _) => ShiftDatePickerField(
+                            builder: (_, date, _) => AppDatePickerField(
                               date: date,
                               semanticsLabel: 'Dari tanggal',
                               onDateSelected: (picked) =>
@@ -888,7 +889,7 @@ class _BulkShiftDialogState extends State<_BulkShiftDialog> {
                         Expanded(
                           child: ValueListenableBuilder<DateTime>(
                             valueListenable: _toDateNotifier,
-                            builder: (_, date, _) => ShiftDatePickerField(
+                            builder: (_, date, _) => AppDatePickerField(
                               date: date,
                               semanticsLabel: 'Sampai tanggal',
                               onDateSelected: (picked) =>

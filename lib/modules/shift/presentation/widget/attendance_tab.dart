@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/components/app_data_table.dart';
+import 'package:flutter_hris_app/core/components/app_date_picker_field.dart';
 import 'package:flutter_hris_app/core/components/app_dropdown.dart';
 import 'package:flutter_hris_app/core/components/app_empty_card.dart';
 import 'package:flutter_hris_app/core/components/app_text_field.dart';
@@ -155,7 +156,7 @@ class _AttendanceTabState extends State<AttendanceTab> {
                 Row(
                   children: [
                     Expanded(
-                      child: ShiftDatePickerField(
+                      child: AppDatePickerField(
                         date: widget.mobileDateNotifier.value,
                         height: 44,
                         semanticsLabel: 'Tanggal',
@@ -165,7 +166,7 @@ class _AttendanceTabState extends State<AttendanceTab> {
                     ),
                     const SizedBox(width: AppSpacing.gutterSm),
                     Expanded(
-                      child: ShiftFilterDropdown<AttendanceStatus?>(
+                      child: AppFilterDropdown<AttendanceStatus?>(
                         value: widget.selectedStatusNotifier.value,
                         height: 44,
                         items: _statusMenuItems(),
@@ -344,7 +345,7 @@ class _AttendanceTabState extends State<AttendanceTab> {
     final dateRangeRow = Row(
       children: [
         Expanded(
-          child: ShiftDatePickerField(
+          child: AppDatePickerField(
             date: widget.startDateNotifier.value,
             semanticsLabel: 'Tanggal mulai',
             onDateSelected: (picked) => widget.startDateNotifier.value = picked,
@@ -360,7 +361,7 @@ class _AttendanceTabState extends State<AttendanceTab> {
           ),
         ),
         Expanded(
-          child: ShiftDatePickerField(
+          child: AppDatePickerField(
             date: widget.endDateNotifier.value,
             semanticsLabel: 'Tanggal akhir',
             onDateSelected: (picked) => widget.endDateNotifier.value = picked,
@@ -375,7 +376,7 @@ class _AttendanceTabState extends State<AttendanceTab> {
         ? widget.selectedEmployeeIdNotifier.value
         : '';
 
-    final employeeDropdown = ShiftFilterDropdown<String>(
+    final employeeDropdown = AppFilterDropdown<String>(
       value: validEmployeeId,
       items: [
         DropdownMenuItem(
@@ -390,7 +391,7 @@ class _AttendanceTabState extends State<AttendanceTab> {
       onChanged: (val) => widget.selectedEmployeeIdNotifier.value = val ?? '',
     );
 
-    final statusDropdown = ShiftFilterDropdown<AttendanceStatus?>(
+    final statusDropdown = AppFilterDropdown<AttendanceStatus?>(
       value: widget.selectedStatusNotifier.value,
       items: _statusMenuItems(),
       onChanged: (val) => widget.selectedStatusNotifier.value = val,
@@ -456,7 +457,7 @@ class _AttendanceTabState extends State<AttendanceTab> {
         ),
         DataCell(
           Text(
-            ShiftDateHelper.formatShortDate(record.date),
+            AppDatePickerHelper.formatShortDate(record.date),
             style: tabularStyle,
           ),
         ),
@@ -901,7 +902,7 @@ class _AttendanceFormDialogState extends State<_AttendanceFormDialog> {
                                     ),
                                 ];
 
-                          return AppDropdown<String>(
+                          return AppLabeledDropdown<String>(
                             label: 'Karyawan',
                             value: items.any((item) => item.value == validEmpId)
                                 ? validEmpId
@@ -919,7 +920,7 @@ class _AttendanceFormDialogState extends State<_AttendanceFormDialog> {
                       const SizedBox(height: 6),
                       ValueListenableBuilder<DateTime>(
                         valueListenable: _dateNotifier,
-                        builder: (_, date, _) => ShiftDatePickerField(
+                        builder: (_, date, _) => AppDatePickerField(
                           date: date,
                           onDateSelected: (picked) =>
                               _dateNotifier.value = picked,
@@ -929,7 +930,7 @@ class _AttendanceFormDialogState extends State<_AttendanceFormDialog> {
                       ValueListenableBuilder<AttendanceStatus>(
                         valueListenable: _statusNotifier,
                         builder: (_, status, _) =>
-                            AppDropdown<AttendanceStatus>(
+                            AppLabeledDropdown<AttendanceStatus>(
                               label: 'Status Presensi',
                               value: status,
                               items: AttendanceStatus.values
@@ -1082,7 +1083,7 @@ class _AttendanceMobileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheduleLabel = isShift ? record.shiftName : 'Jam Reguler';
     final metaParts = [
-      ShiftDateHelper.formatShortDate(record.date),
+      AppDatePickerHelper.formatShortDate(record.date),
       scheduleLabel,
       if (record.displayClockIn != '') record.displayClockIn,
       if (record.displayClockOut != '') record.displayClockOut,

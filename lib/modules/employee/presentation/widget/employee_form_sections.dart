@@ -287,7 +287,7 @@ class _CreateUserDialogState extends State<_CreateUserDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      AppDropdown<Role>(
+                      AppLabeledDropdown<Role>(
                         label: 'Role',
                         value: _selectedRole,
                         contentPadding: const EdgeInsets.symmetric(
@@ -433,7 +433,7 @@ class EmployeeQuickAccountSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final roleField = AppDropdown<Role>(
+    final roleField = AppLabeledDropdown<Role>(
       label: 'Role',
       value: selectedRole,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

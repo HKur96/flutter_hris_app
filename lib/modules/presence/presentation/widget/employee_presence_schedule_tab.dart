@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/components/app_card.dart';
+import 'package:flutter_hris_app/core/components/app_date_picker_field.dart';
 import 'package:flutter_hris_app/core/components/app_empty_card.dart';
 import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
@@ -213,7 +214,7 @@ class _EmployeePresenceScheduleTabState
             children: [
               SizedBox(
                 width: 148,
-                child: ShiftDatePickerField(
+                child: AppDatePickerField(
                   date: widget.startDateNotifier.value,
                   height: 36,
                   semanticsLabel: 'Tanggal mulai jadwal',
@@ -231,7 +232,7 @@ class _EmployeePresenceScheduleTabState
               ),
               SizedBox(
                 width: 148,
-                child: ShiftDatePickerField(
+                child: AppDatePickerField(
                   date: widget.endDateNotifier.value,
                   height: 36,
                   semanticsLabel: 'Tanggal akhir jadwal',
@@ -343,7 +344,7 @@ class _ScheduleCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          ShiftDateHelper.formatDayDate(item.date),
+                          AppDatePickerHelper.formatDayDate(item.date),
                           style: AppTypography.labelLg.copyWith(
                             color: AppColors.onSurface,
                             fontFeatures: const [FontFeature.tabularFigures()],
@@ -391,7 +392,7 @@ class _ScheduleCard extends StatelessWidget {
                         runSpacing: AppSpacing.gutterXs,
                         children: [
                           Text(
-                            ShiftDateHelper.formatDayDate(item.date),
+                            AppDatePickerHelper.formatDayDate(item.date),
                             style: AppTypography.titleMd.copyWith(
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),

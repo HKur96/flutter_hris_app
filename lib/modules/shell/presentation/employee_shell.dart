@@ -7,6 +7,7 @@ import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provide
 import 'package:flutter_hris_app/modules/dashboard/presentation/screen/employee_dashboard_screen.dart';
 import 'package:flutter_hris_app/modules/presence/domain/entity/employee_presence_models.dart';
 import 'package:flutter_hris_app/modules/presence/presentation/screen/employee_presence_screen.dart';
+import 'package:flutter_hris_app/modules/piece_rate/presentation/screen/my_piece_rate_screen.dart';
 import 'package:provider/provider.dart';
 
 /// State presensi karyawan:
@@ -46,6 +47,12 @@ class _EmployeeSheelState extends State<EmployeeShell> {
   static const _navItems = [
     ('beranda', Icons.home_outlined, Icons.home, 'Beranda'),
     ('presensi', Icons.schedule_outlined, Icons.schedule, 'Presensi'),
+    (
+      'borongan-saya',
+      Icons.inventory_2_outlined,
+      Icons.inventory_2,
+      'Hasil Borongan',
+    ),
     ('cuti', Icons.event_note_outlined, Icons.event_note, 'Cuti & Izin'),
     ('slip-gaji', Icons.receipt_long_outlined, Icons.receipt_long, 'Slip Gaji'),
     ('profil', Icons.person_outline, Icons.person, 'Profil'),
@@ -127,9 +134,15 @@ class _EmployeeSheelState extends State<EmployeeShell> {
                           user: user,
                         );
                       }
+                      if (activeNav == 'borongan-saya') {
+                        return const MyPieceRateView(
+                          key: ValueKey('employee_nav_borongan'),
+                        );
+                      }
                       return EmployeeDashboardScreen(
                         user: user,
-                        initialHeroState: EmployeePresenceHeroState.notCheckedIn,
+                        initialHeroState:
+                            EmployeePresenceHeroState.notCheckedIn,
                       );
                     },
                   ),
@@ -261,7 +274,7 @@ class _EmployeeSheelState extends State<EmployeeShell> {
                   (item) => BottomNavigationBarItem(
                     icon: Icon(item.$2),
                     activeIcon: Icon(item.$3),
-                    label: item.$4,
+                    label: item.$1 == 'borongan-saya' ? 'Borongan' : item.$4,
                   ),
                 )
                 .toList(),

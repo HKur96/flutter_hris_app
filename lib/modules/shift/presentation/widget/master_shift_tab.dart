@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hris_app/core/components/app_data_table.dart';
+import 'package:flutter_hris_app/core/components/app_dropdown.dart';
 import 'package:flutter_hris_app/core/components/app_empty_card.dart';
 import 'package:flutter_hris_app/core/components/app_search_field.dart';
 import 'package:flutter_hris_app/core/components/app_text_field.dart';
@@ -287,7 +288,7 @@ class _MasterShiftTabState extends State<MasterShiftTab> {
       onChanged: (val) => widget.searchQueryNotifier.value = val,
     );
 
-    final statusDropdown = ShiftFilterDropdown<ShiftStatusFilter>(
+    final statusDropdown = AppFilterDropdown<ShiftStatusFilter>(
       value: widget.statusFilterNotifier.value,
       items: ShiftStatusFilter.values
           .map(

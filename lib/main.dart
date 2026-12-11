@@ -14,6 +14,8 @@ import 'package:flutter_hris_app/modules/onboarding/presentation/screen/onboardi
 import 'package:flutter_hris_app/modules/onboarding/presentation/screen/owner_setup_screen.dart';
 import 'package:flutter_hris_app/modules/presence/data/repository/presence_repository_impl.dart';
 import 'package:flutter_hris_app/modules/presence/presentation/provider/presence_provider.dart';
+import 'package:flutter_hris_app/modules/piece_rate/data/repository/piece_rate_repository_impl.dart';
+import 'package:flutter_hris_app/modules/piece_rate/presentation/provider/piece_rate_provider.dart';
 import 'package:flutter_hris_app/modules/shift/data/repository/shift_repository_impl.dart';
 import 'package:flutter_hris_app/modules/shift/presentation/provider/shift_provider.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -49,13 +51,19 @@ class MyApp extends StatelessWidget {
             create: (_) => AuthProvider(repository: AuthRepositoryImpl()),
           ),
           ChangeNotifierProvider(
-            create: (_) => EmployeeProvider(repository: EmployeeRepositoryImpl()),
+            create: (_) =>
+                EmployeeProvider(repository: EmployeeRepositoryImpl()),
           ),
           ChangeNotifierProvider(
             create: (_) => ShiftProvider(repository: ShiftRepositoryImpl()),
           ),
           ChangeNotifierProvider(
-            create: (_) => PresenceProvider(repository: PresenceRepositoryImpl()),
+            create: (_) =>
+                PresenceProvider(repository: PresenceRepositoryImpl()),
+          ),
+          ChangeNotifierProvider(
+            create: (_) =>
+                PieceRateProvider(repository: PieceRateRepositoryImpl()),
           ),
         ],
         child: MaterialApp(
@@ -80,12 +88,15 @@ class MyApp extends StatelessWidget {
           ],
           routes: {
             AppConstants.kRouteRoot: (context) => const SplashScreen(),
-            AppConstants.kRouteOwnerSetup: (context) => const OwnerSetupScreen(),
-            AppConstants.kRouteOnboarding: (context) => const OnboardingScreen(),
+            AppConstants.kRouteOwnerSetup: (context) =>
+                const OwnerSetupScreen(),
+            AppConstants.kRouteOnboarding: (context) =>
+                const OnboardingScreen(),
             AppConstants.kRouteSplash: (context) => const SplashScreen(),
             AppConstants.kRouteLogin: (context) => const LoginScreen(),
             AppConstants.kRouteAdminShell: (context) => const AdminShell(),
-            AppConstants.kRouteEmployeeShell: (context) => const EmployeeShell(),
+            AppConstants.kRouteEmployeeShell: (context) =>
+                const EmployeeShell(),
             ...AdminRoutes.routes,
             ...EmployeeRoutes.routes,
           },

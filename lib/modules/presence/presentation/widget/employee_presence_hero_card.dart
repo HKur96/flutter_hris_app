@@ -60,8 +60,11 @@ class EmployeePresenceHeroCard extends StatelessWidget {
           _UserInfoTimeZone(isMobile: isMobile, timeZone: timeZone),
           SizedBox(height: sectionGap),
           _buildScheduleStrip(),
-          SizedBox(height: sectionGap),
-          _buildGpsAndNoteSection(),
+          if (heroState != EmployeePresenceHeroState.blockedError &&
+              heroState != EmployeePresenceHeroState.completed) ...[
+            SizedBox(height: sectionGap),
+            _buildNoteSection(),
+          ],
           SizedBox(height: sectionGap),
           _buildHeroStateFooter(),
         ],
@@ -92,7 +95,7 @@ class EmployeePresenceHeroCard extends StatelessWidget {
     );
   }
 
-  Widget _buildGpsAndNoteSection() {
+  Widget _buildNoteSection() {
     final noteField = AppTextField(
       controller: noteController,
       hintText: 'Catatan presensi (opsional, mis. tugas luar kota)',
@@ -102,22 +105,17 @@ class EmployeePresenceHeroCard extends StatelessWidget {
     if (isMobile) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          noteField,
-        ],
+        children: [noteField],
       );
     }
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(flex: 7, child: noteField),
-      ],
+      children: [Expanded(flex: 7, child: noteField)],
     );
   }
 
   Widget _buildHeroStateFooter() {
-    print('aaa $heroState');
     switch (heroState) {
       case EmployeePresenceHeroState.notCheckedIn:
         return Container(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
 import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
+import 'package:flutter_hris_app/modules/piece_rate/presentation/screen/my_piece_rate_screen.dart';
 import 'package:flutter_hris_app/modules/shell/presentation/admin_shell.dart';
 import 'package:flutter_hris_app/modules/shell/presentation/employee_shell.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,10 +66,13 @@ void main() {
         );
         expect(bottomNav.currentIndex, 0);
         expect(bottomNav.items.length, 5);
-        expect(
-          bottomNav.items.map((item) => item.label).toList(),
-          ['Beranda', 'Karyawan', 'Shift & Presensi', 'Approval', 'Lainnya'],
-        );
+        expect(bottomNav.items.map((item) => item.label).toList(), [
+          'Beranda',
+          'Karyawan',
+          'Shift & Presensi',
+          'Approval',
+          'Lainnya',
+        ]);
 
         // Berpindah ke tab Karyawan
         await tester.tap(find.text('Karyawan'));
@@ -149,10 +153,25 @@ void main() {
           find.byType(BottomNavigationBar),
         );
         expect(bottomNav.currentIndex, 0);
+        expect(bottomNav.items.map((item) => item.label).toList(), [
+          'Beranda',
+          'Presensi',
+          'Borongan',
+          'Cuti & Izin',
+          'Slip Gaji',
+          'Profil',
+        ]);
+
+        await tester.tap(find.text('Borongan'));
+        await tester.pumpAndSettle();
         expect(
-          bottomNav.items.map((item) => item.label).toList(),
-          ['Beranda', 'Presensi', 'Cuti & Izin', 'Slip Gaji', 'Profil'],
+          tester
+              .widget<BottomNavigationBar>(find.byType(BottomNavigationBar))
+              .currentIndex,
+          2,
         );
+        expect(find.byType(MyPieceRateView), findsOneWidget);
+        expect(find.text('Hasil Borongan Saya'), findsOneWidget);
 
         await tester.tap(find.text('Cuti & Izin'));
         await tester.pumpAndSettle();
@@ -160,7 +179,7 @@ void main() {
           tester
               .widget<BottomNavigationBar>(find.byType(BottomNavigationBar))
               .currentIndex,
-          2,
+          3,
         );
 
         await tester.tap(find.byIcon(Icons.logout));
@@ -176,10 +195,7 @@ void main() {
         await setViewport(tester, desktopSize);
 
         await tester.pumpWidget(
-          createTestApp(
-            screenSize: desktopSize,
-            child: const EmployeeShell(),
-          ),
+          createTestApp(screenSize: desktopSize, child: const EmployeeShell()),
         );
         await tester.pumpAndSettle();
 
@@ -187,6 +203,7 @@ void main() {
         expect(find.byType(Drawer), findsNothing);
         expect(find.byIcon(Icons.menu), findsNothing);
         expect(find.text('Cuti & Izin'), findsOneWidget);
+        expect(find.text('Hasil Borongan'), findsOneWidget);
         expect(find.text('Keluar'), findsOneWidget);
       },
     );

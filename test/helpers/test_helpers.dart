@@ -15,6 +15,11 @@ import 'package:flutter_hris_app/modules/employee/domain/entity/employee_record.
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee_user.dart';
 import 'package:flutter_hris_app/modules/employee/domain/repository/employee_repository.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
+import 'package:flutter_hris_app/modules/piece_rate/domain/entity/piece_rate_enums.dart';
+import 'package:flutter_hris_app/modules/piece_rate/domain/entity/piece_rate_entry.dart';
+import 'package:flutter_hris_app/modules/piece_rate/domain/entity/piece_rate_item.dart';
+import 'package:flutter_hris_app/modules/piece_rate/domain/repository/piece_rate_repository.dart';
+import 'package:flutter_hris_app/modules/piece_rate/presentation/provider/piece_rate_provider.dart';
 import 'package:flutter_hris_app/modules/presence/domain/entity/presence_history.dart';
 import 'package:flutter_hris_app/modules/presence/domain/repository/presence_repository.dart';
 import 'package:flutter_hris_app/modules/presence/presentation/provider/presence_provider.dart';
@@ -1420,6 +1425,277 @@ class FakePresenceRepository implements PresenceRepository {
   }
 }
 
+/// Fake Piece Rate Repository untuk pengujian modul Produksi Borongan.
+class FakePieceRateRepository implements PieceRateRepository {
+  final List<PieceRateItem> items;
+  final List<PieceRateEntry> entries;
+  bool shouldFail = false;
+  String failMessage = 'Gagal memuat data borongan';
+
+  FakePieceRateRepository({
+    List<PieceRateItem>? initialItems,
+    List<PieceRateEntry>? initialEntries,
+  }) : items = List<PieceRateItem>.from(initialItems ?? defaultItems),
+       entries = List<PieceRateEntry>.from(initialEntries ?? defaultEntries);
+
+  static final List<PieceRateItem> defaultItems = [
+    const PieceRateItem(
+      id: 'item-tas-ransel',
+      code: 'TAS-RANSEL-01',
+      name: 'Tas Ransel Kulit',
+      description: 'Tas ransel custom kulit sapi asli',
+      rate: 45000,
+      unit: 'pcs',
+      isActive: true,
+    ),
+    const PieceRateItem(
+      id: 'item-tote-bag',
+      code: 'TOTE-KANVAS-02',
+      name: 'Tote Bag Kanvas',
+      description: 'Tote bag kanvas premium full resleting',
+      rate: 30000,
+      unit: 'pcs',
+      isActive: true,
+    ),
+    const PieceRateItem(
+      id: 'item-dompet',
+      code: 'DMPT-KULIT-03',
+      name: 'Dompet Kulit Lipat',
+      description: 'Dompet kulit lipat bifold jahitan tangan',
+      rate: 15000,
+      unit: 'pcs',
+      isActive: false,
+    ),
+  ];
+
+  static final List<PieceRateEntry> defaultEntries = _buildDefaultEntries();
+
+  static List<PieceRateEntry> _buildDefaultEntries() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return [
+      PieceRateEntry(
+        id: 'entry-1',
+        employeeId: 'emp-1',
+        employeeName: 'Budi Santoso',
+        employeeNik: 'SBX-0014',
+        employeeCompensationType: CompensationType.hybrid,
+        itemId: 'item-tas-ransel',
+        itemName: 'Tas Ransel Kulit',
+        itemCode: 'TAS-RANSEL-01',
+        itemUnit: 'pcs',
+        workDate: today,
+        quantity: 24,
+        rate: 45000,
+        totalAmount: 1080000,
+        notes: 'Batch pagi selesai',
+      ),
+      PieceRateEntry(
+        id: 'entry-2',
+        employeeId: 'emp-2',
+        employeeName: 'Siti Aminah',
+        employeeNik: 'SBX-0018',
+        employeeCompensationType: CompensationType.performance,
+        itemId: 'item-tote-bag',
+        itemName: 'Tote Bag Kanvas',
+        itemCode: 'TOTE-KANVAS-02',
+        itemUnit: 'pcs',
+        workDate: today.subtract(const Duration(days: 1)),
+        quantity: 36,
+        rate: 30000,
+        totalAmount: 1080000,
+      ),
+    ];
+  }
+
+  static const Map<String, (String, String, CompensationType)> _employeeInfo = {
+    'emp-1': ('Budi Santoso', 'SBX-0014', CompensationType.hybrid),
+    'emp-2': ('Siti Aminah', 'SBX-0018', CompensationType.performance),
+    'emp-3': ('Dewi Kartika', 'SBX-0021', CompensationType.fixed),
+  };
+
+  BasePagination<T> _page<T>(List<T> all, int page, int limit) {
+    final total = all.length;
+    final start = (page - 1) * limit;
+    final slice = start >= total
+        ? <T>[]
+        : all.sublist(start, start + limit > total ? total : start + limit);
+    return BasePagination<T>(
+      data: slice,
+      total: total,
+      limit: limit,
+      currentPage: page,
+      totalPage: total == 0 ? 0 : (total + limit - 1) ~/ limit,
+      count: slice.length,
+    );
+  }
+
+  @override
+  Future<Either<BaseException, BasePagination<PieceRateItem>>> getItems({
+    required String search,
+    required bool? isActive,
+    required int page,
+    required int limit,
+  }) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    final q = search.trim().toLowerCase();
+    final filtered = items.where((item) {
+      if (isActive != null && item.isActive != isActive) return false;
+      if (q.isEmpty) return true;
+      return item.name.toLowerCase().contains(q) ||
+          item.code.toLowerCase().contains(q) ||
+          item.description.toLowerCase().contains(q);
+    }).toList();
+    return Right(_page(filtered, page, limit));
+  }
+
+  @override
+  Future<Either<BaseException, PieceRateItem>> createItem(
+    PieceRateItem item,
+  ) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    final created = item.copyWith(id: 'item-${items.length + 1}');
+    items.insert(0, created);
+    return Right(created);
+  }
+
+  @override
+  Future<Either<BaseException, PieceRateItem>> updateItem(
+    PieceRateItem item,
+  ) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    final index = items.indexWhere((e) => e.id == item.id);
+    if (index < 0) return Left(DataException('Piece rate item not found'));
+    items[index] = item;
+    return Right(item);
+  }
+
+  @override
+  Future<Either<BaseException, String>> deleteItem(String id) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    if (entries.any((e) => e.itemId == id)) {
+      return Left(
+        DataException(
+          'Cannot delete item because work entries exist. Deactivate it instead by setting is_active to false.',
+        ),
+      );
+    }
+    items.removeWhere((e) => e.id == id);
+    return Right(id);
+  }
+
+  @override
+  Future<Either<BaseException, PieceRateEntryPage>> getEntries({
+    required String? employeeId,
+    required String? itemId,
+    required DateTime? startDate,
+    required DateTime? endDate,
+    required String search,
+    required int page,
+    required int limit,
+  }) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    final q = search.trim().toLowerCase();
+    final filtered = entries.where((entry) {
+      if (employeeId != null && entry.employeeId != employeeId) return false;
+      if (itemId != null && entry.itemId != itemId) return false;
+      if (startDate != null &&
+          entry.workDate.isBefore(
+            DateTime(startDate.year, startDate.month, startDate.day),
+          )) {
+        return false;
+      }
+      if (endDate != null &&
+          entry.workDate.isAfter(
+            DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59),
+          )) {
+        return false;
+      }
+      if (q.isEmpty) return true;
+      return entry.employeeName.toLowerCase().contains(q) ||
+          entry.employeeNik.toLowerCase().contains(q) ||
+          entry.itemName.toLowerCase().contains(q) ||
+          entry.itemCode.toLowerCase().contains(q) ||
+          (entry.notes ?? '').toLowerCase().contains(q);
+    }).toList()..sort((a, b) => b.workDate.compareTo(a.workDate));
+    return Right(
+      PieceRateEntryPage(
+        pagination: _page(filtered, page, limit),
+        totalQuantity: filtered.fold(0.0, (s, e) => s + e.quantity),
+        totalAmount: filtered.fold(0.0, (s, e) => s + e.totalAmount),
+      ),
+    );
+  }
+
+  PieceRateEntry _entryFromDraft(String id, BulkEntryDraft draft) {
+    PieceRateItem? item;
+    for (final candidate in items) {
+      if (candidate.id == draft.itemId) item = candidate;
+    }
+    final info = _employeeInfo[draft.employeeId];
+    final rate = draft.rate ?? item?.rate ?? 0;
+    return PieceRateEntry(
+      id: id,
+      employeeId: draft.employeeId,
+      employeeName: info?.$1 ?? 'Karyawan',
+      employeeNik: info?.$2 ?? '',
+      employeeCompensationType: info?.$3 ?? CompensationType.fixed,
+      itemId: draft.itemId,
+      itemName: item?.name ?? '',
+      itemCode: item?.code ?? '',
+      itemUnit: item?.unit ?? 'pcs',
+      itemImage: item?.image,
+      workDate: draft.workDate,
+      quantity: draft.quantity,
+      rate: rate,
+      totalAmount: draft.quantity * rate,
+      notes: draft.notes,
+    );
+  }
+
+  @override
+  Future<Either<BaseException, PieceRateEntry>> createEntry(
+    BulkEntryDraft draft,
+  ) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    final created = _entryFromDraft('entry-${entries.length + 1}', draft);
+    entries.insert(0, created);
+    return Right(created);
+  }
+
+  @override
+  Future<Either<BaseException, int>> bulkCreateEntries(
+    List<BulkEntryDraft> drafts,
+  ) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    var n = entries.length;
+    for (final draft in drafts) {
+      entries.insert(0, _entryFromDraft('entry-${++n}', draft));
+    }
+    return Right(drafts.length);
+  }
+
+  @override
+  Future<Either<BaseException, PieceRateEntry>> updateEntry(
+    String id,
+    BulkEntryDraft draft,
+  ) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    final index = entries.indexWhere((e) => e.id == id);
+    if (index < 0) return Left(DataException('Piece rate entry not found'));
+    final updated = _entryFromDraft(id, draft);
+    entries[index] = updated;
+    return Right(updated);
+  }
+
+  @override
+  Future<Either<BaseException, String>> deleteEntry(String id) async {
+    if (shouldFail) return Left(NetworkException(failMessage));
+    entries.removeWhere((e) => e.id == id);
+    return Right(id);
+  }
+}
+
 // =============================================================================
 // TEST APP WRAPPER BUILDER
 // =============================================================================
@@ -1430,6 +1706,7 @@ Widget createTestApp({
   EmployeeProvider? employeeProvider,
   ShiftProvider? shiftProvider,
   PresenceProvider? presenceProvider,
+  PieceRateProvider? pieceRateProvider,
   Map<String, WidgetBuilder>? routes,
   Size screenSize = const Size(390, 844),
 }) {
@@ -1458,6 +1735,15 @@ Widget createTestApp({
       else
         ChangeNotifierProvider(
           create: (_) => PresenceProvider(repository: FakePresenceRepository()),
+        ),
+      if (pieceRateProvider != null)
+        ChangeNotifierProvider<PieceRateProvider>.value(
+          value: pieceRateProvider,
+        )
+      else
+        ChangeNotifierProvider(
+          create: (_) =>
+              PieceRateProvider(repository: FakePieceRateRepository()),
         ),
     ],
     child: MaterialApp(

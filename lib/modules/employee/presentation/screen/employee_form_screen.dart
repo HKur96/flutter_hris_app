@@ -602,7 +602,7 @@ class _EmployeeFormBodyState extends State<_EmployeeFormBody> {
       validator: (val) => Validators.regularValidator('No. Telepon', val),
     );
 
-    final deptField = AppDropdown<String>(
+    final deptField = AppLabeledDropdown<String>(
       label: 'Departemen',
       isRequired: !widget.isMobile,
       value: _department,
@@ -637,7 +637,7 @@ class _EmployeeFormBodyState extends State<_EmployeeFormBody> {
       ),
     );
 
-    final statusField = AppDropdown<bool>(
+    final statusField = AppLabeledDropdown<bool>(
       label: 'Status Kepegawaian',
       value: _isActive,
       items: const [

@@ -3,7 +3,7 @@ import 'package:flutter_hris_app/core/theme/app_theme.dart';
 
 /// Dropdown berlabel dengan gaya visual, textStyle, hintStyle, dan contentPadding
 /// yang selaras dengan [AppTextField].
-class AppDropdown<T> extends StatelessWidget {
+class AppLabeledDropdown<T> extends StatelessWidget {
   final String label;
   final bool isRequired;
   final T? value;
@@ -13,7 +13,7 @@ class AppDropdown<T> extends StatelessWidget {
   final bool enabled;
   final EdgeInsetsGeometry? contentPadding;
 
-  const AppDropdown({
+  const AppLabeledDropdown({
     super.key,
     required this.label,
     required this.value,
@@ -63,7 +63,10 @@ class AppDropdown<T> extends StatelessWidget {
             contentPadding: contentPadding ?? AppSpacing.inputPadding,
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.medium),
-              borderSide: const BorderSide(color: AppColors.border, width: 1),
+              borderSide: const BorderSide(
+                color: AppColors.outlineVariant,
+                width: 1,
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.medium),
@@ -74,7 +77,10 @@ class AppDropdown<T> extends StatelessWidget {
             ),
             disabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppRadius.medium),
-              borderSide: const BorderSide(color: AppColors.border, width: 1),
+              borderSide: const BorderSide(
+                color: AppColors.outlineVariant,
+                width: 1,
+              ),
             ),
           ),
           child: DropdownButtonHideUnderline(
@@ -96,6 +102,50 @@ class AppDropdown<T> extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Dropdown filter tanpa label untuk bar filter.
+class AppFilterDropdown<T> extends StatelessWidget {
+  final T value;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T?> onChanged;
+  final double height;
+
+  const AppFilterDropdown({
+    super.key,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+    this.height = 40,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: height,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutterMd),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<T>(
+          value: value,
+          isExpanded: true,
+          dropdownColor: AppColors.surface,
+          icon: const Icon(
+            Icons.keyboard_arrow_down,
+            size: 18,
+            color: AppColors.onSurfaceVariant,
+          ),
+          style: AppTypography.bodyMd.copyWith(color: AppColors.onSurface),
+          items: items,
+          onChanged: onChanged,
+        ),
+      ),
     );
   }
 }
