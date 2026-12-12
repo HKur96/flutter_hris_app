@@ -9,16 +9,14 @@ import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_colors.dart';
 import 'package:flutter_hris_app/core/theme/app_spacing.dart';
-import 'package:flutter_hris_app/modules/employee/domain/entity/employee.dart';
+import 'package:flutter_hris_app/core/theme/app_typography.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
 import 'package:flutter_hris_app/modules/piece_rate/domain/entity/piece_rate_entry.dart';
-import 'package:flutter_hris_app/modules/piece_rate/domain/entity/piece_rate_item.dart';
 import 'package:flutter_hris_app/modules/piece_rate/presentation/provider/piece_rate_provider.dart';
 import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_empty_state.dart';
 import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_entry_card.dart';
 import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_entry_table.dart';
 import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_kpi_row.dart';
-import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_toolbar.dart';
 import 'package:provider/provider.dart';
 
 class EntriesTab extends StatefulWidget {
@@ -33,7 +31,8 @@ class EntriesTab extends StatefulWidget {
   final Function({DateTime? start, DateTime? end, required bool isStart})
   onManualDateChanged;
 
-  final Function({PieceRateEntry? entry}) openEntryForm;
+  final Function() openBulkInputDialog;
+  final Function({PieceRateEntry? entry}) onEditEntryForm;
   final Function(PieceRateEntry entry) confirmDeleteEntry;
 
   const EntriesTab({
@@ -45,7 +44,8 @@ class EntriesTab extends StatefulWidget {
     required this.onEntrySearch,
     required this.onManualDateChanged,
     required this.confirmDeleteEntry,
-    required this.openEntryForm,
+    required this.openBulkInputDialog,
+    required this.onEditEntryForm,
   });
 
   @override
@@ -99,232 +99,19 @@ class _EntriesTabState extends State<EntriesTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _EntriesFilterBar(
+          isMobile: true,
+          startDateNotifier: widget.startDateNotifier,
+          endDateNotifier: widget.endDateNotifier,
+          searchController: widget.entrySearchController,
+          onSearchChanged: widget.onEntrySearch,
+          onApply: _applyFilters,
+        ),
+        const SizedBox(height: AppSpacing.gutterLg),
         const PieceRateKpiRow(),
-        const SizedBox(height: AppSpacing.gutterMd),
-        _buildMobileToolbar(),
         const SizedBox(height: AppSpacing.gutterLg),
         _buildEntriesList(isMobile: true),
       ],
-    );
-  }
-
-  Widget _buildMobileToolbar() {
-    return Row(
-      children: [
-        Expanded(
-          child: AppSearchField(
-            controller: widget.entrySearchController,
-            hintText: 'Cari catatan borongan...',
-            onChanged: widget.onEntrySearch,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.gutterMd),
-        Material(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-          child: InkWell(
-            onTap: _showFilterBottomSheet,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.gutterMd,
-              ),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-                border: Border.all(color: AppColors.outlineVariant, width: 1.1),
-              ),
-              child: const Center(
-                child: Icon(Icons.filter_alt_outlined, size: 18),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ============================================================
-  // MOBILE FILTER BOTTOM SHEET
-  // ============================================================
-
-  void _showFilterBottomSheet() {
-    final employees = context.read<EmployeeProvider>().activeEmployeeOptions;
-
-    final items = _provider.activeItemOptions;
-
-    // Ambil nilai filter yang sedang aktif.
-    DateTime tempStartDate =
-        widget.startDateNotifier.value ?? DateRangeHelper.startDate;
-
-    DateTime tempEndDate =
-        widget.endDateNotifier.value ?? DateRangeHelper.endDate;
-
-    String tempEmployeeId = _provider.entryEmployeeId ?? '';
-    String tempItemId = _provider.entryItemId ?? '';
-
-    AppBottomSheet.show(
-      context: context,
-      title: 'Filter Catatan Borongan',
-      content: StatefulBuilder(
-        builder: (context, setModalState) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Tanggal
-              Row(
-                children: [
-                  Expanded(
-                    child: AppDatePickerField(
-                      date: tempStartDate,
-                      semanticsLabel: 'Tanggal mulai',
-                      onDateSelected: (picked) {
-                        setModalState(() {
-                          tempStartDate = picked;
-                        });
-                      },
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.gutterSm,
-                    ),
-                    child: Text(
-                      '–',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ),
-                  Expanded(
-                    child: AppDatePickerField(
-                      date: tempEndDate,
-                      semanticsLabel: 'Tanggal akhir',
-                      onDateSelected: (picked) {
-                        setModalState(() {
-                          tempEndDate = picked;
-                        });
-                      },
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: AppSpacing.gutterMd),
-
-              // Karyawan
-              AppFilterDropdown<String>(
-                value:
-                    employees.any((employee) => employee.id == tempEmployeeId)
-                    ? tempEmployeeId
-                    : '',
-                items: [
-                  DropdownMenuItem(
-                    value: '',
-                    child: Text('Semua Karyawan (${employees.length})'),
-                  ),
-                  ...employees.map(
-                    (employee) => DropdownMenuItem(
-                      value: employee.id,
-                      child: Text(employee.displayWithNIK),
-                    ),
-                  ),
-                ],
-                onChanged: (value) {
-                  setModalState(() {
-                    tempEmployeeId = value ?? '';
-                  });
-                },
-              ),
-
-              const SizedBox(height: AppSpacing.gutterMd),
-
-              // Item borongan
-              AppFilterDropdown<String>(
-                value: items.any((item) => item.id == tempItemId)
-                    ? tempItemId
-                    : '',
-                items: [
-                  DropdownMenuItem(
-                    value: '',
-                    child: Text('Semua Item (${items.length})'),
-                  ),
-                  ...items.map(
-                    (item) => DropdownMenuItem(
-                      value: item.id,
-                      child: Text(item.name),
-                    ),
-                  ),
-                ],
-                onChanged: (value) {
-                  setModalState(() {
-                    tempItemId = value ?? '';
-                  });
-                },
-              ),
-
-              const SizedBox(height: AppSpacing.gutterLg),
-
-              // Tombol Reset dan Terapkan
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {
-                        setModalState(() {
-                          tempStartDate = DateRangeHelper.startDate;
-                          tempEndDate = DateRangeHelper.endDate;
-                          tempEmployeeId = '';
-                          tempItemId = '';
-                        });
-                      },
-                      child: const Text('Reset'),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.gutterMd),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        _applyMobileFilters(
-                          startDate: tempStartDate,
-                          endDate: tempEndDate,
-                          employeeId: tempEmployeeId,
-                          itemId: tempItemId,
-                        );
-
-                        Navigator.pop(context);
-                      },
-                      child: const Text('Terapkan'),
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: AppSpacing.space20),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  void _applyMobileFilters({
-    required DateTime startDate,
-    required DateTime endDate,
-    required String employeeId,
-    required String itemId,
-  }) {
-    // Perbarui notifier utama setelah tombol Terapkan ditekan.
-    widget.startDateNotifier.value = startDate;
-    widget.endDateNotifier.value = endDate;
-
-    // Satu request untuk seluruh perubahan filter.
-    _provider.getEntries(
-      page: 1,
-      startDate: startDate,
-      endDate: endDate,
-      employeeId: employeeId.isEmpty ? null : employeeId,
-      itemId: itemId.isEmpty ? null : itemId,
-      clearEmployee: employeeId.isEmpty,
-      clearItem: itemId.isEmpty,
     );
   }
 
@@ -336,75 +123,43 @@ class _EntriesTabState extends State<EntriesTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const PieceRateKpiRow(),
+        _EntriesFilterBar(
+          isDesktop: isDesktop,
+          startDateNotifier: widget.startDateNotifier,
+          endDateNotifier: widget.endDateNotifier,
+          searchController: widget.entrySearchController,
+          onSearchChanged: widget.onEntrySearch,
+          onApply: _applyFilters,
+        ),
         const SizedBox(height: AppSpacing.gutterXl),
-        _buildEntriesToolbar(),
+        const PieceRateKpiRow(),
         const SizedBox(height: AppSpacing.gutterXl),
         _buildEntriesList(isMobile: false),
       ],
     );
   }
 
-  Widget _buildEntriesToolbar() {
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        widget.startDateNotifier,
-        widget.endDateNotifier,
-      ]),
-      builder: (context, child) {
-        return Selector<PieceRateProvider, (String?, String?)>(
-          selector: (_, provider) =>
-              (provider.entryEmployeeId, provider.entryItemId),
-          builder: (_, filters, _) {
-            return Selector<EmployeeProvider, List<Employee>>(
-              selector: (_, provider) => provider.activeEmployeeOptions,
-              builder: (_, employees, _) {
-                return Selector<PieceRateProvider, List<PieceRateItem>>(
-                  selector: (_, provider) => provider.activeItemOptions,
-                  builder: (_, items, _) {
-                    return PieceRateEntriesToolbar(
-                      searchController: widget.entrySearchController,
-                      onSearchChanged: widget.onEntrySearch,
+  // ============================================================
+  // APPLY FILTERS
+  // ============================================================
 
-                      // Employee filter
-                      employeeOptions: employees,
-                      employeeId: filters.$1,
-                      onEmployeeChanged: (value) {
-                        _provider.getEntries(
-                          page: 1,
-                          employeeId: value,
-                          clearEmployee: value == null,
-                        );
-                      },
+  void _applyFilters({
+    required DateTime startDate,
+    required DateTime endDate,
+    required String employeeId,
+    required String itemId,
+  }) {
+    widget.startDateNotifier.value = startDate;
+    widget.endDateNotifier.value = endDate;
 
-                      // Item filter
-                      itemOptions: items,
-                      itemId: filters.$2,
-                      onItemChanged: (value) {
-                        _provider.getEntries(
-                          page: 1,
-                          itemId: value,
-                          clearItem: value == null,
-                        );
-                      },
-
-                      // Date filter
-                      startDate: widget.startDateNotifier.value,
-                      endDate: widget.endDateNotifier.value,
-                      onStartDateChanged: (value) {
-                        widget.onManualDateChanged(start: value, isStart: true);
-                      },
-                      onEndDateChanged: (value) {
-                        widget.onManualDateChanged(end: value, isStart: false);
-                      },
-                    );
-                  },
-                );
-              },
-            );
-          },
-        );
-      },
+    _provider.getEntries(
+      page: 1,
+      startDate: startDate,
+      endDate: endDate,
+      employeeId: employeeId.isEmpty ? null : employeeId,
+      itemId: itemId.isEmpty ? null : itemId,
+      clearEmployee: employeeId.isEmpty,
+      clearItem: itemId.isEmpty,
     );
   }
 
@@ -435,7 +190,9 @@ class _EntriesTabState extends State<EntriesTab> {
             title: 'Belum ada catatan hasil borongan',
             subtitle: 'Catat hasil produksi harian karyawan atau gunakan Input Massal untuk beberapa karyawan sekaligus.',
             actionLabel: widget.canManage ? 'Catat Hasil Pertama' : null,
-            onAction: widget.canManage ? () => widget.openEntryForm() : null,
+            onAction: widget.canManage
+                ? () => widget.openBulkInputDialog()
+                : null,
           );
         }
 
@@ -463,7 +220,7 @@ class _EntriesTabState extends State<EntriesTab> {
               entry: entry,
               canManage: widget.canManage,
               onEdit: widget.canManage
-                  ? () => widget.openEntryForm(entry: entry)
+                  ? () => widget.onEditEntryForm(entry: entry)
                   : null,
               onDelete: widget.canManage
                   ? () => widget.confirmDeleteEntry(entry)
@@ -471,7 +228,6 @@ class _EntriesTabState extends State<EntriesTab> {
             ),
           ),
         ),
-
         MobileInfinitePaginationFooter(
           isLoadingMore: provider.isLoadingMoreEntries,
           hasMore: provider.hasMoreEntries,
@@ -503,11 +259,10 @@ class _EntriesTabState extends State<EntriesTab> {
             entries: provider.entries,
             canManage: widget.canManage,
             onEdit: widget.canManage
-                ? (entry) => widget.openEntryForm(entry: entry)
+                ? (entry) => widget.onEditEntryForm(entry: entry)
                 : null,
             onDelete: widget.canManage ? widget.confirmDeleteEntry : null,
           ),
-
           WebPaginationFooter(
             currentPage: provider.entryCurrentPage,
             totalPages: provider.entryTotalPages,
@@ -522,6 +277,417 @@ class _EntriesTabState extends State<EntriesTab> {
             onGoToPage: provider.goToEntryPage,
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ============================================================
+// ENTRIES FILTER BAR
+// Mengikuti pola _RosterFilterBar
+// ============================================================
+
+class _EntriesFilterBar extends StatelessWidget {
+  final ValueNotifier<DateTime?> startDateNotifier;
+  final ValueNotifier<DateTime?> endDateNotifier;
+
+  final TextEditingController searchController;
+  final ValueChanged<String> onSearchChanged;
+
+  final bool isDesktop;
+  final bool isMobile;
+
+  final Function({
+    required DateTime startDate,
+    required DateTime endDate,
+    required String employeeId,
+    required String itemId,
+  })
+  onApply;
+
+  const _EntriesFilterBar({
+    required this.startDateNotifier,
+    required this.endDateNotifier,
+    required this.searchController,
+    required this.onSearchChanged,
+    required this.onApply,
+    this.isDesktop = false,
+    this.isMobile = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (isMobile) {
+      return IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(child: _buildSearchBar()),
+            const SizedBox(width: AppSpacing.gutterMd),
+            Material(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+              child: InkWell(
+                onTap: () => _showFilterBottomSheet(context),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.gutterMd,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(
+                      AppSpacing.radiusDefault,
+                    ),
+                    border: Border.all(
+                      color: AppColors.outlineVariant,
+                      width: 1.1,
+                    ),
+                  ),
+                  child: const Center(
+                    child: Icon(Icons.filter_alt_outlined, size: 18),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.gutterMd),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: isDesktop
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSearchBar(),
+                const SizedBox(height: AppSpacing.gutterMd),
+                Row(
+                  children: [
+                    Expanded(flex: 5, child: _buildDateRangePicker()),
+                    const SizedBox(width: AppSpacing.gutterMd),
+                    Expanded(flex: 4, child: _buildEmployeePicker(context)),
+                    const SizedBox(width: AppSpacing.gutterMd),
+                    Expanded(flex: 3, child: _buildItemPicker(context)),
+                  ],
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSearchBar(),
+                const SizedBox(height: AppSpacing.gutterMd),
+                _buildDateRangePicker(),
+                const SizedBox(height: AppSpacing.gutterMd),
+                Row(
+                  children: [
+                    Expanded(flex: 5, child: _buildEmployeePicker(context)),
+                    const SizedBox(width: AppSpacing.gutterMd),
+                    Expanded(flex: 4, child: _buildItemPicker(context)),
+                  ],
+                ),
+              ],
+            ),
+    );
+  }
+
+  // ============================================================
+  // SEARCH
+  // ============================================================
+
+  Widget _buildSearchBar() {
+    return AppSearchField(
+      controller: searchController,
+      hintText: 'Cari catatan borongan...',
+      onChanged: onSearchChanged,
+    );
+  }
+
+  // ============================================================
+  // DATE RANGE
+  // Tablet/Desktop: perubahan langsung diterapkan.
+  // ============================================================
+
+  Widget _buildDateRangePicker() {
+    return Row(
+      children: [
+        Expanded(
+          child: AppDatePickerField(
+            date: startDateNotifier.value ?? DateRangeHelper.startDate,
+            semanticsLabel: 'Tanggal mulai',
+            onDateSelected: (picked) {
+              _applyCurrentFilters(startDate: picked);
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutterSm),
+          child: Text(
+            '–',
+            style: AppTypography.bodyMd.copyWith(
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Expanded(
+          child: AppDatePickerField(
+            date: endDateNotifier.value ?? DateRangeHelper.endDate,
+            semanticsLabel: 'Tanggal akhir',
+            onDateSelected: (picked) {
+              _applyCurrentFilters(endDate: picked);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ============================================================
+  // EMPLOYEE PICKER
+  // ============================================================
+
+  Widget _buildEmployeePicker(BuildContext context) {
+    final employees = context.watch<EmployeeProvider>().activeEmployeeOptions;
+
+    final provider = context.read<PieceRateProvider>();
+    final selectedEmployeeId = provider.entryEmployeeId;
+
+    final value = employees.any((employee) => employee.id == selectedEmployeeId)
+        ? selectedEmployeeId ?? ''
+        : '';
+
+    return AppFilterDropdown<String>(
+      value: value,
+      items: [
+        const DropdownMenuItem(value: '', child: Text('Karyawan: Semua')),
+        ...employees.map(
+          (employee) => DropdownMenuItem(
+            value: employee.id,
+            child: Text(employee.displayWithNIK),
+          ),
+        ),
+      ],
+      onChanged: (value) {
+        _applyCurrentFilters(employeeId: value ?? '');
+      },
+    );
+  }
+
+  // ============================================================
+  // ITEM PICKER
+  // ============================================================
+
+  Widget _buildItemPicker(BuildContext context) {
+    final items = context.watch<PieceRateProvider>().activeItemOptions;
+
+    final provider = context.read<PieceRateProvider>();
+    final selectedItemId = provider.entryItemId;
+
+    final value = items.any((item) => item.id == selectedItemId)
+        ? selectedItemId ?? ''
+        : '';
+
+    return AppFilterDropdown<String>(
+      value: value,
+      items: [
+        const DropdownMenuItem(value: '', child: Text('Item: Semua')),
+        ...items.map(
+          (item) => DropdownMenuItem(value: item.id, child: Text(item.name)),
+        ),
+      ],
+      onChanged: (value) {
+        _applyCurrentFilters(itemId: value ?? '');
+      },
+    );
+  }
+
+  // ============================================================
+  // APPLY CURRENT FILTERS
+  // ============================================================
+
+  void _applyCurrentFilters({
+    DateTime? startDate,
+    DateTime? endDate,
+    String? employeeId,
+    String? itemId,
+  }) {
+    final provider = _currentProvider;
+
+    onApply(
+      startDate:
+          startDate ?? startDateNotifier.value ?? DateRangeHelper.startDate,
+      endDate: endDate ?? endDateNotifier.value ?? DateRangeHelper.endDate,
+      employeeId: employeeId ?? provider.entryEmployeeId ?? '',
+      itemId: itemId ?? provider.entryItemId ?? '',
+    );
+  }
+
+  PieceRateProvider get _currentProvider {
+    throw UnimplementedError('Provider harus diambil melalui BuildContext.');
+  }
+
+  // ============================================================
+  // MOBILE FILTER BOTTOM SHEET
+  // ============================================================
+
+  void _showFilterBottomSheet(BuildContext context) {
+    final employees = context.read<EmployeeProvider>().activeEmployeeOptions;
+
+    final items = context.read<PieceRateProvider>().activeItemOptions;
+
+    final provider = context.read<PieceRateProvider>();
+
+    // Temporary filter values.
+    DateTime tempStartDate =
+        startDateNotifier.value ?? DateRangeHelper.startDate;
+
+    DateTime tempEndDate = endDateNotifier.value ?? DateRangeHelper.endDate;
+
+    String tempEmployeeId = provider.entryEmployeeId ?? '';
+    String tempItemId = provider.entryItemId ?? '';
+
+    AppBottomSheet.show(
+      context: context,
+      title: 'Filter Catatan Borongan',
+      content: StatefulBuilder(
+        builder: (context, setModalState) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: AppDatePickerField(
+                      date: tempStartDate,
+                      semanticsLabel: 'Tanggal mulai',
+                      onDateSelected: (picked) {
+                        setModalState(() {
+                          tempStartDate = picked;
+                        });
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.gutterSm,
+                    ),
+                    child: Text(
+                      '–',
+                      style: AppTypography.bodyMd.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: AppDatePickerField(
+                      date: tempEndDate,
+                      semanticsLabel: 'Tanggal akhir',
+                      onDateSelected: (picked) {
+                        setModalState(() {
+                          tempEndDate = picked;
+                        });
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.gutterMd),
+
+              // Employee filter.
+              AppFilterDropdown<String>(
+                value:
+                    employees.any((employee) => employee.id == tempEmployeeId)
+                    ? tempEmployeeId
+                    : '',
+                items: [
+                  DropdownMenuItem(
+                    value: '',
+                    child: Text('Semua Karyawan (${employees.length})'),
+                  ),
+                  ...employees.map(
+                    (employee) => DropdownMenuItem(
+                      value: employee.id,
+                      child: Text(employee.displayWithNIK),
+                    ),
+                  ),
+                ],
+                onChanged: (value) {
+                  setModalState(() {
+                    tempEmployeeId = value ?? '';
+                  });
+                },
+              ),
+              const SizedBox(height: AppSpacing.gutterMd),
+
+              // Item filter.
+              AppFilterDropdown<String>(
+                value: items.any((item) => item.id == tempItemId)
+                    ? tempItemId
+                    : '',
+                items: [
+                  DropdownMenuItem(
+                    value: '',
+                    child: Text('Semua Item (${items.length})'),
+                  ),
+                  ...items.map(
+                    (item) => DropdownMenuItem(
+                      value: item.id,
+                      child: Text(item.name),
+                    ),
+                  ),
+                ],
+                onChanged: (value) {
+                  setModalState(() {
+                    tempItemId = value ?? '';
+                  });
+                },
+              ),
+              const SizedBox(height: AppSpacing.gutterLg),
+
+              // Reset dan Terapkan.
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        setModalState(() {
+                          tempStartDate = DateRangeHelper.startDate;
+                          tempEndDate = DateRangeHelper.endDate;
+                          tempEmployeeId = '';
+                          tempItemId = '';
+                        });
+                      },
+                      child: const Text('Reset'),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.gutterMd),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        onApply(
+                          startDate: tempStartDate,
+                          endDate: tempEndDate,
+                          employeeId: tempEmployeeId,
+                          itemId: tempItemId,
+                        );
+
+                        Navigator.pop(context);
+                      },
+                      child: const Text('Terapkan'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.space20),
+            ],
+          );
+        },
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/components/app_bottom_sheet.dart';
+import 'package:flutter_hris_app/core/components/app_dropdown.dart';
 import 'package:flutter_hris_app/core/components/app_empty_card.dart';
 import 'package:flutter_hris_app/core/components/app_search_field.dart';
 import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
@@ -12,7 +13,6 @@ import 'package:flutter_hris_app/modules/piece_rate/presentation/provider/piece_
 import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_empty_state.dart';
 import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_item_card.dart';
 import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_item_table.dart';
-import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_toolbar.dart';
 import 'package:provider/provider.dart';
 
 class ItemsTab extends StatefulWidget {
@@ -67,135 +67,50 @@ class _ItemsTabState extends State<ItemsTab> {
   }
 
   // ============================================================
-  // MOBILE
+  // MOBILE VIEW
   // ============================================================
 
   Widget _buildMobileView() {
-    return Consumer<PieceRateProvider>(
-      builder: (context, provider, _) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _buildMobileToolbar(),
-            const SizedBox(height: AppSpacing.gutterLg),
-            _buildItemsContent(provider, isMobile: true),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildMobileToolbar() {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: AppSearchField(
-            controller: widget.itemSearchController,
-            hintText: 'Cari item borongan...',
-            onChanged: widget.onItemSearch,
-          ),
+        _ItemsFilterBar(
+          isMobile: true,
+          statusNotifier: widget.itemStatusNotifier,
+          searchController: widget.itemSearchController,
+          onSearchChanged: widget.onItemSearch,
+          onApply: _applyStatusFilter,
         ),
-        const SizedBox(width: AppSpacing.gutterMd),
-        Material(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-          child: InkWell(
-            onTap: _showFilterBottomSheet,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.gutterMd,
-              ),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-                border: Border.all(color: AppColors.outlineVariant, width: 1.1),
-              ),
-              child: const Center(
-                child: Icon(Icons.filter_alt_outlined, size: 18),
-              ),
-            ),
-          ),
-        ),
+        const SizedBox(height: AppSpacing.gutterLg),
+        _buildItemsContent(isMobile: true),
       ],
     );
   }
 
-  void _showFilterBottomSheet() {
-    // Nilai sementara. Filter utama belum berubah.
-    var tempStatus = widget.itemStatusNotifier.value;
+  // ============================================================
+  // TABLET / DESKTOP VIEW
+  // ============================================================
 
-    AppBottomSheet.show(
-      context: context,
-      title: 'Filter Item Borongan',
-      content: StatefulBuilder(
-        builder: (context, setModalState) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<PieceRateItemStatusFilter>(
-                value: tempStatus,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Status Item',
-                  border: OutlineInputBorder(),
-                ),
-                items: PieceRateItemStatusFilter.values.map((status) {
-                  return DropdownMenuItem(
-                    value: status,
-                    child: Text(_statusLabel(status)),
-                  );
-                }).toList(),
-                onChanged: (value) {
-                  if (value == null) return;
-
-                  setModalState(() {
-                    tempStatus = value;
-                  });
-                },
-              ),
-              const SizedBox(height: AppSpacing.gutterLg),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {
-                        // Reset hanya mengubah nilai sementara.
-                        setModalState(() {
-                          tempStatus = PieceRateItemStatusFilter.all;
-                        });
-                      },
-                      child: const Text('Reset'),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.gutterMd),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        _applyStatusFilter(tempStatus);
-                        Navigator.pop(context);
-                      },
-                      child: const Text('Terapkan'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.gutterMd),
-            ],
-          );
-        },
-      ),
+  Widget _buildWebView({required bool isDesktop}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ItemsFilterBar(
+          isDesktop: isDesktop,
+          statusNotifier: widget.itemStatusNotifier,
+          searchController: widget.itemSearchController,
+          onSearchChanged: widget.onItemSearch,
+          onApply: _applyStatusFilter,
+        ),
+        const SizedBox(height: AppSpacing.gutterXl),
+        _buildItemsContent(isMobile: false),
+      ],
     );
   }
 
-  String _statusLabel(PieceRateItemStatusFilter status) {
-    switch (status) {
-      case PieceRateItemStatusFilter.all:
-        return 'Semua Status';
-      default:
-        return status.name;
-    }
-  }
+  // ============================================================
+  // APPLY FILTER
+  // ============================================================
 
   void _applyStatusFilter(PieceRateItemStatusFilter status) {
     widget.itemStatusNotifier.value = status;
@@ -204,89 +119,52 @@ class _ItemsTabState extends State<ItemsTab> {
   }
 
   // ============================================================
-  // TABLET / DESKTOP
-  // ============================================================
-
-  Widget _buildWebView({required bool isDesktop}) {
-    return ListenableBuilder(
-      listenable: widget.itemStatusNotifier,
-      builder: (context, _) {
-        return Consumer<PieceRateProvider>(
-          builder: (context, provider, _) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildItemsToolbar(),
-                const SizedBox(height: AppSpacing.gutterXl),
-                _buildItemsContent(provider, isMobile: false),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildItemsToolbar() {
-    return ValueListenableBuilder<PieceRateItemStatusFilter>(
-      valueListenable: widget.itemStatusNotifier,
-      builder: (_, status, _) {
-        return PieceRateItemsToolbar(
-          searchController: widget.itemSearchController,
-          onSearchChanged: widget.onItemSearch,
-          status: status,
-          onStatusChanged: (value) {
-            if (value == null) return;
-
-            // Tablet/Desktop: filter langsung diterapkan.
-            _applyStatusFilter(value);
-          },
-        );
-      },
-    );
-  }
-
-  // ============================================================
   // CONTENT STATE
   // ============================================================
 
-  Widget _buildItemsContent(
-    PieceRateProvider provider, {
-    required bool isMobile,
-  }) {
-    final items = provider.items;
+  Widget _buildItemsContent({required bool isMobile}) {
+    return Consumer<PieceRateProvider>(
+      builder: (context, provider, _) {
+        final items = provider.items;
 
-    if (provider.isLoadingItems && items.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(AppSpacing.gutterXl),
-          child: CircularProgressIndicator(),
-        ),
-      );
-    }
+        if (provider.isLoadingItems && items.isEmpty) {
+          return const Center(
+            child: Padding(
+              padding: EdgeInsets.all(AppSpacing.gutterXl),
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
 
-    if (provider.itemsError != null && items.isEmpty) {
-      return AppEmptyCard(
-        message: 'Gagal memuat katalog item.\n${provider.itemsError}',
-        actionLabel: 'Coba Lagi',
-        onAction: () => provider.getItems(page: 1),
-      );
-    }
+        if (provider.itemsError != null && items.isEmpty) {
+          return AppEmptyCard(
+            message: 'Gagal memuat katalog item.\n${provider.itemsError}',
+            actionLabel: 'Coba Lagi',
+            onAction: () {
+              provider.getItems(
+                status: widget.itemStatusNotifier.value,
+                page: 1,
+              );
+            },
+          );
+        }
 
-    if (provider.hasLoadedItems && items.isEmpty) {
-      return PieceRateEmptyState(
-        icon: Icons.sell_outlined,
-        title: 'Belum ada item borongan',
-        actionLabel: widget.canManage ? 'Tambah Item Borongan' : null,
-        onAction: widget.canManage ? () => widget.openItemForm() : null,
-      );
-    }
+        if (provider.hasLoadedItems && items.isEmpty) {
+          return PieceRateEmptyState(
+            icon: Icons.sell_outlined,
+            title: 'Belum ada item borongan',
+            actionLabel: widget.canManage ? 'Tambah Item Borongan' : null,
+            onAction: widget.canManage ? () => widget.openItemForm() : null,
+          );
+        }
 
-    if (isMobile) {
-      return _buildItemsMobileList(provider);
-    }
+        if (isMobile) {
+          return _buildItemsMobileList(provider);
+        }
 
-    return _buildItemsWebTable(provider);
+        return _buildItemsWebTable(provider);
+      },
+    );
   }
 
   // ============================================================
@@ -361,11 +239,220 @@ class _ItemsTabState extends State<ItemsTab> {
             isLoading: provider.isLoadingItems,
             hasPreviousPage: provider.hasItemPreviousPage,
             hasNextPage: provider.hasItemNextPage,
-            onNextPage: provider.nextEntryPage,
-            onPreviousPage: provider.previousEntryPage,
+            onNextPage: provider.nextItemPage,
+            onPreviousPage: provider.previousItemPage,
             onGoToPage: provider.goToItemPage,
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ============================================================
+// ITEMS FILTER BAR
+// Mengikuti pola modular _RosterFilterBar
+// ============================================================
+
+class _ItemsFilterBar extends StatelessWidget {
+  final ValueNotifier<PieceRateItemStatusFilter> statusNotifier;
+
+  final TextEditingController searchController;
+  final ValueChanged<String> onSearchChanged;
+
+  final bool isDesktop;
+  final bool isMobile;
+
+  final ValueChanged<PieceRateItemStatusFilter> onApply;
+
+  const _ItemsFilterBar({
+    required this.statusNotifier,
+    required this.searchController,
+    required this.onSearchChanged,
+    required this.onApply,
+    this.isDesktop = false,
+    this.isMobile = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (isMobile) {
+      return IntrinsicHeight(
+        child: Row(
+          children: [
+            Expanded(child: _buildSearchBar()),
+            const SizedBox(width: AppSpacing.gutterMd),
+            Material(
+              borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+              child: InkWell(
+                onTap: () => _showFilterBottomSheet(context),
+                borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.gutterMd,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(
+                      AppSpacing.radiusDefault,
+                    ),
+                    border: Border.all(
+                      color: AppColors.outlineVariant,
+                      width: 1.1,
+                    ),
+                  ),
+                  child: const Center(
+                    child: Icon(Icons.filter_alt_outlined, size: 18),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.gutterMd),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(color: AppColors.outlineVariant),
+      ),
+      child: isDesktop
+          ? Row(
+              children: [
+                Expanded(flex: 5, child: _buildSearchBar()),
+                const SizedBox(width: AppSpacing.gutterMd),
+                Expanded(flex: 3, child: _buildStatusDropdown()),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSearchBar(),
+                const SizedBox(height: AppSpacing.gutterMd),
+                _buildStatusDropdown(),
+              ],
+            ),
+    );
+  }
+
+  // ============================================================
+  // SEARCH BAR
+  // ============================================================
+
+  Widget _buildSearchBar() {
+    return AppSearchField(
+      controller: searchController,
+      hintText: 'Cari item borongan...',
+      onChanged: onSearchChanged,
+    );
+  }
+
+  // ============================================================
+  // STATUS DROPDOWN
+  // Tablet/Desktop: perubahan langsung diterapkan.
+  // ============================================================
+
+  Widget _buildStatusDropdown() {
+    return ValueListenableBuilder<PieceRateItemStatusFilter>(
+      valueListenable: statusNotifier,
+      builder: (context, status, _) {
+        return AppFilterDropdown<PieceRateItemStatusFilter>(
+          value: status,
+          items: PieceRateItemStatusFilter.values.map((itemStatus) {
+            return DropdownMenuItem(
+              value: itemStatus,
+              child: Text(_statusLabel(itemStatus)),
+            );
+          }).toList(),
+          onChanged: (value) {
+            if (value == null || value == status) return;
+
+            onApply(value);
+          },
+        );
+      },
+    );
+  }
+
+  // ============================================================
+  // STATUS LABEL
+  // ============================================================
+
+  String _statusLabel(PieceRateItemStatusFilter status) {
+    switch (status) {
+      case PieceRateItemStatusFilter.all:
+        return 'Status: Semua';
+      default:
+        return 'Status: ${status.name}';
+    }
+  }
+
+  // ============================================================
+  // MOBILE FILTER BOTTOM SHEET
+  // ============================================================
+
+  void _showFilterBottomSheet(BuildContext context) {
+    // Temporary value. Filter utama belum berubah.
+    var tempStatus = statusNotifier.value;
+
+    AppBottomSheet.show(
+      context: context,
+      title: 'Filter Item Borongan',
+      content: StatefulBuilder(
+        builder: (context, setModalState) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppFilterDropdown<PieceRateItemStatusFilter>(
+                value: tempStatus,
+                items: PieceRateItemStatusFilter.values.map((status) {
+                  return DropdownMenuItem(
+                    value: status,
+                    child: Text(_statusLabel(status)),
+                  );
+                }).toList(),
+                onChanged: (value) {
+                  if (value == null) return;
+
+                  setModalState(() {
+                    tempStatus = value;
+                  });
+                },
+              ),
+              const SizedBox(height: AppSpacing.gutterLg),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        // Reset hanya mengubah nilai sementara.
+                        setModalState(() {
+                          tempStatus = PieceRateItemStatusFilter.all;
+                        });
+                      },
+                      child: const Text('Reset'),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.gutterMd),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        onApply(tempStatus);
+                        Navigator.pop(context);
+                      },
+                      child: const Text('Terapkan'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.space20),
+            ],
+          );
+        },
       ),
     );
   }
