@@ -131,6 +131,7 @@ void main() {
       ]);
 
       final query = ShiftRepositoryImpl.buildGetShiftAssignmentsQuery(
+        keyword: null,
         employeeId: '',
         shiftId: 'shift-pagi',
         startDate: DateTime(2026, 12, 1),

@@ -60,8 +60,6 @@ class AttendanceTab extends StatefulWidget {
 }
 
 class _AttendanceTabState extends State<AttendanceTab> {
-  late final ShiftProvider _shiftProvider = context.read<ShiftProvider>();
-
   @override
   void initState() {
     super.initState();
@@ -271,96 +269,6 @@ class _AttendanceTabState extends State<AttendanceTab> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildWebFilterBar(BuildContext context, {required bool isDesktop}) {
-    final dateRangeRow = Row(
-      children: [
-        Expanded(
-          child: AppDatePickerField(
-            date: widget.startDateNotifier.value,
-            semanticsLabel: 'Tanggal mulai',
-            onDateSelected: (picked) => widget.startDateNotifier.value = picked,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutterSm),
-          child: Text(
-            '–',
-            style: AppTypography.bodyMd.copyWith(
-              color: AppColors.onSurfaceVariant,
-            ),
-          ),
-        ),
-        Expanded(
-          child: AppDatePickerField(
-            date: widget.endDateNotifier.value,
-            semanticsLabel: 'Tanggal akhir',
-            onDateSelected: (picked) => widget.endDateNotifier.value = picked,
-          ),
-        ),
-      ],
-    );
-
-    final employees = context.watch<EmployeeProvider>().activeEmployeeOptions;
-    final validEmployeeId =
-        employees.any((e) => e.id == widget.selectedEmployeeIdNotifier.value)
-        ? widget.selectedEmployeeIdNotifier.value
-        : '';
-
-    final employeeDropdown = AppFilterDropdown<String>(
-      value: validEmployeeId,
-      items: [
-        DropdownMenuItem(
-          value: '',
-          child: Text('Karyawan: Semua (${employees.length})'),
-        ),
-        ...employees.map(
-          (emp) =>
-              DropdownMenuItem(value: emp.id, child: Text(emp.displayWithNIK)),
-        ),
-      ],
-      onChanged: (val) => widget.selectedEmployeeIdNotifier.value = val ?? '',
-    );
-
-    final statusDropdown = AppFilterDropdown<AttendanceStatus?>(
-      value: widget.selectedStatusNotifier.value,
-      items: _statusMenuItems(),
-      onChanged: (val) => widget.selectedStatusNotifier.value = val,
-    );
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.gutterMd),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      child: isDesktop
-          ? Row(
-              children: [
-                Expanded(flex: 4, child: dateRangeRow),
-                const SizedBox(width: AppSpacing.gutterMd),
-                Expanded(flex: 5, child: employeeDropdown),
-                const SizedBox(width: AppSpacing.gutterMd),
-                Expanded(flex: 3, child: statusDropdown),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                dateRangeRow,
-                const SizedBox(height: AppSpacing.gutterMd),
-                Row(
-                  children: [
-                    Expanded(flex: 5, child: employeeDropdown),
-                    const SizedBox(width: AppSpacing.gutterMd),
-                    Expanded(flex: 3, child: statusDropdown),
-                  ],
-                ),
-              ],
-            ),
     );
   }
 

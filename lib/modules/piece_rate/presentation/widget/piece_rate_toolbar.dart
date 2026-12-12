@@ -4,7 +4,6 @@ import 'package:flutter_hris_app/core/components/app_search_field.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/core/utils/date_formatter.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee.dart';
-import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_status_badges.dart';
 import 'package:flutter_hris_app/modules/piece_rate/domain/entity/piece_rate_enums.dart';
 import 'package:flutter_hris_app/modules/piece_rate/domain/entity/piece_rate_item.dart';
 

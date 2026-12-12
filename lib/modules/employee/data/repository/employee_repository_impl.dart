@@ -1,3 +1,4 @@
+import 'dart:developer' as logger;
 import 'package:dio/dio.dart';
 import 'package:flutter_hris_app/core/config/base_exception.dart';
 import 'package:flutter_hris_app/core/config/base_pagination.dart';
@@ -26,7 +27,7 @@ class EmployeeRepositoryImpl implements EmployeeRepository {
     required int offset,
   }) async {
     try {
-      print('compensationType $compensationType');
+      logger.log('compensationType $compensationType', name: 'employee_repository');
       final res = await _dioHelper.getRequest(
         'api/v1/employees',
         queryParameters: {

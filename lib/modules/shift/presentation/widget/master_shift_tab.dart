@@ -4,7 +4,6 @@ import 'package:flutter_hris_app/core/components/app_bottom_sheet.dart';
 import 'package:flutter_hris_app/core/components/app_data_table.dart';
 import 'package:flutter_hris_app/core/components/app_dropdown.dart';
 import 'package:flutter_hris_app/core/components/app_empty_card.dart';
-import 'package:flutter_hris_app/core/components/app_search_field.dart';
 import 'package:flutter_hris_app/core/components/app_text_field.dart';
 import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
@@ -73,11 +72,8 @@ class _MasterShiftTabState extends State<MasterShiftTab> {
       ]),
       builder: (context, _) {
         return Consumer<ShiftProvider>(
-          builder: (context, provider, _) {
-            final isAllSelected =
-                widget.statusFilterNotifier.value == ShiftStatusFilter.all;
-
-            return Column(
+            builder: (context, provider, _) {
+              return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _MasterShiftFilterBar(
@@ -141,42 +137,6 @@ class _MasterShiftTabState extends State<MasterShiftTab> {
           },
         );
       },
-    );
-  }
-
-  Widget _buildMobileFilterChip({
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.gutterSm),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 36),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.gutterMd,
-            vertical: 8,
-          ),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.primaryTint : AppColors.surface,
-            borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-            border: Border.all(
-              color: isSelected
-                  ? AppColors.statusSuccessBorder
-                  : AppColors.outlineVariant,
-            ),
-          ),
-          child: Text(
-            label,
-            style: AppTypography.labelSm.copyWith(
-              color: isSelected ? AppColors.primary : AppColors.onSurface,
-            ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -1027,35 +987,21 @@ class _MasterShiftFilterBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         border: Border.all(color: AppColors.outlineVariant),
       ),
-      child: isDesktop
-          ? Row(
-              children: [
-                Expanded(flex: 8, child: _buildSearchBar()),
-                const SizedBox(width: AppSpacing.gutterMd),
-                Expanded(
-                  flex: 4,
-                  child: _buildStatusDropdown(
-                    onChanged: (filter) {
-                      statusFilterNotifier.value = filter;
-                      onApply(filter: filter);
-                    },
-                  ),
-                ),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildSearchBar(),
-                const SizedBox(height: AppSpacing.gutterMd),
-                _buildStatusDropdown(
-                  onChanged: (filter) {
-                    statusFilterNotifier.value = filter;
-                    onApply(filter: filter);
-                  },
-                ),
-              ],
+      child: Row(
+        children: [
+          Expanded(flex: 8, child: _buildSearchBar()),
+          const SizedBox(width: AppSpacing.gutterMd),
+          Expanded(
+            flex: 4,
+            child: _buildStatusDropdown(
+              onChanged: (filter) {
+                statusFilterNotifier.value = filter;
+                onApply(filter: filter);
+              },
             ),
+          ),
+        ],
+      ),
     );
   }
 

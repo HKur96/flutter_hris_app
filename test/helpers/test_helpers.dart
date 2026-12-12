@@ -414,6 +414,7 @@ class FakeEmployeeRepository implements EmployeeRepository {
     required String keyword,
     required String department,
     required String status,
+    required CompensationType? compensationType,
     required int page,
     required int limit,
     required int offset,
@@ -827,6 +828,7 @@ class FakeShiftRepository implements ShiftRepository {
   @override
   Future<Either<BaseException, BasePagination<ShiftAssignment>>>
   getShiftAssignments({
+    required String? keyword,
     required String? employeeId,
     required String? shiftId,
     required DateTime? startDate,
@@ -934,6 +936,7 @@ class FakeShiftRepository implements ShiftRepository {
   getAttendanceRecords({
     required String? employeeId,
     required AttendanceStatus? status,
+    required String? keyword,
     required DateTime? startDate,
     required DateTime? endDate,
     required int? limit,

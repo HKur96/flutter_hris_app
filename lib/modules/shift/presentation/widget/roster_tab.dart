@@ -54,8 +54,6 @@ class RosterTab extends StatefulWidget {
 }
 
 class _RosterTabState extends State<RosterTab> {
-  late final ShiftProvider _shiftProvider = context.read<ShiftProvider>();
-
   @override
   void initState() {
     super.initState();
