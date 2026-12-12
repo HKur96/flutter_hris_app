@@ -2,28 +2,24 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/components/app_dialog.dart';
-import 'package:flutter_hris_app/core/components/app_empty_card.dart';
 import 'package:flutter_hris_app/core/components/app_primary_button.dart';
 import 'package:flutter_hris_app/core/components/app_secondary_button.dart';
+import 'package:flutter_hris_app/core/config/extension.dart';
+import 'package:flutter_hris_app/core/helper/date_range_helper.dart';
 import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
-import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
-import 'package:flutter_hris_app/modules/employee/domain/entity/employee.dart';
+import 'package:flutter_hris_app/core/utils/debouncer.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
 import 'package:flutter_hris_app/modules/piece_rate/domain/entity/piece_rate_enums.dart';
 import 'package:flutter_hris_app/modules/piece_rate/domain/entity/piece_rate_entry.dart';
 import 'package:flutter_hris_app/modules/piece_rate/domain/entity/piece_rate_item.dart';
 import 'package:flutter_hris_app/modules/piece_rate/presentation/provider/piece_rate_provider.dart';
 import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/bulk_input_screen.dart';
+import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/entries_tab.dart';
+import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/items_tab.dart';
 import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_delete_item_dialog.dart';
-import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_entry_card.dart';
 import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_entry_form_dialog.dart';
-import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_entry_table.dart';
-import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_item_card.dart';
 import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_item_form_dialog.dart';
-import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_item_table.dart';
-import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_kpi_row.dart';
-import 'package:flutter_hris_app/modules/piece_rate/presentation/widget/piece_rate_toolbar.dart';
 import 'package:provider/provider.dart';
 
 /// Halaman standalone dengan [Scaffold] untuk menampilkan [PieceRateView].
@@ -55,9 +51,7 @@ class PieceRateView extends StatefulWidget {
 
 class _PieceRateViewState extends State<PieceRateView> {
   final _activeTabNotifier = ValueNotifier<PieceRateTab>(PieceRateTab.entries);
-  final _quickRangeNotifier = ValueNotifier<PieceRateQuickRange?>(
-    PieceRateQuickRange.thisMonth,
-  );
+
   final _itemStatusNotifier = ValueNotifier<PieceRateItemStatusFilter>(
     PieceRateItemStatusFilter.all,
   );
@@ -67,24 +61,21 @@ class _PieceRateViewState extends State<PieceRateView> {
   final _entrySearchController = TextEditingController();
   final _itemSearchController = TextEditingController();
 
-  Timer? _entrySearchDebounce;
-  Timer? _itemSearchDebounce;
+  final Debouncer _entrySearchDebounce = Debouncer();
+  final Debouncer _itemSearchDebounce = Debouncer();
 
   PieceRateProvider get _provider => context.read<PieceRateProvider>();
 
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    final range = PieceRateQuickRange.thisMonth.rangeEndingToday(now);
-    final start = range.start;
-    final end = range.end;
+    final start = DateRangeHelper.startDate;
+    final end = DateRangeHelper.endDate;
     _startDateNotifier.value = start;
     _endDateNotifier.value = end;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _provider.getEntries(page: 1, startDate: start, endDate: end);
-      _provider.getItems(page: 1);
+
       _provider.getItemOptions();
       context.read<EmployeeProvider>().getActiveEmployeeOptions();
     });
@@ -93,14 +84,13 @@ class _PieceRateViewState extends State<PieceRateView> {
   @override
   void dispose() {
     _activeTabNotifier.dispose();
-    _quickRangeNotifier.dispose();
     _itemStatusNotifier.dispose();
     _startDateNotifier.dispose();
     _endDateNotifier.dispose();
     _entrySearchController.dispose();
     _itemSearchController.dispose();
-    _entrySearchDebounce?.cancel();
-    _itemSearchDebounce?.cancel();
+    _entrySearchDebounce.cancel();
+    _itemSearchDebounce.cancel();
     super.dispose();
   }
 
@@ -114,34 +104,17 @@ class _PieceRateViewState extends State<PieceRateView> {
   }
 
   void _onEntrySearch(String value) {
-    _entrySearchDebounce?.cancel();
-    _entrySearchDebounce = Timer(const Duration(milliseconds: 400), () {
+    _entrySearchDebounce.run(() {
       if (!mounted) return;
       _provider.getEntries(search: value, page: 1);
     });
   }
 
   void _onItemSearch(String value) {
-    _itemSearchDebounce?.cancel();
-    _itemSearchDebounce = Timer(const Duration(milliseconds: 400), () {
+    _itemSearchDebounce.run(() {
       if (!mounted) return;
       _provider.getItems(search: value, page: 1);
     });
-  }
-
-  void _applyQuickRange(PieceRateQuickRange range) {
-    _quickRangeNotifier.value = range;
-    final dateRange = range.rangeEndingToday(DateTime.now());
-    final start = dateRange.start;
-    final end = dateRange.end;
-    _startDateNotifier.value = start;
-    _endDateNotifier.value = end;
-    _provider.getEntries(
-      page: 1,
-      startDate: start,
-      endDate: end,
-      clearDates: range == PieceRateQuickRange.all,
-    );
   }
 
   void _onManualDateChanged({
@@ -154,7 +127,6 @@ class _PieceRateViewState extends State<PieceRateView> {
     } else {
       _endDateNotifier.value = end;
     }
-    _quickRangeNotifier.value = null;
     _provider.getEntries(
       page: 1,
       startDate: _startDateNotifier.value,
@@ -184,20 +156,6 @@ class _PieceRateViewState extends State<PieceRateView> {
     if (result == true) {
       await _provider.refreshEntries();
     }
-  }
-
-  void _resetEntryFilters() {
-    _entrySearchController.clear();
-    _quickRangeNotifier.value = null;
-    _startDateNotifier.value = null;
-    _endDateNotifier.value = null;
-    _provider.getEntries(
-      search: '',
-      page: 1,
-      clearEmployee: true,
-      clearItem: true,
-      clearDates: true,
-    );
   }
 
   Future<void> _openEntryForm({PieceRateEntry? entry}) async {
@@ -320,41 +278,54 @@ class _PieceRateViewState extends State<PieceRateView> {
     required double padding,
     required double gapAfterTabs,
   }) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(padding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildHeader(),
-              const SizedBox(height: AppSpacing.gutterLg),
-              _buildTabs(),
-              SizedBox(height: gapAfterTabs),
-              ValueListenableBuilder<PieceRateTab>(
-                valueListenable: _activeTabNotifier,
-                builder: (_, tab, _) {
-                  return tab == PieceRateTab.entries
-                      ? _buildEntriesSection()
-                      : _buildItemsSection();
-                },
-              ),
-            ],
-          ),
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(padding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildHeader(),
+            const SizedBox(height: AppSpacing.gutterLg),
+            _buildTabs(),
+            SizedBox(height: gapAfterTabs),
+            ValueListenableBuilder<PieceRateTab>(
+              valueListenable: _activeTabNotifier,
+              builder: (_, tab, _) {
+                return tab == PieceRateTab.entries
+                    ? EntriesTab(
+                        entrySearchController: _entrySearchController,
+                        startDateNotifier: _startDateNotifier,
+                        endDateNotifier: _endDateNotifier,
+                        onEntrySearch: _onEntrySearch,
+                        canManage: widget.canManage,
+                        confirmDeleteEntry: _confirmDeleteEntry,
+                        onManualDateChanged: _onManualDateChanged,
+                        openEntryForm: _openEntryForm,
+                      )
+                    : ItemsTab(
+                        canManage: widget.canManage,
+                        confirmDeleteItem: _confirmDeleteItem,
+                        itemSearchController: _itemSearchController,
+                        itemStatusNotifier: _itemStatusNotifier,
+                        onItemSearch: _onItemSearch,
+                        openItemForm: _openItemForm,
+                        toggleItemActive: _toggleItemActive,
+                      );
+              },
+            ),
+          ],
         ),
       ),
     );
   }
 
   Widget _buildHeader() {
-    final mobileSubtitle = Text(
-      'Tarif unit & hasil kerja harian',
-      style: AppTypography.labelSm.copyWith(color: AppColors.onSurfaceVariant),
-    );
-    final webSubtitle = Text(
+    final subtitle = Text(
       'Kelola katalog tarif upah per unit dan catatan hasil kerja harian karyawan',
-      style: AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant),
+      style: (context.isMobile)
+          ? AppTypography.labelSm.copyWith(color: AppColors.onSurfaceVariant)
+          : AppTypography.bodyMd.copyWith(color: AppColors.onSurfaceVariant),
     );
 
     if (!widget.canManage) {
@@ -365,7 +336,7 @@ class _PieceRateViewState extends State<PieceRateView> {
           children: [
             Text('Produksi Borongan', style: AppTypography.headlineLg),
             const SizedBox(height: AppSpacing.gutterXs),
-            mobileSubtitle,
+            subtitle,
           ],
         ),
         tablet: Column(
@@ -374,7 +345,7 @@ class _PieceRateViewState extends State<PieceRateView> {
           children: [
             Text('Produksi Borongan', style: AppTypography.headlineLg),
             const SizedBox(height: AppSpacing.gutterXs),
-            webSubtitle,
+            subtitle,
           ],
         ),
       );
@@ -417,7 +388,7 @@ class _PieceRateViewState extends State<PieceRateView> {
               const SizedBox(height: AppSpacing.gutterSm),
               Row(
                 children: [
-                  Expanded(child: mobileSubtitle),
+                  Expanded(child: subtitle),
                   if (tab == PieceRateTab.entries)
                     TextButton(
                       onPressed: _openBulkInputRoute,
@@ -444,7 +415,7 @@ class _PieceRateViewState extends State<PieceRateView> {
                   children: [
                     Text('Produksi Borongan', style: AppTypography.headlineLg),
                     const SizedBox(height: AppSpacing.gutterXs),
-                    webSubtitle,
+                    subtitle,
                   ],
                 ),
               ),
@@ -530,531 +501,6 @@ class _PieceRateViewState extends State<PieceRateView> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildEntriesSection() {
-    return ResponsiveBuilder(
-      mobile: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const PieceRateKpiRow(),
-          const SizedBox(height: AppSpacing.gutterMd),
-          _buildEntriesList(),
-        ],
-      ),
-      tablet: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const PieceRateKpiRow(),
-          const SizedBox(height: AppSpacing.gutterXl),
-          _buildEntriesToolbar(),
-          const SizedBox(height: AppSpacing.gutterXl),
-          _buildEntriesList(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEntriesToolbar() {
-    return ValueListenableBuilder<DateTime?>(
-      valueListenable: _startDateNotifier,
-      builder: (_, start, _) => ValueListenableBuilder<DateTime?>(
-        valueListenable: _endDateNotifier,
-        builder: (_, end, _) {
-          return Selector<PieceRateProvider, (String?, String?)>(
-            selector: (_, p) => (p.entryEmployeeId, p.entryItemId),
-            builder: (_, filters, _) {
-              return Selector<EmployeeProvider, List<Employee>>(
-                selector: (_, p) => p.activeEmployeeOptions,
-                builder: (_, employees, _) {
-                  return Selector<PieceRateProvider, List<PieceRateItem>>(
-                    selector: (_, p) => p.activeItemOptions,
-                    builder: (_, items, _) {
-                      return PieceRateEntriesToolbar(
-                        searchController: _entrySearchController,
-                        onSearchChanged: _onEntrySearch,
-                        employeeOptions: employees,
-                        employeeId: filters.$1,
-                        onEmployeeChanged: (v) => _provider.getEntries(
-                          page: 1,
-                          employeeId: v,
-                          clearEmployee: v == null,
-                        ),
-                        itemOptions: items,
-                        itemId: filters.$2,
-                        onItemChanged: (v) => _provider.getEntries(
-                          page: 1,
-                          itemId: v,
-                          clearItem: v == null,
-                        ),
-                        startDate: start,
-                        endDate: end,
-                        onStartDateChanged: (v) =>
-                            _onManualDateChanged(start: v, isStart: true),
-                        onEndDateChanged: (v) =>
-                            _onManualDateChanged(end: v, isStart: false),
-                        quickRangeNotifier: _quickRangeNotifier,
-                        onQuickRangeSelected: _applyQuickRange,
-                        onReset: _resetEntryFilters,
-                      );
-                    },
-                  );
-                },
-              );
-            },
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildEntriesList() {
-    return Selector<
-      PieceRateProvider,
-      (bool, bool, String?, List<PieceRateEntry>)
-    >(
-      selector: (_, p) =>
-          (p.isLoadingEntries, p.hasLoadedEntries, p.entriesError, p.entries),
-      builder: (_, state, _) {
-        final (isLoading, hasLoaded, error, entries) = state;
-        if (isLoading && entries.isEmpty) {
-          return const EmployeeLoadingCard();
-        }
-        if (error != null && entries.isEmpty) {
-          return AppEmptyCard(
-            message: 'Gagal memuat catatan hasil kerja.\n$error',
-            actionLabel: 'Coba Lagi',
-            onAction: () => _provider.refreshEntries(),
-          );
-        }
-        if (hasLoaded && entries.isEmpty) {
-          return _PieceRateEmptyState(
-            icon: Icons.inventory_2_outlined,
-            title: 'Belum ada catatan hasil borongan',
-            subtitle: 'Catat hasil produksi harian karyawan atau gunakan Input Massal untuk beberapa karyawan sekaligus.',
-            actionLabel: widget.canManage ? 'Catat Hasil Pertama' : null,
-            onAction: widget.canManage ? () => _openEntryForm() : null,
-          );
-        }
-        return ResponsiveBuilder(
-          mobile: _buildEntriesMobileList(entries),
-          tablet: _buildEntriesWebTable(entries),
-        );
-      },
-    );
-  }
-
-  Widget _buildEntriesMobileList(List<PieceRateEntry> entries) {
-    return Selector<PieceRateProvider, (bool, bool, int, int)>(
-      selector: (_, p) => (
-        p.isLoadingMoreEntries,
-        p.hasMoreEntries,
-        p.entries.length,
-        p.entryTotal,
-      ),
-      builder: (_, pageState, _) {
-        final (loadingMore, hasMore, visibleCount, totalCount) = pageState;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ...entries.map(
-              (e) => Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.gutterMd),
-                child: PieceRateEntryCard(
-                  entry: e,
-                  canManage: widget.canManage,
-                  onEdit: widget.canManage
-                      ? () => _openEntryForm(entry: e)
-                      : null,
-                  onDelete: widget.canManage
-                      ? () => _confirmDeleteEntry(e)
-                      : null,
-                ),
-              ),
-            ),
-            MobileInfinitePaginationFooter(
-              isLoadingMore: loadingMore,
-              hasMore: hasMore,
-              visibleCount: visibleCount,
-              totalCount: totalCount,
-              loadingText: 'Memuat catatan...',
-              onLoadMore: () => _provider.loadMoreEntries(),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildEntriesWebTable(List<PieceRateEntry> entries) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PieceRateEntryTable(
-            entries: entries,
-            canManage: widget.canManage,
-            onEdit: widget.canManage ? (e) => _openEntryForm(entry: e) : null,
-            onDelete: widget.canManage ? _confirmDeleteEntry : null,
-          ),
-          Selector<PieceRateProvider, (int, int, int, int, bool)>(
-            selector: (_, p) => (
-              p.entryCurrentPage,
-              entries.length,
-              p.entryTotal,
-              p.entryLimit,
-              p.isLoadingEntries,
-            ),
-            builder: (_, page, _) {
-              final (currentPage, visibleCount, totalCount, limit, loading) =
-                  page;
-              return _PieceRatePaginationFooter(
-                currentPage: currentPage,
-                visibleCount: visibleCount,
-                totalCount: totalCount,
-                limit: limit,
-                isLoading: loading,
-                hasPreviousPage: _provider.hasEntryPreviousPage,
-                hasNextPage: _provider.hasEntryNextPage,
-                onPreviousPage: () =>
-                    _provider.previousEntryPage(currentPage - 1),
-                onNextPage: () => _provider.nextEntryPage(currentPage + 1),
-                noun: 'catatan',
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildItemsSection() {
-    return ResponsiveBuilder(
-      mobile: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [_buildItemsList()],
-      ),
-      tablet: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildItemsToolbar(),
-          const SizedBox(height: AppSpacing.gutterXl),
-          _buildItemsList(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildItemsToolbar() {
-    return ValueListenableBuilder<PieceRateItemStatusFilter>(
-      valueListenable: _itemStatusNotifier,
-      builder: (_, status, _) {
-        return PieceRateItemsToolbar(
-          searchController: _itemSearchController,
-          onSearchChanged: _onItemSearch,
-          status: status,
-          onStatusChanged: (v) {
-            if (v == null) return;
-            _itemStatusNotifier.value = v;
-            _provider.getItems(status: v, page: 1);
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildItemsList() {
-    return Selector<
-      PieceRateProvider,
-      (bool, bool, String?, List<PieceRateItem>)
-    >(
-      selector: (_, p) =>
-          (p.isLoadingItems, p.hasLoadedItems, p.itemsError, p.items),
-      builder: (_, state, _) {
-        final (isLoading, hasLoaded, error, items) = state;
-        if (isLoading && items.isEmpty) {
-          return const EmployeeLoadingCard();
-        }
-        if (error != null && items.isEmpty) {
-          return AppEmptyCard(
-            message: 'Gagal memuat katalog item.\n$error',
-            actionLabel: 'Coba Lagi',
-            onAction: () => _provider.refreshItems(),
-          );
-        }
-        if (hasLoaded && items.isEmpty) {
-          return _PieceRateEmptyState(
-            icon: Icons.sell_outlined,
-            title: 'Belum ada item borongan',
-            actionLabel: widget.canManage ? 'Tambah Item Borongan' : null,
-            onAction: widget.canManage ? () => _openItemForm() : null,
-          );
-        }
-        return ResponsiveBuilder(
-          mobile: _buildItemsMobileList(items),
-          tablet: _buildItemsWebTable(items),
-        );
-      },
-    );
-  }
-
-  Widget _buildItemsMobileList(List<PieceRateItem> items) {
-    return Selector<PieceRateProvider, (bool, bool, int, int)>(
-      selector: (_, p) =>
-          (p.isLoadingMoreItems, p.hasMoreItems, p.items.length, p.itemTotal),
-      builder: (_, pageState, _) {
-        final (loadingMore, hasMore, visibleCount, totalCount) = pageState;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ...items.map(
-              (item) => Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.gutterMd),
-                child: PieceRateItemCard(
-                  item: item,
-                  canManage: widget.canManage,
-                  onEdit: widget.canManage
-                      ? () => _openItemForm(item: item)
-                      : null,
-                  onToggleActive: widget.canManage
-                      ? () => _toggleItemActive(item)
-                      : null,
-                ),
-              ),
-            ),
-            MobileInfinitePaginationFooter(
-              isLoadingMore: loadingMore,
-              hasMore: hasMore,
-              visibleCount: visibleCount,
-              totalCount: totalCount,
-              loadingText: 'Memuat item...',
-              onLoadMore: () => _provider.loadMoreItems(),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildItemsWebTable(List<PieceRateItem> items) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PieceRateItemTable(
-            items: items,
-            canManage: widget.canManage,
-            onEdit: widget.canManage
-                ? (item) => _openItemForm(item: item)
-                : null,
-            onToggleActive: widget.canManage ? _toggleItemActive : null,
-            onDelete: widget.canManage ? _confirmDeleteItem : null,
-          ),
-          Selector<PieceRateProvider, (int, int, int, bool)>(
-            selector: (_, p) => (
-              p.itemCurrentPage,
-              items.length,
-              p.itemTotal,
-              p.isLoadingItems,
-            ),
-            builder: (_, page, _) {
-              final (currentPage, visibleCount, totalCount, loading) = page;
-              return _PieceRatePaginationFooter(
-                currentPage: currentPage,
-                visibleCount: visibleCount,
-                totalCount: totalCount,
-                limit: _provider.itemLimit,
-                isLoading: loading,
-                hasPreviousPage: _provider.hasItemPreviousPage,
-                hasNextPage: _provider.hasItemNextPage,
-                onPreviousPage: () =>
-                    _provider.previousItemPage(currentPage - 1),
-                onNextPage: () => _provider.nextItemPage(currentPage + 1),
-                noun: 'item',
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Empty state ala stitch: ikon, judul, subjudul opsional, tombol primer.
-class _PieceRateEmptyState extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  const _PieceRateEmptyState({
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.actionLabel,
-    this.onAction,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(40),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-        border: Border.all(color: AppColors.outlineVariant),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 28, color: AppColors.onSurfaceVariant),
-          const SizedBox(height: AppSpacing.gutterMd),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: AppTypography.titleMd,
-          ),
-          if (subtitle != null) ...[
-            const SizedBox(height: AppSpacing.gutterXs),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: Text(
-                subtitle!,
-                textAlign: TextAlign.center,
-                style: AppTypography.bodyMd.copyWith(
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
-          if (actionLabel != null && onAction != null) ...[
-            const SizedBox(height: AppSpacing.gutterMd),
-            AppPrimaryButton(
-              label: actionLabel!,
-              icon: Icons.add,
-              onPressed: onAction,
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Footer pagination ala stitch: ringkasan "Menampilkan X–Y dari Z noun"
-/// dan tombol bordered Sebelumnya/Berikutnya tanpa nomor halaman.
-class _PieceRatePaginationFooter extends StatelessWidget {
-  final int currentPage;
-  final int visibleCount;
-  final int totalCount;
-  final int limit;
-  final bool isLoading;
-  final bool hasPreviousPage;
-  final bool hasNextPage;
-  final VoidCallback onPreviousPage;
-  final VoidCallback onNextPage;
-  final String noun;
-
-  const _PieceRatePaginationFooter({
-    required this.currentPage,
-    required this.visibleCount,
-    required this.totalCount,
-    required this.limit,
-    required this.isLoading,
-    required this.hasPreviousPage,
-    required this.hasNextPage,
-    required this.onPreviousPage,
-    required this.onNextPage,
-    required this.noun,
-  });
-
-  String get _summary {
-    if (visibleCount == 0 || totalCount == 0) {
-      return 'Menampilkan 0 dari $totalCount $noun';
-    }
-    final start = ((currentPage - 1) * limit) + 1;
-    final end = start + visibleCount - 1;
-    return 'Menampilkan $start–$end dari $totalCount $noun';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final canPrev = hasPreviousPage && !isLoading;
-    final canNext = hasNextPage && !isLoading;
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.gutterLg,
-        vertical: AppSpacing.gutterMd,
-      ),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.outlineVariant)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              _summary,
-              style: AppTypography.labelSm.copyWith(
-                color: AppColors.onSurfaceVariant,
-              ),
-            ),
-          ),
-          _footerButton(
-            'Sebelumnya',
-            canPrev ? onPreviousPage : null,
-            enabled: canPrev,
-          ),
-          const SizedBox(width: AppSpacing.gutterSm),
-          _footerButton(
-            'Berikutnya',
-            canNext ? onNextPage : null,
-            enabled: canNext,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _footerButton(
-    String label,
-    VoidCallback? onPressed, {
-    required bool enabled,
-  }) {
-    return OutlinedButton(
-      onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 36),
-        backgroundColor: enabled
-            ? AppColors.surface
-            : AppColors.surfaceContainerLow,
-        side: const BorderSide(color: AppColors.outlineVariant),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutterMd),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
-        ),
-        textStyle: AppTypography.labelSm,
-      ),
-      child: Text(
-        label,
-        style: AppTypography.labelSm.copyWith(
-          color: enabled ? AppColors.onSurface : AppColors.onSurfaceVariant,
-        ),
-      ),
     );
   }
 }

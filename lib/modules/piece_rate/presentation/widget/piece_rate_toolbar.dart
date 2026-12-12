@@ -129,9 +129,6 @@ class PieceRateEntriesToolbar extends StatelessWidget {
   final DateTime? endDate;
   final ValueChanged<DateTime?> onStartDateChanged;
   final ValueChanged<DateTime?> onEndDateChanged;
-  final ValueNotifier<PieceRateQuickRange?> quickRangeNotifier;
-  final ValueChanged<PieceRateQuickRange> onQuickRangeSelected;
-  final VoidCallback onReset;
 
   const PieceRateEntriesToolbar({
     super.key,
@@ -147,16 +144,7 @@ class PieceRateEntriesToolbar extends StatelessWidget {
     required this.endDate,
     required this.onStartDateChanged,
     required this.onEndDateChanged,
-    required this.quickRangeNotifier,
-    required this.onQuickRangeSelected,
-    required this.onReset,
   });
-
-  static const _chipRanges = [
-    PieceRateQuickRange.today,
-    PieceRateQuickRange.last7Days,
-    PieceRateQuickRange.thisMonth,
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -257,68 +245,7 @@ class PieceRateEntriesToolbar extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.gutterSm),
-          Row(
-            children: [
-              ValueListenableBuilder<PieceRateQuickRange?>(
-                valueListenable: quickRangeNotifier,
-                builder: (_, selected, _) {
-                  return Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var i = 0; i < _chipRanges.length; i++) ...[
-                        if (i > 0) const SizedBox(width: AppSpacing.gutterXs),
-                        _chip(_chipRanges[i], selected == _chipRanges[i]),
-                      ],
-                    ],
-                  );
-                },
-              ),
-              const Spacer(),
-              TextButton(
-                onPressed: onReset,
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.onSurfaceVariant,
-                  textStyle: AppTypography.labelSm,
-                  padding: EdgeInsets.zero,
-                  minimumSize: const Size(0, 28),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text('Reset Filter'),
-              ),
-            ],
-          ),
         ],
-      ),
-    );
-  }
-
-  Widget _chip(PieceRateQuickRange range, bool isSelected) {
-    return InkWell(
-      onTap: () => onQuickRangeSelected(range),
-      borderRadius: BorderRadius.circular(AppRadius.small),
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.gutterSm,
-          vertical: AppSpacing.gutterXs,
-        ),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primaryTint
-              : AppColors.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(AppRadius.small),
-          border: Border.all(
-            color: isSelected
-                ? AppColors.statusSuccessBorder
-                : AppColors.outlineVariant,
-          ),
-        ),
-        child: Text(
-          range.label,
-          style: AppTypography.labelSm.copyWith(
-            color: isSelected ? AppColors.primary : AppColors.onSurface,
-          ),
-        ),
       ),
     );
   }

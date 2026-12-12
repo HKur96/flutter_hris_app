@@ -382,15 +382,6 @@ class _AttendanceTabState extends State<AttendanceTab> {
     );
   }
 
-  List<DropdownMenuItem<AttendanceStatus?>> _statusMenuItems() {
-    return [
-      const DropdownMenuItem(value: null, child: Text('Status: Semua')),
-      ...AttendanceStatus.values.map(
-        (status) => DropdownMenuItem(value: status, child: Text(status.label)),
-      ),
-    ];
-  }
-
   Widget _buildWebTableCard(ShiftProvider provider, bool isShift) {
     return Container(
       decoration: BoxDecoration(
