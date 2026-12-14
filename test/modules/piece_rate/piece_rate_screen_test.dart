@@ -47,7 +47,8 @@ void main() {
 
       expect(find.text('Tambah Item'), findsOneWidget);
       expect(find.text('Tas Ransel Kulit'), findsWidgets);
-      expect(find.text('Dompet Kulit Lipat'), findsWidgets);
+      // Dompet Kulit Lipat is inactive, should NOT show with default "Aktif" filter
+      expect(find.text('Dompet Kulit Lipat'), findsNothing);
 
       // Dialog tambah item terbuka dari tombol header.
       await tester.tap(find.text('Tambah Item'));
