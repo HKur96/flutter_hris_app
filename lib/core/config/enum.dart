@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_hris_app/core/shared/widget/navigation/sixbox_action_item.dart';
 
 enum DialogType { confirm, alert }
 
@@ -119,6 +120,28 @@ enum ApprovalBadgeTone { warning, info, neutral }
 
 /// Tab aktif pada halaman Manajemen Karyawan & Akun.
 enum EmployeeAccountTab { employees, users }
+
+// Menu aktif pada halaman Manajemen Karyawan & Akun tampilan mobile.
+List<SixboxActionItem> employeesMenu = [
+  SixboxActionItem(id: 'employees', label: 'Data Karyawan'),
+  SixboxActionItem(id: 'users', label: 'Akses Login'),
+];
+
+// Menu aktif pada halaman Manajemen Shift tampilan mobile.
+List<SixboxActionItem> shiftsMenu = [
+  SixboxActionItem(
+    id: 'attendance',
+    label: 'Data Presensi',
+  ),
+  SixboxActionItem(
+    id: 'roster',
+    label: 'Penugasan Shift',
+  ),
+  SixboxActionItem(
+    id: 'master',
+    label: 'Master Shift',
+  ),
+];
 
 /// Pilihan filter chip cepat pada tampilan mobile Data Karyawan.
 enum EmployeeMobileFilter {

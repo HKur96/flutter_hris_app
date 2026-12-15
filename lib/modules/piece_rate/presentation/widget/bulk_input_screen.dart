@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hris_app/core/components/app_primary_button.dart';
 import 'package:flutter_hris_app/core/components/app_secondary_button.dart';
 import 'package:flutter_hris_app/core/components/components.dart';
-import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
+import 'package:flutter_hris_app/core/shared/builder/responsive_builder.dart';
 import 'package:flutter_hris_app/core/utils/currency_input_formatter.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';

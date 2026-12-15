@@ -3,7 +3,7 @@ import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provide
 import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:flutter_hris_app/core/components/components.dart';
 import 'package:flutter_hris_app/core/config/global.dart';
-import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
+import 'package:flutter_hris_app/core/shared/builder/responsive_builder.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 

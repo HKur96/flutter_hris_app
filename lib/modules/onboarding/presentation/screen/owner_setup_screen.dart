@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/components/app_text_field.dart';
 import 'package:flutter_hris_app/core/config/app_constants.dart';
 import 'package:flutter_hris_app/core/helper/validator.dart';
-import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
+import 'package:flutter_hris_app/core/shared/builder/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
 import 'package:provider/provider.dart';

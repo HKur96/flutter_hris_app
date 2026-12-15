@@ -25,7 +25,7 @@ class AppColors {
   static const Color onPrimaryBrand = Colors.white;
 
   // Neutral & Canvas
-  static const Color canvas = Color(0xFFF8FAFC); // Scaffold background
+  static const Color canvas = Color.fromARGB(255, 240, 242, 243); // Scaffold background
   static const Color surfaceSubtle = Color(0xFFF8FAFC);
   static const Color surface = Color(0xFFFFFFFF); // Card & Input background
   static const Color onSurface = textPrimary;

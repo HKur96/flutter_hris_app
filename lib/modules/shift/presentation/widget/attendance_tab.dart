@@ -7,7 +7,7 @@ import 'package:flutter_hris_app/core/components/app_empty_card.dart';
 import 'package:flutter_hris_app/core/components/app_search_field.dart';
 import 'package:flutter_hris_app/core/components/app_text_field.dart';
 import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
-import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
+import 'package:flutter_hris_app/core/shared/builder/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/core/utils/date_formatter.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';

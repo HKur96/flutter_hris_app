@@ -4,7 +4,7 @@ import 'package:flutter_hris_app/core/components/app_data_table.dart';
 import 'package:flutter_hris_app/core/components/app_date_picker_field.dart';
 import 'package:flutter_hris_app/core/components/app_empty_card.dart';
 import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
-import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
+import 'package:flutter_hris_app/core/shared/builder/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/core/utils/indonesia_time_helper.dart';
 import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
 import 'package:flutter_hris_app/core/config/global.dart';
-import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
+import 'package:flutter_hris_app/core/shared/builder/responsive_builder.dart';
+import 'package:flutter_hris_app/core/shared/widget/navigation/sixbox_action_item.dart';
+import 'package:flutter_hris_app/core/shared/widget/navigation/sixbox_drop_down_action_screen.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
@@ -50,6 +52,14 @@ class _AdminShellState extends State<AdminShell> {
     MainNav.approval,
   ];
 
+  // Submenu state - persists when switching between main menus
+  final _employeeSubmenuNotifier = ValueNotifier<SixboxActionItem>(
+    employeesMenu.first,
+  );
+  final _shiftPresensiSubmenuNotifier = ValueNotifier<SixboxActionItem>(
+    shiftsMenu.first,
+  );
+
   // Daftar pengajuan yang bisa di-resolve (Setujui/Tolak)
   final _approvalsNotifier = ValueNotifier<List<ApprovalItem>>(const [
     ApprovalItem(
@@ -78,6 +88,8 @@ class _AdminShellState extends State<AdminShell> {
   @override
   void dispose() {
     _activeNavNotifier.dispose();
+    _employeeSubmenuNotifier.dispose();
+    _shiftPresensiSubmenuNotifier.dispose();
     _approvalsNotifier.dispose();
     super.dispose();
   }
@@ -123,11 +135,12 @@ class _AdminShellState extends State<AdminShell> {
       body: Column(
         children: [
           // Top App Bar (56px)
-          _buildTopAppBar(
-            user,
-            showSidebar: showSidebar,
-            showTopMetadata: showTopMetadata,
-          ),
+          if (showSidebar)
+            _buildTopAppBar(
+              user,
+              showSidebar: showSidebar,
+              showTopMetadata: showTopMetadata,
+            ),
 
           // Body Shell: Left Fixed Sidebar (220px) + Main Content
           Expanded(
@@ -151,6 +164,19 @@ class _AdminShellState extends State<AdminShell> {
                   child: ValueListenableBuilder<MainNav>(
                     valueListenable: _activeNavNotifier,
                     builder: (_, activeNav, _) {
+                      // Mobile: Use DropdownActionScreen for menus with submenus
+                      if (!showSidebar) {
+                        switch (activeNav) {
+                          case MainNav.karyawan:
+                            return _buildEmployeeDropdownScreen(user);
+                          case MainNav.shiftPresensi:
+                            return _buildShiftPresensiDropdownScreen(user);
+                          default:
+                            break;
+                        }
+                      }
+
+                      // Tablet/Desktop: Use original content
                       switch (activeNav) {
                         case MainNav.beranda:
                           return AdminDashboardScreen(
@@ -165,7 +191,7 @@ class _AdminShellState extends State<AdminShell> {
                         case MainNav.shiftPresensi:
                           return ShiftManagementView(
                             key: const ValueKey('nav_shift'),
-                            initialTab: ShiftSubTab.roster,
+                            initialTab: ShiftSubTab.attendance,
                             initialIsShift: user?.isShift ?? true,
                             canManage: user?.canManage == true,
                           );
@@ -189,6 +215,49 @@ class _AdminShellState extends State<AdminShell> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildEmployeeDropdownScreen(User? user) {
+    return ValueListenableBuilder<SixboxActionItem>(
+      valueListenable: _employeeSubmenuNotifier,
+      builder: (_, activeSubmenu, _) {
+        return SixboxDropDownActionScreen(
+          title: MainNav.karyawan.display,
+          subtitle: 'Kelola data dan akses karyawan',
+          submenus: employeesMenu,
+          selectedSubmenu: activeSubmenu,
+          onSubmenuChanged: (value) {
+            _employeeSubmenuNotifier.value = value;
+          },
+          body: EmployeeManagementView(
+            key: ValueKey('employee_$activeSubmenu'),
+            canManage: user?.canManage == true,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildShiftPresensiDropdownScreen(User? user) {
+    return ValueListenableBuilder<SixboxActionItem>(
+      valueListenable: _shiftPresensiSubmenuNotifier,
+      builder: (_, activeSubmenu, _) {
+        return SixboxDropDownActionScreen(
+          title: MainNav.shiftPresensi.display,
+          subtitle: 'Kelola presensi dan shift karyawan',
+          submenus: shiftsMenu,
+          selectedSubmenu: activeSubmenu,
+          onSubmenuChanged: (value) {
+            _shiftPresensiSubmenuNotifier.value = value;
+          },
+          body: ShiftManagementView(
+            key: ValueKey('shift_$activeSubmenu'),
+            initialIsShift: user?.isShift ?? true,
+            canManage: user?.canManage == true,
+          ),
+        );
+      },
     );
   }
 

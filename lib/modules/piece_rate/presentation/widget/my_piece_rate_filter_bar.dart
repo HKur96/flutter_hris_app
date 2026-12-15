@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
+import 'package:flutter_hris_app/core/shared/builder/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/modules/piece_rate/domain/entity/piece_rate_enums.dart';
 

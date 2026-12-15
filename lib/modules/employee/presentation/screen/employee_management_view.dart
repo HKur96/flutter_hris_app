@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/components/app_text_field.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
 import 'package:flutter_hris_app/core/config/extension.dart';
-import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
+import 'package:flutter_hris_app/core/shared/builder/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/core/utils/date_formatter.dart';
 import 'package:flutter_hris_app/core/utils/debouncer.dart';
@@ -54,7 +54,6 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
 
   // Filter Data Karyawan
   final _employeeSearchController = TextEditingController();
-  final EmployeeMobileFilter _mobileFilter = EmployeeMobileFilter.all;
   String _selectedDepartment = '';
   String _selectedStatus = '';
   CompensationType? _selectedCompensation;
@@ -254,7 +253,6 @@ class _EmployeeManagementViewState extends State<EmployeeManagementView> {
                             EmployeeDataTab(
                               canManage: widget.canManage,
                               searchController: _employeeSearchController,
-                              mobileFilter: _mobileFilter,
                               selectedDepartment: _selectedDepartment,
                               selectedStatus: _selectedStatus,
                               selectedCompensation: _selectedCompensation,

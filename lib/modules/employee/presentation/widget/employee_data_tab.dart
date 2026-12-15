@@ -3,7 +3,7 @@ import 'package:flutter_hris_app/core/components/app_primary_button.dart';
 import 'package:flutter_hris_app/core/components/components.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
 import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
-import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
+import 'package:flutter_hris_app/core/shared/builder/responsive_builder.dart';
 import 'package:flutter_hris_app/core/utils/currency_formatter.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
@@ -16,7 +16,6 @@ import 'package:provider/provider.dart';
 class EmployeeDataTab extends StatefulWidget {
   final bool canManage;
   final TextEditingController searchController;
-  final EmployeeMobileFilter mobileFilter;
   final String selectedDepartment;
   final String selectedStatus;
   final CompensationType? selectedCompensation;
@@ -37,7 +36,6 @@ class EmployeeDataTab extends StatefulWidget {
     super.key,
     required this.canManage,
     required this.searchController,
-    required this.mobileFilter,
     required this.selectedDepartment,
     required this.selectedStatus,
     required this.selectedCompensation,

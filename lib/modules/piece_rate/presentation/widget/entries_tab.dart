@@ -6,7 +6,7 @@ import 'package:flutter_hris_app/core/components/app_empty_card.dart';
 import 'package:flutter_hris_app/core/components/app_search_field.dart';
 import 'package:flutter_hris_app/core/helper/date_range_helper.dart';
 import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
-import 'package:flutter_hris_app/core/shared/responsive_builder.dart';
+import 'package:flutter_hris_app/core/shared/builder/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_colors.dart';
 import 'package:flutter_hris_app/core/theme/app_spacing.dart';
 import 'package:flutter_hris_app/core/theme/app_typography.dart';
