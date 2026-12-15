@@ -9,6 +9,8 @@ import 'package:flutter_hris_app/modules/auth/domain/entity/user.dart';
 import 'package:flutter_hris_app/modules/auth/presentation/provider/auth_provider.dart';
 import 'package:flutter_hris_app/modules/dashboard/presentation/screen/admin_dashboard_screen.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/screen/employee_management_view.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_accounts_tab.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_data_tab.dart';
 import 'package:flutter_hris_app/modules/overtime/presentation/screen/overtime_admin_screen.dart';
 import 'package:flutter_hris_app/modules/piece_rate/presentation/screen/piece_rate_screen.dart';
 import 'package:flutter_hris_app/modules/shift/domain/entity/shift_enums.dart';
@@ -230,9 +232,23 @@ class _AdminShellState extends State<AdminShell> {
           onSubmenuChanged: (value) {
             _employeeSubmenuNotifier.value = value;
           },
-          body: EmployeeManagementView(
-            key: ValueKey('employee_$activeSubmenu'),
-            canManage: user?.canManage == true,
+          body: Builder(
+            builder: (context) {
+              if (activeSubmenu.id == 'employees') {
+                return EmployeeDataTab(canManage: user?.canManage == true);
+              }
+
+              return EmployeeAccountsTab(
+                canManage: user?.canManage == true,
+                searchController: searchController,
+                selectedRole: selectedRole,
+                selectedAccountActive: selectedAccountActive,
+                onSearchChanged: onSearchChanged,
+                onDeactivateAccount: onDeactivateAccount,
+                onResetPassword: onResetPassword,
+                onApplyFilter: onApplyFilter,
+              );
+            },
           ),
         );
       },

@@ -2,11 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/components/app_primary_button.dart';
 import 'package:flutter_hris_app/core/components/components.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
+import 'package:flutter_hris_app/core/config/global.dart';
 import 'package:flutter_hris_app/core/shared/pagination_footer.dart';
 import 'package:flutter_hris_app/core/shared/builder/responsive_builder.dart';
 import 'package:flutter_hris_app/core/utils/currency_formatter.dart';
+import 'package:flutter_hris_app/core/utils/date_formatter.dart';
+import 'package:flutter_hris_app/core/utils/debouncer.dart';
 import 'package:flutter_hris_app/modules/employee/domain/entity/employee.dart';
+import 'package:flutter_hris_app/modules/employee/domain/entity/employee_record.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/provider/employee_provider.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/screen/employee_detail_screen.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/screen/employee_form_screen.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_detail_sections.dart';
+import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_form_sections.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_status_badges.dart';
 import 'package:provider/provider.dart';
 
@@ -15,44 +23,23 @@ import 'package:provider/provider.dart';
 /// - **Tablet & Desktop**: DataTable dengan pagination per halaman.
 class EmployeeDataTab extends StatefulWidget {
   final bool canManage;
-  final TextEditingController searchController;
-  final String selectedDepartment;
-  final String selectedStatus;
-  final CompensationType? selectedCompensation;
-  final ValueChanged<String> onSearchChanged;
-  final VoidCallback onAddEmployee;
-  final ValueChanged<Employee> onViewDetail;
-  final ValueChanged<Employee> onEditEmployee;
-  final ValueChanged<Employee> onCreateAccount;
-  final ValueChanged<Employee> onDeactivateEmployee;
-  final Function({
-    required String department,
-    required String status,
-    required CompensationType? compensationType,
-  })
-  onApplyFilters;
 
-  const EmployeeDataTab({
-    super.key,
-    required this.canManage,
-    required this.searchController,
-    required this.selectedDepartment,
-    required this.selectedStatus,
-    required this.selectedCompensation,
-    required this.onSearchChanged,
-    required this.onAddEmployee,
-    required this.onViewDetail,
-    required this.onEditEmployee,
-    required this.onCreateAccount,
-    required this.onDeactivateEmployee,
-    required this.onApplyFilters,
-  });
+  const EmployeeDataTab({super.key, required this.canManage});
 
   @override
   State<EmployeeDataTab> createState() => _EmployeeDataTabState();
 }
 
 class _EmployeeDataTabState extends State<EmployeeDataTab> {
+  final Debouncer _debouncer = Debouncer();
+  final _searchController = TextEditingController();
+
+  final ValueNotifier<String> _selectedDepartment = ValueNotifier('');
+  final ValueNotifier<String> _selectedStatus = ValueNotifier('');
+  final ValueNotifier<CompensationType?> _selectedCompensation = ValueNotifier(
+    null,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -63,6 +50,16 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
         provider.getEmployees(page: 1);
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _debouncer.dispose();
+    _searchController.dispose();
+    _selectedDepartment.dispose();
+    _selectedStatus.dispose();
+    _selectedCompensation.dispose();
+    super.dispose();
   }
 
   @override
@@ -77,43 +74,52 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
   Widget _buildMobileView() {
     return Consumer<EmployeeProvider>(
       builder: (context, provider, _) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _EmployeeDataFilterBar(
-              isMobile: true,
-              searchController: widget.searchController,
-              onSearchChanged: widget.onSearchChanged,
-              selectedDepartment: widget.selectedDepartment,
-              selectedStatus: widget.selectedStatus,
-              selectedCompensationType: widget.selectedCompensation,
-              onApplyFilters: widget.onApplyFilters,
-            ),
-            const SizedBox(height: AppSpacing.gutterMd),
-            if (provider.isLoadingEmployees && provider.employees.isEmpty)
-              const EmployeeLoadingCard()
-            else if (provider.employees.isEmpty)
-              _buildEmptyState()
-            else ...[
-              for (var i = 0; i < provider.employees.length; i++) ...[
-                _EmployeeMobileCard(
-                  employee: provider.employees[i],
-                  onTap: () => widget.onViewDetail(provider.employees[i]),
+        return ListenableBuilder(
+          listenable: Listenable.merge([
+            _selectedCompensation,
+            _selectedDepartment,
+            _selectedStatus,
+          ]),
+          builder: (context, value) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _EmployeeDataFilterBar(
+                  isMobile: true,
+                  searchController: _searchController,
+                  onSearchChanged: _onSearchChanged,
+                  selectedDepartment: _selectedDepartment.value,
+                  selectedStatus: _selectedStatus.value,
+                  selectedCompensationType: _selectedCompensation.value,
+                  onApplyFilters: _onApplyFilters,
                 ),
-                if (i < provider.employees.length - 1)
+                const SizedBox(height: AppSpacing.gutterMd),
+                if (provider.isLoadingEmployees && provider.employees.isEmpty)
+                  const EmployeeLoadingCard()
+                else if (provider.employees.isEmpty)
+                  _buildEmptyState()
+                else ...[
+                  for (var i = 0; i < provider.employees.length; i++) ...[
+                    _EmployeeMobileCard(
+                      employee: provider.employees[i],
+                      onTap: () => _onViewDetail(provider.employees[i]),
+                    ),
+                    if (i < provider.employees.length - 1)
+                      const SizedBox(height: AppSpacing.gutterMd),
+                  ],
                   const SizedBox(height: AppSpacing.gutterMd),
+                  MobileInfinitePaginationFooter(
+                    isLoadingMore: provider.isLoadingMoreEmployees,
+                    hasMore: provider.hasMoreEmployees,
+                    visibleCount: provider.employees.length,
+                    totalCount: provider.totalEmployees,
+                    loadingText: 'Memuat karyawan berikutnya...',
+                    onLoadMore: provider.loadMoreEmployees,
+                  ),
+                ],
               ],
-              const SizedBox(height: AppSpacing.gutterMd),
-              MobileInfinitePaginationFooter(
-                isLoadingMore: provider.isLoadingMoreEmployees,
-                hasMore: provider.hasMoreEmployees,
-                visibleCount: provider.employees.length,
-                totalCount: provider.totalEmployees,
-                loadingText: 'Memuat karyawan berikutnya...',
-                onLoadMore: provider.loadMoreEmployees,
-              ),
-            ],
-          ],
+            );
+          },
         );
       },
     );
@@ -122,26 +128,35 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
   Widget _buildWebView({required bool isDesktop}) {
     return Consumer<EmployeeProvider>(
       builder: (context, provider, _) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _EmployeeDataFilterBar(
-              isDesktop: isDesktop,
-              searchController: widget.searchController,
-              onSearchChanged: widget.onSearchChanged,
-              selectedDepartment: widget.selectedDepartment,
-              selectedStatus: widget.selectedStatus,
-              selectedCompensationType: widget.selectedCompensation,
-              onApplyFilters: widget.onApplyFilters,
-            ),
-            const SizedBox(height: AppSpacing.gutterLg),
-            if (provider.isLoadingEmployees && provider.employees.isEmpty)
-              const EmployeeLoadingCard()
-            else if (provider.employees.isEmpty)
-              _buildEmptyState()
-            else
-              _buildWebTableCard(provider, provider.employees),
-          ],
+        return ListenableBuilder(
+          listenable: Listenable.merge([
+            _selectedDepartment,
+            _selectedCompensation,
+            _selectedStatus,
+          ]),
+          builder: (context, value) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _EmployeeDataFilterBar(
+                  isDesktop: isDesktop,
+                  searchController: _searchController,
+                  onSearchChanged: _onSearchChanged,
+                  selectedDepartment: _selectedDepartment.value,
+                  selectedStatus: _selectedStatus.value,
+                  selectedCompensationType: _selectedCompensation.value,
+                  onApplyFilters: _onApplyFilters,
+                ),
+                const SizedBox(height: AppSpacing.gutterLg),
+                if (provider.isLoadingEmployees && provider.employees.isEmpty)
+                  const EmployeeLoadingCard()
+                else if (provider.employees.isEmpty)
+                  _buildEmptyState()
+                else
+                  _buildWebTableCard(provider, provider.employees),
+              ],
+            );
+          },
         );
       },
     );
@@ -328,7 +343,7 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 TextButton(
-                                  onPressed: () => widget.onViewDetail(emp),
+                                  onPressed: () => _onViewDetail(emp),
                                   style: TextButton.styleFrom(
                                     foregroundColor: AppColors.onSurface,
                                     minimumSize: const Size(0, 32),
@@ -345,7 +360,7 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
                                 ),
                                 if (widget.canManage) ...[
                                   TextButton(
-                                    onPressed: () => widget.onEditEmployee(emp),
+                                    onPressed: () => _onEditEmployee(emp),
                                     style: TextButton.styleFrom(
                                       foregroundColor: AppColors.primary,
                                       minimumSize: const Size(0, 32),
@@ -362,8 +377,7 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
                                   ),
                                   if (!hasAccount)
                                     TextButton(
-                                      onPressed: () =>
-                                          widget.onCreateAccount(emp),
+                                      onPressed: () => _onCreateAccount(emp),
                                       style: TextButton.styleFrom(
                                         foregroundColor: AppColors.primary,
                                         minimumSize: const Size(0, 32),
@@ -379,8 +393,7 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
                                       ),
                                     ),
                                   TextButton(
-                                    onPressed: () =>
-                                        widget.onDeactivateEmployee(emp),
+                                    onPressed: () => _onDeactivateEmployee(emp),
                                     style: TextButton.styleFrom(
                                       foregroundColor: AppColors.error,
                                       minimumSize: const Size(0, 32),
@@ -460,11 +473,147 @@ class _EmployeeDataTabState extends State<EmployeeDataTab> {
             const SizedBox(height: AppSpacing.gutterMd),
             AppPrimaryButton(
               label: 'Tambah Karyawan',
-              onPressed: widget.onAddEmployee,
+              onPressed: _onAddEmployee,
             ),
           ],
         ],
       ),
+    );
+  }
+
+  EmployeeRecord _toEmployeeRecord(Employee emp) {
+    return EmployeeRecord(
+      id: emp.id,
+      name: emp.name,
+      email: emp.email,
+      phone: emp.phone,
+      nik: emp.nik,
+      position: emp.position,
+      department: emp.department,
+      joinDate: DateFormatter.dateTimeToString(emp.joinDate, 'dd MMMM yyyy'),
+      compensationType: emp.compensationType,
+      baseSalary: emp.compensationType == CompensationType.performance
+          ? null
+          : emp.baseSalary.toDouble(),
+      isActive: emp.isActive,
+      hasLoginAccount: emp.hasUser,
+      accountActive: emp.hasUser && emp.isActive,
+      userId: emp.userId,
+      role: emp.role,
+    );
+  }
+
+  void _onSearchChanged(String value) {
+    if (!mounted) return;
+    _debouncer.run(() {
+      context.read<EmployeeProvider>().getEmployees(keyword: value, page: 1);
+    });
+  }
+
+  void _onViewDetail(Employee emp) async {
+    await showEmployeeDetail(context, emp: emp, canManage: widget.canManage);
+  }
+
+  void _onEditEmployee(Employee emp) async {
+    final provider = context.read<EmployeeProvider>();
+    final existingNiks = provider.employees
+        .where((e) => e.id != emp.id)
+        .map((e) => e.nik)
+        .toSet();
+    final result = await showEmployeeForm(
+      context,
+      initialEmployee: _toEmployeeRecord(emp),
+      existingNiks: existingNiks,
+    );
+    if (!mounted || result == null) return;
+
+    final updated = result.employee;
+    await provider.getEmployees(page: provider.currentPage);
+    if (!mounted) return;
+    showMessage(context, 'Data ${updated.name} berhasil diperbarui');
+  }
+
+  void _onDeactivateEmployee(Employee emp) async {
+    final confirmed = await showEmployeeDeactivateConfirmationDialog(
+      context,
+      employee: emp,
+    );
+    if (!mounted || !confirmed) return;
+
+    final (message, deactivated) = await context
+        .read<EmployeeProvider>()
+        .deactivateEmployee(emp);
+
+    if (!mounted) return;
+    if (!deactivated) {
+      showMessage(context, message ?? 'Gagal mengubah status karyawan');
+      return;
+    }
+
+    showMessage(
+      context,
+      !emp.isActive
+          ? 'Karyawan ${emp.name} diaktifkan kembali'
+          : 'Karyawan ${emp.name} dinonaktifkan',
+    );
+  }
+
+  void _onCreateAccount(Employee emp) async {
+    final form = await showCreateUserForm(context);
+    if (form == null || !mounted) {
+      return;
+    }
+
+    final created = await context.read<EmployeeProvider>().createUser(
+      email: emp.email,
+      password: form.initialPassword,
+      role: form.accountRole,
+      employeeId: emp.id,
+      isExistingEmployee: true,
+    );
+    if (!mounted) return;
+    showMessage(
+      context,
+      created
+          ? 'Akun login untuk ${emp.name} berhasil dibuat'
+          : 'Gagal membuat akun login untuk ${emp.name}',
+    );
+  }
+
+  void _onAddEmployee() async {
+    final provider = context.read<EmployeeProvider>();
+    final existingNiks = provider.employees.map((e) => e.nik).toSet();
+    final result = await showEmployeeForm(context, existingNiks: existingNiks);
+    if (!mounted || result == null) return;
+
+    await provider.getEmployees(page: 1);
+    if (!mounted) return;
+
+    if (result.createLoginAccount) {
+      await provider.getUsers(page: 1);
+      if (!mounted) return;
+    }
+    showMessage(
+      context,
+      'Karyawan ${result.employee.name} berhasil ditambahkan',
+    );
+  }
+
+  void _onApplyFilters({
+    required CompensationType? compensationType,
+    required String department,
+    required String status,
+  }) {
+    _selectedCompensation.value = compensationType;
+    _selectedDepartment.value = department;
+    _selectedStatus.value = status;
+
+    context.read<EmployeeProvider>().getEmployees(
+      department: department,
+      status: status,
+      compensationType: compensationType,
+      clearCompensationType: compensationType == null,
+      page: 1,
     );
   }
 }

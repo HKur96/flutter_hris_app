@@ -31,7 +31,6 @@ Future<EmployeeFormResult?> showEmployeeForm(
 
   return showDialog<EmployeeFormResult>(
     context: context,
-    barrierDismissible: false,
     builder: (_) => EmployeeFormDialog(
       initialEmployee: initialEmployee,
       existingNiks: existingNiks,

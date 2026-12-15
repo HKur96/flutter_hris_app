@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hris_app/core/config/enum.dart';
+import 'package:flutter_hris_app/core/config/extension.dart';
 import 'package:flutter_hris_app/core/shared/builder/responsive_builder.dart';
 import 'package:flutter_hris_app/core/theme/app_theme.dart';
 import 'package:flutter_hris_app/core/utils/date_formatter.dart';
@@ -12,6 +13,31 @@ import 'package:flutter_hris_app/modules/employee/presentation/screen/employee_f
 import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_detail_sections.dart';
 import 'package:flutter_hris_app/modules/employee/presentation/widget/employee_form_sections.dart';
 import 'package:provider/provider.dart';
+
+Future<void> showEmployeeDetail(
+  BuildContext context, {
+  required bool canManage,
+  required Employee emp,
+}) async {
+  if (context.isMobile) {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            EmployeeDetailScreen(employee: emp, canManage: canManage),
+      ),
+    );
+    return;
+  }
+
+  return showDialog(
+    context: context,
+    builder: (dialogContext) => EmployeeDetailView(
+      canManage: canManage,
+      employee: emp,
+      onBack: () => Navigator.of(dialogContext).pop(),
+    ),
+  );
+}
 
 /// Halaman standalone Detail Karyawan & Status Akun (dipakai oleh `Navigator.push` pada Mobile).
 class EmployeeDetailScreen extends StatelessWidget {
@@ -365,9 +391,7 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
               ),
               child: Text(
                 'Edit Data',
-                style: AppTypography.labelLg.copyWith(
-                  color: AppColors.primary,
-                ),
+                style: AppTypography.labelLg.copyWith(color: AppColors.primary),
               ),
             ),
         ],
@@ -447,9 +471,7 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
             icon: const Icon(Icons.edit, size: 18),
             label: Text(
               'Edit Data',
-              style: AppTypography.labelLg.copyWith(
-                color: AppColors.onPrimary,
-              ),
+              style: AppTypography.labelLg.copyWith(color: AppColors.onPrimary),
             ),
             style: ButtonStyle(
               backgroundColor: WidgetStateProperty.all(AppColors.primary),
@@ -463,9 +485,7 @@ class _EmployeeDetailViewState extends State<EmployeeDetailView> {
               ),
               shape: WidgetStateProperty.all(
                 RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(
-                    AppSpacing.radiusDefault,
-                  ),
+                  borderRadius: BorderRadius.circular(AppSpacing.radiusDefault),
                 ),
               ),
             ),

@@ -239,11 +239,7 @@ Future<bool> showCustomDialog(
                         style: AppTypography.bodyMd.copyWith(
                           color: AppColors.onSurfaceVariant,
                         ),
-                        children: [
-                          TextSpan(
-                            text: message,
-                          ),
-                        ],
+                        children: [TextSpan(text: message)],
                       ),
                     ),
                   ],
@@ -323,4 +319,10 @@ Future<bool> showCustomDialog(
   );
 
   return result == true;
+}
+
+void showMessage(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
 }
