@@ -16,6 +16,8 @@ import 'package:flutter_hris_app/modules/presence/data/repository/presence_repos
 import 'package:flutter_hris_app/modules/presence/presentation/provider/presence_provider.dart';
 import 'package:flutter_hris_app/modules/piece_rate/data/repository/piece_rate_repository_impl.dart';
 import 'package:flutter_hris_app/modules/piece_rate/presentation/provider/piece_rate_provider.dart';
+import 'package:flutter_hris_app/modules/overtime/data/repository/overtime_repository_impl.dart';
+import 'package:flutter_hris_app/modules/overtime/presentation/provider/overtime_provider.dart';
 import 'package:flutter_hris_app/modules/shift/data/repository/shift_repository_impl.dart';
 import 'package:flutter_hris_app/modules/shift/presentation/provider/shift_provider.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -64,6 +66,10 @@ class MyApp extends StatelessWidget {
           ChangeNotifierProvider(
             create: (_) =>
                 PieceRateProvider(repository: PieceRateRepositoryImpl()),
+          ),
+          ChangeNotifierProvider(
+            create: (_) =>
+                OvertimeProvider(OvertimeRepositoryImpl()),
           ),
         ],
         child: MaterialApp(

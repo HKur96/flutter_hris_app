@@ -1,0 +1,189 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Detail Pengajuan Lembur — Sixbox HRIS Mobile</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15803D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-container': '#F0FDF4',
+        'on-primary-container': '#166534',
+        'accent': '#15803D',
+        'on-accent': '#FFFFFF',
+        'accent-container': '#F0FDF4',
+        'on-accent-container': '#166534',
+        'surface': '#FFFFFF',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'on-surface': '#0F172A',
+        'on-surface-variant': '#64748B',
+        'outline': '#94A3B8',
+        'outline-focus': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'error': '#B91C1C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEF2F2',
+        'on-error-container': '#B91C1C',
+        'error-border': '#FECACA',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFFBEB',
+        'on-warning-container': '#B45309',
+        'warning-border': '#FDE68A',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#F0FDF4',
+        'on-success-container': '#166534',
+        'success-border': '#BBF7D0',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#F0F9FF',
+        'on-info-container': '#0369A1',
+        'info-border': '#BAE6FD',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'card-pad': '40px',
+        'page-margin': '48px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.015em', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '-0.005em', fontWeight: '600' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.02em', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-on-surface/40 text-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full flex flex-col justify-end" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Full-Width Bottom Sheet (12px top radius) -->
+    <section role="dialog" aria-modal="true" aria-labelledby="mob-ot-det-title" class="w-full bg-surface rounded-t-lg border-t border-outline-variant flex flex-col max-h-[813px]" data-stitch-vh="max-h-[813px]===max-h-[92vh]">
+
+      <!-- Sheet Header -->
+      <header class="px-gutter-lg py-gutter-md border-b border-outline-variant flex items-start justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-0.5">
+          <h1 id="mob-ot-det-title" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Detail Pengajuan Lembur</h1>
+          <div class="flex items-center gap-gutter-sm">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">OT-2026-0184</span>
+            <span data-design-text-token="label-sm" class="px-gutter-sm py-0.5 rounded-sm bg-warning-container border border-warning-border font-label text-label-sm text-warning">Menunggu Persetujuan</span>
+          </div>
+        </div>
+        <button type="button" aria-label="Tutup" class="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center text-on-surface-variant">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </header>
+
+      <!-- Scrollable Content -->
+      <div class="p-gutter-lg overflow-y-auto flex flex-col gap-gutter-md">
+
+        <!-- Employee Info -->
+        <div class="p-gutter-md rounded-lg border border-outline-variant bg-surface-container-low flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Karyawan</span>
+          <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Rudi Hartono</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">3201010101010001</span>
+        </div>
+
+        <!-- Overtime Info -->
+        <div class="p-gutter-md rounded-lg border border-outline-variant flex flex-col gap-gutter-sm">
+          <div class="flex justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Tanggal Lembur</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">20 Nov 2026</span>
+          </div>
+          <div class="flex justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Jam Lembur</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">18:00 – 21:00 WIB</span>
+          </div>
+          <div class="flex justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Durasi</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface tabular-nums">3 jam</span>
+          </div>
+          <div class="pt-gutter-sm border-t border-outline-variant flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Estimasi Upah Lembur</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-primary tabular-nums">Rp 173.410</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Estimasi berdasarkan durasi lembur dan perhitungan sistem.</span>
+          </div>
+          <div class="pt-gutter-sm border-t border-outline-variant flex flex-col gap-0.5">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Alasan Lembur</span>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Menyelesaikan pekerjaan operasional pengiriman pesanan akhir pekan.</p>
+          </div>
+        </div>
+
+        <!-- Submission Info -->
+        <div class="p-gutter-md rounded-lg border border-outline-variant bg-surface-container-low flex flex-col gap-gutter-xs">
+          <div class="flex justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Diajukan</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">20 Nov 2026, 15:20</span>
+          </div>
+          <div class="flex justify-between gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Diperbarui</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface tabular-nums">20 Nov 2026, 15:20</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sheet Footer Actions -->
+      <footer class="px-gutter-lg py-gutter-md border-t border-outline-variant bg-surface pb-[max(12px,env(safe-area-inset-bottom))] grid grid-cols-2 gap-gutter-sm">
+        <button type="button" class="min-h-[44px] rounded border border-error-border bg-surface font-label text-label-lg text-error">Tolak</button>
+        <button type="button" class="min-h-[44px] rounded bg-primary text-on-primary font-label text-label-lg">Setujui</button>
+      </footer>
+
+    </section>
+  </div>
+
+
+</body></html>

@@ -89,7 +89,8 @@ enum MainNav {
   borongan,
   approval,
   payroll,
-  pengaturan;
+  pengaturan,
+  lembur;
 
   String get display => switch (this) {
     MainNav.beranda => 'Beranda',
@@ -99,6 +100,7 @@ enum MainNav {
     MainNav.approval => 'Approval',
     MainNav.payroll => 'Payroll',
     MainNav.pengaturan => 'Pengaturan',
+    MainNav.lembur => 'Lembur',
   };
 
   IconData get icon => switch (this) {
@@ -109,6 +111,7 @@ enum MainNav {
     MainNav.approval => Icons.task_alt_outlined,
     MainNav.payroll => Icons.payments_outlined,
     MainNav.pengaturan => Icons.settings_outlined,
+    MainNav.lembur => Icons.access_time_outlined,
   };
 }
 

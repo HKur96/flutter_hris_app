@@ -434,8 +434,8 @@ class _PieceRateViewState extends State<PieceRateView> {
                   ],
                 ),
               ),
-              if (secondaryAction != null) secondaryAction,
-              if (primaryAction != null) primaryAction,
+              ?secondaryAction,
+              ?primaryAction,
             ],
           ),
         );

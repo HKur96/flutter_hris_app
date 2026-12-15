@@ -157,6 +157,7 @@ void main() {
           'Beranda',
           'Presensi',
           'Borongan',
+          'Lembur',
           'Cuti & Izin',
           'Slip Gaji',
           'Profil',
@@ -179,7 +180,7 @@ void main() {
           tester
               .widget<BottomNavigationBar>(find.byType(BottomNavigationBar))
               .currentIndex,
-          3,
+          4,
         );
 
         await tester.tap(find.byIcon(Icons.logout));

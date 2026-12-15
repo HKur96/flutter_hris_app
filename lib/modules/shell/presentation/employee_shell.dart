@@ -8,6 +8,7 @@ import 'package:flutter_hris_app/modules/dashboard/presentation/screen/employee_
 import 'package:flutter_hris_app/modules/presence/domain/entity/employee_presence_models.dart';
 import 'package:flutter_hris_app/modules/presence/presentation/screen/employee_presence_screen.dart';
 import 'package:flutter_hris_app/modules/piece_rate/presentation/screen/my_piece_rate_screen.dart';
+import 'package:flutter_hris_app/modules/overtime/presentation/screen/overtime_employee_screen.dart';
 import 'package:provider/provider.dart';
 
 /// State presensi karyawan:
@@ -53,6 +54,7 @@ class _EmployeeSheelState extends State<EmployeeShell> {
       Icons.inventory_2,
       'Hasil Borongan',
     ),
+    ('lembur', Icons.access_time_outlined, Icons.access_time, 'Lembur'),
     ('cuti', Icons.event_note_outlined, Icons.event_note, 'Cuti & Izin'),
     ('slip-gaji', Icons.receipt_long_outlined, Icons.receipt_long, 'Slip Gaji'),
     ('profil', Icons.person_outline, Icons.person, 'Profil'),
@@ -137,6 +139,11 @@ class _EmployeeSheelState extends State<EmployeeShell> {
                       if (activeNav == 'borongan-saya') {
                         return const MyPieceRateView(
                           key: ValueKey('employee_nav_borongan'),
+                        );
+                      }
+                      if (activeNav == 'lembur') {
+                        return const OvertimeEmployeeScreen(
+                          key: ValueKey('employee_nav_lembur'),
                         );
                       }
                       return EmployeeDashboardScreen(
